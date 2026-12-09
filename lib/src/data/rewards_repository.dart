@@ -1,0 +1,236 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'economy.dart';
+import 'models.dart';
+
+class RewardsException implements Exception {
+  RewardsException(this.code);
+  final String code;
+  @override
+  String toString() => 'RewardsException($code)';
+}
+
+/// All coin changes happen on the server. The app only asks.
+abstract class RewardsRepository {
+  Future<int> balance();
+  Future<List<LedgerEntry>> history();
+  Future<List<Withdrawal>> withdrawals();
+
+  /// Returns a server game-session id. Required before [finishGame].
+  Future<String> startGame(String game);
+
+  /// Returns coins awarded (server decides, after its own checks).
+  Future<int> finishGame(String sessionId, int score);
+
+  /// Returns coins awarded, or 0 if already claimed today.
+  Future<int> claimDailyBonus();
+
+  Future<Withdrawal> requestWithdrawal({
+    required int coins,
+    required PayoutMethod method,
+    required String destination,
+  });
+
+  Future<List<EarnTask>> earnTasks();
+}
+
+/// In-memory backend so the app runs with no server (development, tests,
+/// store screenshots). Mirrors the server rules in a simplified way.
+class DemoRewardsRepository implements RewardsRepository {
+  DemoRewardsRepository({DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
+  final List<LedgerEntry> _ledger = [];
+  final List<Withdrawal> _withdrawals = [];
+  final Map<String, DateTime> _sessions = {};
+  DateTime? _lastDaily;
+  int _ids = 0;
+
+  int get _balance => _ledger.fold(0, (s, e) => s + e.amount);
+
+  int _gameCoinsToday() {
+    final now = _clock();
+    return _ledger
+        .where((e) =>
+            e.source == CoinSource.game &&
+            e.createdAt.year == now.year &&
+            e.createdAt.month == now.month &&
+            e.createdAt.day == now.day)
+        .fold(0, (s, e) => s + e.amount);
+  }
+
+  void _add(int amount, CoinSource source, [String? note]) => _ledger.insert(
+      0,
+      LedgerEntry(
+          amount: amount, source: source, createdAt: _clock(), note: note));
+
+  @override
+  Future<int> balance() async => _balance;
+
+  @override
+  Future<List<LedgerEntry>> history() async => List.unmodifiable(_ledger);
+
+  @override
+  Future<List<Withdrawal>> withdrawals() async =>
+      List.unmodifiable(_withdrawals);
+
+  @override
+  Future<String> startGame(String game) async {
+    final id = 'demo-${_ids++}';
+    _sessions[id] = _clock();
+    return id;
+  }
+
+  @override
+  Future<int> finishGame(String sessionId, int score) async {
+    if (_sessions.remove(sessionId) == null) {
+      throw RewardsException('invalid_session');
+    }
+    final left = Economy.dailyGameCap - _gameCoinsToday();
+    var coins = Economy.coinsForScore(score);
+    if (coins > left) coins = left < 0 ? 0 : left;
+    if (coins > 0) _add(coins, CoinSource.game, 'tap_rush');
+    return coins;
+  }
+
+  @override
+  Future<int> claimDailyBonus() async {
+    final now = _clock();
+    final last = _lastDaily;
+    if (last != null &&
+        last.year == now.year &&
+        last.month == now.month &&
+        last.day == now.day) {
+      return 0;
+    }
+    _lastDaily = now;
+    _add(Economy.dailyBonus, CoinSource.daily);
+    return Economy.dailyBonus;
+  }
+
+  @override
+  Future<Withdrawal> requestWithdrawal({
+    required int coins,
+    required PayoutMethod method,
+    required String destination,
+  }) async {
+    if (coins < Economy.minWithdrawCoins) {
+      throw RewardsException('below_minimum');
+    }
+    if (coins > _balance) throw RewardsException('insufficient_balance');
+    if (destination.trim().isEmpty) throw RewardsException('bad_destination');
+    final w = Withdrawal(
+      id: 'w-${_ids++}',
+      coins: coins,
+      method: method,
+      destination: destination.trim(),
+      status: WithdrawalStatus.pending,
+      createdAt: _clock(),
+    );
+    _withdrawals.insert(0, w);
+    _add(-coins, CoinSource.withdrawal, w.id);
+    return w;
+  }
+
+  /// Demo only: lets a developer credit coins as if a survey/offer postback
+  /// arrived.
+  void simulatePostback(EarnTask task) => _add(
+      task.coins, task.isSurvey ? CoinSource.survey : CoinSource.offer, task.id);
+
+  @override
+  Future<List<EarnTask>> earnTasks() async => const [
+        EarnTask(
+            id: 's1', title: 'Shopping habits', coins: 150, minutes: 8, isSurvey: true),
+        EarnTask(
+            id: 's2', title: 'Mobile games you play', coins: 90, minutes: 5, isSurvey: true),
+        EarnTask(
+            id: 'o1', title: 'Reach level 10 in a puzzle game', coins: 1200, minutes: 60, isSurvey: false),
+        EarnTask(
+            id: 'o2', title: 'Try a music app for 3 days', coins: 400, minutes: 15, isSurvey: false),
+      ];
+}
+
+/// Talks to Supabase. Every write is a Postgres function (RPC) that runs
+/// server-side checks; tables are read-only for the app (row-level security).
+class SupabaseRewardsRepository implements RewardsRepository {
+  SupabaseRewardsRepository(this._db);
+  final SupabaseClient _db;
+
+  String get _uid {
+    final id = _db.auth.currentUser?.id;
+    if (id == null) throw RewardsException('not_signed_in');
+    return id;
+  }
+
+  Future<T> _rpc<T>(String fn, [Map<String, dynamic>? params]) async {
+    try {
+      return await _db.rpc(fn, params: params) as T;
+    } on PostgrestException catch (e) {
+      throw RewardsException(e.message);
+    }
+  }
+
+  @override
+  Future<int> balance() async {
+    final row = await _db
+        .from('balances')
+        .select('coins')
+        .eq('user_id', _uid)
+        .maybeSingle();
+    return (row?['coins'] as int?) ?? 0;
+  }
+
+  @override
+  Future<List<LedgerEntry>> history() async {
+    final rows = await _db
+        .from('coin_ledger')
+        .select()
+        .eq('user_id', _uid)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return rows.map(LedgerEntry.fromMap).toList();
+  }
+
+  @override
+  Future<List<Withdrawal>> withdrawals() async {
+    final rows = await _db
+        .from('withdrawals')
+        .select()
+        .eq('user_id', _uid)
+        .order('created_at', ascending: false);
+    return rows.map(Withdrawal.fromMap).toList();
+  }
+
+  @override
+  Future<String> startGame(String game) =>
+      _rpc<String>('start_game', {'p_game': game});
+
+  @override
+  Future<int> finishGame(String sessionId, int score) => _rpc<int>(
+      'finish_game', {'p_session_id': sessionId, 'p_score': score});
+
+  @override
+  Future<int> claimDailyBonus() => _rpc<int>('claim_daily_bonus');
+
+  @override
+  Future<Withdrawal> requestWithdrawal({
+    required int coins,
+    required PayoutMethod method,
+    required String destination,
+  }) async {
+    final id = await _rpc<String>('request_withdrawal', {
+      'p_coins': coins,
+      'p_method': method == PayoutMethod.giftCard ? 'gift_card' : 'paypal',
+      'p_destination': destination,
+    });
+    final row =
+        await _db.from('withdrawals').select().eq('id', id).single();
+    return Withdrawal.fromMap(row);
+  }
+
+  /// TODO: replace with the chosen survey/offerwall provider SDK
+  /// (e.g. BitLabs, CPX Research, AdGem). They render their own lists.
+  @override
+  Future<List<EarnTask>> earnTasks() async => const [];
+}

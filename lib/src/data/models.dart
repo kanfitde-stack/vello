@@ -1,0 +1,78 @@
+enum CoinSource { game, survey, offer, daily, referral, withdrawal, adjustment }
+
+class LedgerEntry {
+  const LedgerEntry({
+    required this.amount,
+    required this.source,
+    required this.createdAt,
+    this.note,
+  });
+
+  final int amount;
+  final CoinSource source;
+  final DateTime createdAt;
+  final String? note;
+
+  factory LedgerEntry.fromMap(Map<String, dynamic> m) => LedgerEntry(
+        amount: m['amount'] as int,
+        source: CoinSource.values.byName(m['source'] as String),
+        createdAt: DateTime.parse(m['created_at'] as String),
+        note: m['ref'] as String?,
+      );
+}
+
+enum PayoutMethod { paypal, giftCard }
+
+enum WithdrawalStatus { pending, reviewing, approved, paid, rejected }
+
+class Withdrawal {
+  const Withdrawal({
+    required this.id,
+    required this.coins,
+    required this.method,
+    required this.destination,
+    required this.status,
+    required this.createdAt,
+    this.rejectReason,
+  });
+
+  final String id;
+  final int coins;
+  final PayoutMethod method;
+  final String destination;
+  final WithdrawalStatus status;
+  final DateTime createdAt;
+  final String? rejectReason;
+
+  static PayoutMethod _method(String s) =>
+      s == 'gift_card' ? PayoutMethod.giftCard : PayoutMethod.paypal;
+
+  factory Withdrawal.fromMap(Map<String, dynamic> m) => Withdrawal(
+        id: m['id'] as String,
+        coins: m['coins'] as int,
+        method: _method(m['method'] as String),
+        destination: m['destination'] as String,
+        status: WithdrawalStatus.values.byName(m['status'] as String),
+        createdAt: DateTime.parse(m['created_at'] as String),
+        rejectReason: m['reject_reason'] as String?,
+      );
+}
+
+/// A survey or offer shown in the Earn tab. In production these come from
+/// the offerwall/survey provider SDK or API; the provider credits coins to the
+/// server through a postback, never through the app.
+class EarnTask {
+  const EarnTask({
+    required this.id,
+    required this.title,
+    required this.coins,
+    required this.minutes,
+    required this.isSurvey,
+  });
+
+  final String id;
+  final String title;
+  final int coins;
+  final int minutes;
+  final bool isSurvey;
+}
