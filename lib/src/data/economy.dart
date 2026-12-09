@@ -15,6 +15,10 @@ class Economy {
   /// Max coins all games together can award per day.
   static const int dailyGameCap = 300;
 
+  /// Rewarded video ads.
+  static const int coinsPerAd = 5;
+  static const int adsPerDay = 10;
+
   /// Daily login bonus.
   static const int dailyBonus = 10;
 

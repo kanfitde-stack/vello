@@ -43,5 +43,6 @@ const gamesCatalog = <GameInfo>[
     descKey: 'colorDesc',
     icon: Icons.palette_rounded,
     color: Color(0xFF0FB5C9),
+    route: '/play/color-match',
   ),
 ];

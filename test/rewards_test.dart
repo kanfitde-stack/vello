@@ -24,7 +24,10 @@ void main() {
     });
 
     test('game coins need a valid session and stop at the daily cap', () async {
-      expect(() => repo.finishGame('nope', 50), throwsA(isA<RewardsException>()));
+      expect(
+        () => repo.finishGame('nope', 50),
+        throwsA(isA<RewardsException>()),
+      );
       var total = 0;
       for (var i = 0; i < 30; i++) {
         final id = await repo.startGame('tap_rush');
@@ -46,25 +49,55 @@ void main() {
     });
 
     test('withdrawal rules', () async {
-      final tasks = await repo.earnTasks();
-      repo.simulatePostback(tasks.firstWhere((t) => t.id == 'o1')); // 1200
+      repo.debugCredit(1200);
 
       expect(
-          () => repo.requestWithdrawal(
-              coins: 999, method: PayoutMethod.paypal, destination: 'a@b.co'),
-          throwsA(isA<RewardsException>()
-              .having((e) => e.code, 'code', 'below_minimum')));
+        () => repo.requestWithdrawal(
+          coins: 999,
+          method: PayoutMethod.paypal,
+          destination: 'a@b.co',
+        ),
+        throwsA(
+          isA<RewardsException>().having(
+            (e) => e.code,
+            'code',
+            'below_minimum',
+          ),
+        ),
+      );
       expect(
-          () => repo.requestWithdrawal(
-              coins: 5000, method: PayoutMethod.paypal, destination: 'a@b.co'),
-          throwsA(isA<RewardsException>()
-              .having((e) => e.code, 'code', 'insufficient_balance')));
+        () => repo.requestWithdrawal(
+          coins: 5000,
+          method: PayoutMethod.paypal,
+          destination: 'a@b.co',
+        ),
+        throwsA(
+          isA<RewardsException>().having(
+            (e) => e.code,
+            'code',
+            'insufficient_balance',
+          ),
+        ),
+      );
 
       final w = await repo.requestWithdrawal(
-          coins: 1000, method: PayoutMethod.giftCard, destination: 'a@b.co');
+        coins: 1000,
+        method: PayoutMethod.giftCard,
+        destination: 'a@b.co',
+      );
       expect(w.status, WithdrawalStatus.pending);
       expect(await repo.balance(), 200);
       expect((await repo.history()).first.source, CoinSource.withdrawal);
     });
+  });
+
+  test('demo ads stop at the daily limit', () async {
+    final repo = DemoRewardsRepository();
+    for (var i = 0; i < Economy.adsPerDay; i++) {
+      await repo.afterAdWatched();
+    }
+    expect(await repo.balance(), Economy.adsPerDay * Economy.coinsPerAd);
+    expect(await repo.adsLeftToday(), 0);
+    expect(repo.afterAdWatched, throwsA(isA<RewardsException>()));
   });
 }

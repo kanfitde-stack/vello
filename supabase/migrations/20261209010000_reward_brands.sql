@@ -3,7 +3,9 @@
 alter table public.withdrawals add column reward_brand text
   check (reward_brand in ('paypal', 'amazon', 'google_play', 'apple', 'steam', 'visa'));
 
-drop function public.request_withdrawal(integer, text, text);
+-- Retire the 3-argument version without dropping it (nobody can call it).
+alter function public.request_withdrawal(integer, text, text) rename to _request_withdrawal_v1;
+revoke all on function public._request_withdrawal_v1(integer, text, text) from public, anon, authenticated;
 
 create function public.request_withdrawal(
   p_coins integer, p_method text, p_destination text, p_brand text default null)

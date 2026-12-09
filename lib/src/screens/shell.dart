@@ -13,12 +13,21 @@ class Shell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    void go(int i) => shell.goBranch(i, initialLocation: i == shell.currentIndex);
+    void go(int i) =>
+        shell.goBranch(i, initialLocation: i == shell.currentIndex);
     final items = [
       (Icons.home_outlined, Icons.home_rounded, s.t('home')),
-      (Icons.sports_esports_outlined, Icons.sports_esports_rounded, s.t('games')),
+      (
+        Icons.sports_esports_outlined,
+        Icons.sports_esports_rounded,
+        s.t('games'),
+      ),
       null,
-      (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded, s.t('wallet')),
+      (
+        Icons.account_balance_wallet_outlined,
+        Icons.account_balance_wallet_rounded,
+        s.t('wallet'),
+      ),
       (Icons.person_outline_rounded, Icons.person_rounded, s.t('profile')),
     ];
     return Scaffold(
@@ -32,35 +41,45 @@ class Shell extends StatelessWidget {
           top: false,
           child: SizedBox(
             height: 58,
-            child: Row(children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: items[i] == null
-                      ? Center(
-                          child: GestureDetector(
-                            key: const Key('nav_earn'),
-                            onTap: () => go(i),
-                            child: Container(
-                              width: 52,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: shell.currentIndex == i ? VelloColors.pink : Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(Icons.add_rounded,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: items[i] == null
+                        ? Center(
+                            child: GestureDetector(
+                              key: const Key('nav_earn'),
+                              onTap: () => go(i),
+                              child: Container(
+                                width: 52,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: shell.currentIndex == i
+                                      ? VelloColors.pink
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  Icons.add_rounded,
                                   size: 26,
-                                  color: shell.currentIndex == i ? Colors.white : Colors.black),
+                                  color: shell.currentIndex == i
+                                      ? Colors.white
+                                      : Colors.black,
+                                ),
+                              ),
                             ),
+                          )
+                        : _NavItem(
+                            icon: shell.currentIndex == i
+                                ? items[i]!.$2
+                                : items[i]!.$1,
+                            label: items[i]!.$3,
+                            selected: shell.currentIndex == i,
+                            onTap: () => go(i),
                           ),
-                        )
-                      : _NavItem(
-                          icon: shell.currentIndex == i ? items[i]!.$2 : items[i]!.$1,
-                          label: items[i]!.$3,
-                          selected: shell.currentIndex == i,
-                          onTap: () => go(i),
-                        ),
-                ),
-            ]),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -69,7 +88,12 @@ class Shell extends StatelessWidget {
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({required this.icon, required this.label, required this.selected, required this.onTap});
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
   final bool selected;
@@ -80,12 +104,20 @@ class _NavItem extends StatelessWidget {
     final color = selected ? VelloColors.text : VelloColors.muted;
     return InkResponse(
       onTap: onTap,
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, color: color, size: 26),
-        Text(label,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: color, size: 26),
+          Text(
+            label,
             style: TextStyle(
-                fontSize: 10, color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
-      ]),
+              fontSize: 10,
+              color: color,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

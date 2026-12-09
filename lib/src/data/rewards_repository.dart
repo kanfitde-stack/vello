@@ -34,18 +34,32 @@ abstract class RewardsRepository {
 
   Future<List<EarnTask>> earnTasks();
 
+  /// "Play a real game" offers with step-by-step rewards.
+  Future<List<GameOffer>> gameOffers();
+
   Future<Profile> profile();
 
   /// Links this account to a friend's invite code (once). Both get a bonus
   /// when this account has earned its first 1,000 coins.
   Future<void> applyReferralCode(String code);
+
+  /// Id passed to the ad network so the server can credit the right user.
+  String get userId;
+
+  /// Rewarded ads the user can still watch today.
+  Future<int> adsLeftToday();
+
+  /// Called after an ad was watched. Demo credits coins directly; the real
+  /// backend is credited by the ad network's server callback, so this only
+  /// waits briefly for it.
+  Future<void> afterAdWatched();
 }
 
 /// In-memory backend so the app runs with no server (development, tests,
 /// store screenshots). Mirrors the server rules in a simplified way.
 class DemoRewardsRepository implements RewardsRepository {
   DemoRewardsRepository({DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
   final List<LedgerEntry> _ledger = [];
@@ -59,18 +73,25 @@ class DemoRewardsRepository implements RewardsRepository {
   int _gameCoinsToday() {
     final now = _clock();
     return _ledger
-        .where((e) =>
-            e.source == CoinSource.game &&
-            e.createdAt.year == now.year &&
-            e.createdAt.month == now.month &&
-            e.createdAt.day == now.day)
+        .where(
+          (e) =>
+              e.source == CoinSource.game &&
+              e.createdAt.year == now.year &&
+              e.createdAt.month == now.month &&
+              e.createdAt.day == now.day,
+        )
         .fold(0, (s, e) => s + e.amount);
   }
 
   void _add(int amount, CoinSource source, [String? note]) => _ledger.insert(
-      0,
-      LedgerEntry(
-          amount: amount, source: source, createdAt: _clock(), note: note));
+    0,
+    LedgerEntry(
+      amount: amount,
+      source: source,
+      createdAt: _clock(),
+      note: note,
+    ),
+  );
 
   @override
   Future<int> balance() async => _balance;
@@ -147,15 +168,41 @@ class DemoRewardsRepository implements RewardsRepository {
   int _gamesPlayed = 0;
 
   @override
+  String get userId => 'demo-user';
+
+  int _adsToday() {
+    final now = _clock();
+    return _ledger
+        .where(
+          (e) =>
+              e.source == CoinSource.ad &&
+              e.createdAt.year == now.year &&
+              e.createdAt.month == now.month &&
+              e.createdAt.day == now.day,
+        )
+        .length;
+  }
+
+  @override
+  Future<int> adsLeftToday() async => Economy.adsPerDay - _adsToday();
+
+  @override
+  Future<void> afterAdWatched() async {
+    if (_adsToday() >= Economy.adsPerDay)
+      throw RewardsException('daily_ad_limit');
+    _add(Economy.coinsPerAd, CoinSource.ad);
+  }
+
+  @override
   Future<Profile> profile() async => Profile(
-        referralCode: 'VELLO7K2',
-        displayName: 'Player',
-        referredBy: _referredBy,
-        totalEarned: _ledger
-            .where((e) => e.amount > 0 && e.source != CoinSource.adjustment)
-            .fold(0, (a, e) => a + e.amount),
-        gamesPlayed: _gamesPlayed,
-      );
+    referralCode: 'VELLO7K2',
+    displayName: 'Player',
+    referredBy: _referredBy,
+    totalEarned: _ledger
+        .where((e) => e.amount > 0 && e.source != CoinSource.adjustment)
+        .fold(0, (a, e) => a + e.amount),
+    gamesPlayed: _gamesPlayed,
+  );
 
   @override
   Future<void> applyReferralCode(String code) async {
@@ -168,20 +215,127 @@ class DemoRewardsRepository implements RewardsRepository {
   /// Demo only: lets a developer credit coins as if a survey/offer postback
   /// arrived.
   void simulatePostback(EarnTask task) => _add(
-      task.coins, task.isSurvey ? CoinSource.survey : CoinSource.offer, task.id);
+    task.coins,
+    task.isSurvey ? CoinSource.survey : CoinSource.offer,
+    task.id,
+  );
+
+  /// Demo only: credit coins as if an offer postback arrived.
+  void debugCredit(int coins) => _add(coins, CoinSource.offer, 'debug');
+
+  final _offerProgress = <String, int>{};
+
+  /// Demo only: the game confirmed the next step of [offerId]. Returns the
+  /// coins credited (0 when every step is already done).
+  int completeNextOfferStep(String offerId) {
+    final offer = demoGameOffers.firstWhere((o) => o.id == offerId);
+    final done = _offerProgress[offerId] ?? 0;
+    if (done >= offer.steps.length) return 0;
+    final coins = offer.steps[done].coins;
+    _offerProgress[offerId] = done + 1;
+    _add(coins, CoinSource.offer, offer.title);
+    return coins;
+  }
 
   @override
   Future<List<EarnTask>> earnTasks() async => const [
-        EarnTask(
-            id: 's1', title: 'Shopping habits', coins: 150, minutes: 8, isSurvey: true),
-        EarnTask(
-            id: 's2', title: 'Mobile games you play', coins: 90, minutes: 5, isSurvey: true),
-        EarnTask(
-            id: 'o1', title: 'Reach level 10 in a puzzle game', coins: 1200, minutes: 60, isSurvey: false),
-        EarnTask(
-            id: 'o2', title: 'Try a music app for 3 days', coins: 400, minutes: 15, isSurvey: false),
-      ];
+    EarnTask(
+      id: 's1',
+      title: 'Shopping habits',
+      coins: 150,
+      minutes: 8,
+      isSurvey: true,
+    ),
+    EarnTask(
+      id: 's2',
+      title: 'Mobile games you play',
+      coins: 90,
+      minutes: 5,
+      isSurvey: true,
+    ),
+    EarnTask(
+      id: 's3',
+      title: 'Food and delivery apps',
+      coins: 220,
+      minutes: 12,
+      isSurvey: true,
+    ),
+  ];
+
+  @override
+  Future<List<GameOffer>> gameOffers() async => [
+    for (final o in demoGameOffers) o.withDone(_offerProgress[o.id] ?? 0),
+  ];
 }
+
+/// Preview catalog for demo mode. Real offers, their artwork and payouts come
+/// from the offerwall provider at run time; these show what the screen looks
+/// like with the kind of games providers carry.
+const demoGameOffers = <GameOffer>[
+  GameOffer(
+    id: 'cod_mobile',
+    title: 'Call of Duty: Mobile',
+    studio: 'Activision',
+    genre: 'genre_shooter',
+    color: 0xFF4B5320,
+    daysToComplete: 30,
+    steps: [
+      OfferStep('install', 50),
+      OfferStep('level', 300, n: 5),
+      OfferStep('level', 900, n: 15),
+      OfferStep('level', 2500, n: 30),
+    ],
+  ),
+  GameOffer(
+    id: 'minecraft',
+    title: 'Minecraft',
+    studio: 'Mojang',
+    genre: 'genre_sandbox',
+    color: 0xFF5B8C32,
+    daysToComplete: 14,
+    steps: [
+      OfferStep('purchase', 2000),
+      OfferStep('days', 400, n: 3),
+      OfferStep('days', 1200, n: 7),
+    ],
+  ),
+  GameOffer(
+    id: 'clash_of_clans',
+    title: 'Clash of Clans',
+    studio: 'Supercell',
+    genre: 'genre_strategy',
+    color: 0xFF2F6FD6,
+    daysToComplete: 45,
+    steps: [
+      OfferStep('install', 50),
+      OfferStep('townhall', 800, n: 5),
+      OfferStep('townhall', 3200, n: 8),
+      OfferStep('townhall', 6000, n: 10),
+    ],
+  ),
+  GameOffer(
+    id: 'pubg_mobile',
+    title: 'PUBG Mobile',
+    studio: 'Krafton',
+    genre: 'genre_battle',
+    color: 0xFFC98A00,
+    daysToComplete: 21,
+    steps: [
+      OfferStep('install', 50),
+      OfferStep('level', 600, n: 10),
+      OfferStep('win', 1500, n: 1),
+    ],
+  ),
+  GameOffer(
+    id: 'roblox',
+    title: 'Roblox',
+    studio: 'Roblox Corp.',
+    genre: 'genre_social',
+    color: 0xFFD6332B,
+    daysToComplete: 7,
+    steps: [OfferStep('install', 30), OfferStep('days', 300, n: 3)],
+  ),
+];
 
 /// Talks to Supabase. Every write is a Postgres function (RPC) that runs
 /// server-side checks; tables are read-only for the app (row-level security).
@@ -239,8 +393,8 @@ class SupabaseRewardsRepository implements RewardsRepository {
       _rpc<String>('start_game', {'p_game': game});
 
   @override
-  Future<int> finishGame(String sessionId, int score) => _rpc<int>(
-      'finish_game', {'p_session_id': sessionId, 'p_score': score});
+  Future<int> finishGame(String sessionId, int score) =>
+      _rpc<int>('finish_game', {'p_session_id': sessionId, 'p_score': score});
 
   @override
   Future<int> claimDailyBonus() => _rpc<int>('claim_daily_bonus');
@@ -258,10 +412,19 @@ class SupabaseRewardsRepository implements RewardsRepository {
       'p_destination': destination,
       'p_brand': brand ?? (method == PayoutMethod.paypal ? 'paypal' : null),
     });
-    final row =
-        await _db.from('withdrawals').select().eq('id', id).single();
+    final row = await _db.from('withdrawals').select().eq('id', id).single();
     return Withdrawal.fromMap(row);
   }
+
+  @override
+  String get userId => _uid;
+
+  @override
+  Future<int> adsLeftToday() => _rpc<int>('ads_left_today');
+
+  @override
+  Future<void> afterAdWatched() =>
+      Future<void>.delayed(const Duration(seconds: 2));
 
   @override
   Future<Profile> profile() async {
@@ -283,4 +446,8 @@ class SupabaseRewardsRepository implements RewardsRepository {
   /// (e.g. BitLabs, CPX Research, AdGem). They render their own lists.
   @override
   Future<List<EarnTask>> earnTasks() async => const [];
+
+  // Filled by the offerwall provider's SDK/API once an account is set up.
+  @override
+  Future<List<GameOffer>> gameOffers() async => const [];
 }

@@ -10,15 +10,18 @@ minimum \$1). Free to play: no deposits, no wagering.
 - **Backend:** Supabase (Postgres + Auth + Edge Functions).
 - **Surveys / offers:** provider offerwalls (to be chosen) that credit coins through
   `supabase/functions/offerwall-postback`.
+- **Rewarded ads:** Google AdMob (`google_mobile_ads`), credited by the
+  `supabase/functions/admob-ssv` server-side verification callback. The ids in the
+  code are Google's public test ids.
+- **Sign-in:** Supabase Auth: email code, Google and Apple (OAuth redirect to
+  `app.vello://login-callback`). Enable the providers in the Supabase dashboard.
 
 ## Run
 
 ```bash
 flutter pub get
-flutter run                       # demo mode: in-memory backend, fake coins
-flutter run \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx
+flutter run                         # real backend (Supabase project bysglixtizymdgcxnuhl) + login
+flutter run --dart-define=DEMO=true # demo mode: in-memory backend, fake coins
 flutter test
 ```
 
@@ -39,11 +42,21 @@ supabase/
 
 ## Screens
 
-Onboarding (3 pages) · Home (stories row, balance, 7-day check-in, top offers,
-game posters) · Games (Tap Rush, Memory Cards, Color Match soon) · Earn (surveys,
-offers) · Wallet (history, cash-out status) · Rewards store (PayPal, Amazon,
+Onboarding (3 pages) · Login (email code, Google, Apple) · Home (stories row, balance, 7-day check-in, top offers,
+game posters) · Games (Tap Rush, Memory Cards, Color Match) · Earn ("Play & earn" game offers with
+per-step rewards like "reach level 15: +900", surveys, rewarded ads) · Wallet (history, cash-out status) · Rewards store (PayPal, Amazon,
 Google Play, App Store, Steam, Visa; \$1-\$25) · Profile (stats, invite code,
 help/FAQ) · Notifications.
+
+## Game offers ("Play & earn")
+
+The biggest earner, as in other play-to-earn apps: the user installs a real
+store game (shooters, strategy, sandbox...) and gets coins for each goal
+reached, e.g. install +50, level 5 +300, level 15 +900. The list, artwork,
+goals and payouts come from an offerwall provider (AdGem, ayeT-Studios, Tapjoy,
+Adjoe...) once a publisher account exists; the provider tracks the install and
+sends a signed postback per goal to `offerwall-postback`. Demo mode shows a
+preview catalog (`demoGameOffers`) with no logos.
 
 ## Coin rules (server is the source of truth)
 
@@ -54,6 +67,7 @@ help/FAQ) · Notifications.
 | Game round | 1 coin per 5 points, max 20 |
 | Games per day | max 300 coins |
 | Daily bonus | 10 coins |
+| Rewarded ad | 5 coins, max 10 a day |
 | Referral | 200 coins each, once the invited friend earns 1,000 |
 
 The app never adds coins itself. Every change is a Postgres function with its own
@@ -62,8 +76,9 @@ survey/offer coins only come from the signed provider postback.
 
 ## Before launch
 
-- Real sign-in (Apple / Google) instead of anonymous auth; block withdrawals for
-  anonymous accounts.
+- Enable Google and Apple providers in Supabase Auth (client ids from Google
+  Cloud and Apple Developer).
+- Replace AdMob test ids with Vello's own and set the SSV callback URL.
 - Pick and integrate survey + offerwall providers.
 - Payout fulfilment (PayPal Payouts / gift-card provider) and an admin screen for
   reviewing withdrawals. Needs a business account.

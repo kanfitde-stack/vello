@@ -15,13 +15,15 @@ class VelloColors {
   static const green = Color(0xFF34C759);
 
   /// Story ring (warm sunset sweep).
-  static const ring = SweepGradient(colors: [
-    Color(0xFFFFC83D),
-    Color(0xFFFF6A3D),
-    Color(0xFFFF2D6F),
-    Color(0xFFB12DFF),
-    Color(0xFFFFC83D),
-  ]);
+  static const ring = SweepGradient(
+    colors: [
+      Color(0xFFFFC83D),
+      Color(0xFFFF6A3D),
+      Color(0xFFFF2D6F),
+      Color(0xFFB12DFF),
+      Color(0xFFFFC83D),
+    ],
+  );
 }
 
 ThemeData velloTheme() {
@@ -43,8 +45,14 @@ ThemeData velloTheme() {
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(
-        bodyColor: VelloColors.text, displayColor: VelloColors.text),
-    dividerTheme: const DividerThemeData(color: VelloColors.line, thickness: 0.5, space: 0),
+      bodyColor: VelloColors.text,
+      displayColor: VelloColors.text,
+    ),
+    dividerTheme: const DividerThemeData(
+      color: VelloColors.line,
+      thickness: 0.5,
+      space: 0,
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: VelloColors.bg,
       surfaceTintColor: Colors.transparent,
@@ -53,8 +61,11 @@ ThemeData velloTheme() {
       scrolledUnderElevation: 0,
       centerTitle: true,
       titleTextStyle: TextStyle(
-          fontFamily: 'Cairo', fontSize: 17, fontWeight: FontWeight.w700,
-          color: VelloColors.text),
+        fontFamily: 'Cairo',
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+        color: VelloColors.text,
+      ),
       shape: Border(bottom: BorderSide(color: VelloColors.line, width: 0.5)),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -64,7 +75,11 @@ ThemeData velloTheme() {
         disabledBackgroundColor: VelloColors.cardHigh,
         disabledForegroundColor: VelloColors.muted,
         elevation: 0,
-        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: const TextStyle(
+          fontFamily: 'Cairo',
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -73,7 +88,10 @@ ThemeData velloTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: VelloColors.text,
         side: const BorderSide(color: VelloColors.line),
-        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(
+          fontFamily: 'Cairo',
+          fontWeight: FontWeight.w700,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     ),
@@ -89,21 +107,34 @@ ThemeData velloTheme() {
       indicatorColor: VelloColors.text,
       indicatorSize: TabBarIndicatorSize.label,
       dividerColor: VelloColors.line,
-      labelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 15),
-      unselectedLabelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600, fontSize: 15),
+      labelStyle: TextStyle(
+        fontFamily: 'Cairo',
+        fontWeight: FontWeight.w700,
+        fontSize: 15,
+      ),
+      unselectedLabelStyle: TextStyle(
+        fontFamily: 'Cairo',
+        fontWeight: FontWeight.w600,
+        fontSize: 15,
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: VelloColors.cardHigh,
       border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide.none,
+      ),
       hintStyle: const TextStyle(color: VelloColors.muted),
       labelStyle: const TextStyle(color: VelloColors.muted),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: Colors.white,
       contentTextStyle: const TextStyle(
-          fontFamily: 'Cairo', color: Colors.black, fontWeight: FontWeight.w600),
+        fontFamily: 'Cairo',
+        color: Colors.black,
+        fontWeight: FontWeight.w600,
+      ),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
@@ -122,7 +153,13 @@ String formatCoins(int n) {
 
 /// Coin glyph + number.
 class CoinAmount extends StatelessWidget {
-  const CoinAmount(this.coins, {super.key, this.size = 15, this.color, this.weight = FontWeight.w700});
+  const CoinAmount(
+    this.coins, {
+    super.key,
+    this.size = 15,
+    this.color,
+    this.weight = FontWeight.w700,
+  });
   final int coins;
   final double size;
   final Color? color;
@@ -130,12 +167,22 @@ class CoinAmount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      CoinIcon(size: size + 2),
-      SizedBox(width: size * 0.3),
-      Text(formatCoins(coins),
-          style: TextStyle(fontSize: size, fontWeight: weight, color: color, height: 1.2)),
-    ]);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CoinIcon(size: size + 2),
+        SizedBox(width: size * 0.3),
+        Text(
+          formatCoins(coins),
+          style: TextStyle(
+            fontSize: size,
+            fontWeight: weight,
+            color: color,
+            height: 1.2,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -149,20 +196,29 @@ class CoinIcon extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(shape: BoxShape.circle, color: VelloColors.gold),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: VelloColors.gold,
+      ),
       padding: EdgeInsets.all(size * 0.12),
       child: Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFFE0A410), width: size * 0.07),
+          border: Border.all(
+            color: const Color(0xFFE0A410),
+            width: size * 0.07,
+          ),
         ),
         alignment: Alignment.center,
-        child: Text('V',
-            style: TextStyle(
-                fontSize: size * 0.45,
-                height: 1,
-                fontWeight: FontWeight.w900,
-                color: const Color(0xFF9A6A00))),
+        child: Text(
+          'V',
+          style: TextStyle(
+            fontSize: size * 0.45,
+            height: 1,
+            fontWeight: FontWeight.w900,
+            color: const Color(0xFF9A6A00),
+          ),
+        ),
       ),
     );
   }
@@ -184,12 +240,20 @@ class CoinPill extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const CoinIcon(size: 16),
-            const SizedBox(width: 4),
-            Text('+${formatCoins(coins)}',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-          ]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CoinIcon(size: 16),
+              const SizedBox(width: 4),
+              Text(
+                '+${formatCoins(coins)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -197,8 +261,13 @@ class CoinPill extends StatelessWidget {
 }
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title,
-      {super.key, this.action, this.onAction, this.padding = const EdgeInsets.fromLTRB(16, 22, 16, 10)});
+  const SectionHeader(
+    this.title, {
+    super.key,
+    this.action,
+    this.onAction,
+    this.padding = const EdgeInsets.fromLTRB(16, 22, 16, 10),
+  });
   final String title;
   final EdgeInsets padding;
   final String? action;
@@ -208,16 +277,27 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: padding,
-      child: Row(children: [
-        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        const Spacer(),
-        if (action != null)
-          GestureDetector(
-            onTap: onAction,
-            child: Text(action!,
-                style: const TextStyle(color: VelloColors.muted, fontWeight: FontWeight.w600, fontSize: 13)),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
-      ]),
+          const Spacer(),
+          if (action != null)
+            GestureDetector(
+              onTap: onAction,
+              child: Text(
+                action!,
+                style: const TextStyle(
+                  color: VelloColors.muted,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -245,8 +325,15 @@ class AppIcon extends StatelessWidget {
 
 /// Instagram-style story circle with a gradient ring.
 class StoryCircle extends StatelessWidget {
-  const StoryCircle({super.key, required this.icon, required this.color, required this.label,
-      this.active = true, this.onTap, this.size = 66});
+  const StoryCircle({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.label,
+    this.active = true,
+    this.onTap,
+    this.size = 66,
+  });
   final IconData icon;
   final Color color;
   final String label;
@@ -260,31 +347,44 @@ class StoryCircle extends StatelessWidget {
       onTap: onTap,
       child: SizedBox(
         width: size + 10,
-        child: Column(children: [
-          Container(
-            width: size,
-            height: size,
-            padding: const EdgeInsets.all(2.5),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: active ? VelloColors.ring : null,
-              color: active ? null : VelloColors.line,
-            ),
-            child: Container(
+        child: Column(
+          children: [
+            Container(
+              width: size,
+              height: size,
               padding: const EdgeInsets.all(2.5),
-              decoration: const BoxDecoration(shape: BoxShape.circle, color: VelloColors.bg),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: active ? VelloColors.ring : null,
+                color: active ? null : VelloColors.line,
+              ),
               child: Container(
-                decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-                child: Icon(icon, color: Colors.white, size: size * 0.4),
+                padding: const EdgeInsets.all(2.5),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: VelloColors.bg,
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                  ),
+                  child: Icon(icon, color: Colors.white, size: size * 0.4),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(label,
+            const SizedBox(height: 4),
+            Text(
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: active ? VelloColors.text : VelloColors.muted)),
-        ]),
+              style: TextStyle(
+                fontSize: 11,
+                color: active ? VelloColors.text : VelloColors.muted,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

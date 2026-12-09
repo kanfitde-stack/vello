@@ -58,7 +58,10 @@ class _TapRushScreenState extends State<TapRushScreen> {
   }
 
   void _moveTarget() {
-    _target = Alignment(_rng.nextDouble() * 1.6 - 0.8, _rng.nextDouble() * 1.6 - 0.8);
+    _target = Alignment(
+      _rng.nextDouble() * 1.6 - 0.8,
+      _rng.nextDouble() * 1.6 - 0.8,
+    );
   }
 
   void _hit() {
@@ -74,7 +77,8 @@ class _TapRushScreenState extends State<TapRushScreen> {
     setState(() => _running = false);
     final id = _sessionId;
     if (id == null) return;
-    final earned = await AppScope.of(context).run((r) => r.finishGame(id, _score));
+    final earned = await AppScope.of(context)
+        .run((r) => r.finishGame(id, _score));
     if (mounted) setState(() => _earned = earned);
   }
 
@@ -83,46 +87,69 @@ class _TapRushScreenState extends State<TapRushScreen> {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('tapRush'))),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('${s.t('score')}: $_score', key: const Key('score'),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            Text('${s.t('timeLeft')}: $_left',
-                style: const TextStyle(fontSize: 20)),
-          ]),
-        ),
-        Expanded(
-          child: _running
-              ? Align(
-                  alignment: _target,
-                  child: GestureDetector(
-                    key: const Key('target'),
-                    onTap: _hit,
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      decoration: const BoxDecoration(
-                          color: VelloColors.gold, shape: BoxShape.circle),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${s.t('score')}: $_score',
+                  key: const Key('score'),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  '${s.t('timeLeft')}: $_left',
+                  style: const TextStyle(fontSize: 20),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _running
+                ? Align(
+                    alignment: _target,
+                    child: GestureDetector(
+                      key: const Key('target'),
+                      onTap: _hit,
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: const BoxDecoration(
+                          color: VelloColors.gold,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  )
+                : Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          s.t('roundOver'),
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 12),
+                        if (_earned != null) ...[
+                          Text(s.t('youEarned')),
+                          CoinAmount(_earned!, size: 28),
+                        ],
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed: _start,
+                          child: Text(s.t('playAgain')),
+                        ),
+                      ],
                     ),
                   ),
-                )
-              : Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(s.t('roundOver'),
-                        style: Theme.of(context).textTheme.headlineSmall),
-                    const SizedBox(height: 12),
-                    if (_earned != null) ...[
-                      Text(s.t('youEarned')),
-                      CoinAmount(_earned!, size: 28),
-                    ],
-                    const SizedBox(height: 20),
-                    FilledButton(onPressed: _start, child: Text(s.t('playAgain'))),
-                  ]),
-                ),
-        ),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 }
