@@ -29,6 +29,7 @@ abstract class RewardsRepository {
     required int coins,
     required PayoutMethod method,
     required String destination,
+    String? brand,
   });
 
   Future<List<EarnTask>> earnTasks();
@@ -114,6 +115,7 @@ class DemoRewardsRepository implements RewardsRepository {
     required int coins,
     required PayoutMethod method,
     required String destination,
+    String? brand,
   }) async {
     if (coins < Economy.minWithdrawCoins) {
       throw RewardsException('below_minimum');
@@ -127,6 +129,7 @@ class DemoRewardsRepository implements RewardsRepository {
       destination: destination.trim(),
       status: WithdrawalStatus.pending,
       createdAt: _clock(),
+      brand: brand,
     );
     _withdrawals.insert(0, w);
     _add(-coins, CoinSource.withdrawal, w.id);
@@ -218,11 +221,13 @@ class SupabaseRewardsRepository implements RewardsRepository {
     required int coins,
     required PayoutMethod method,
     required String destination,
+    String? brand,
   }) async {
     final id = await _rpc<String>('request_withdrawal', {
       'p_coins': coins,
       'p_method': method == PayoutMethod.giftCard ? 'gift_card' : 'paypal',
       'p_destination': destination,
+      'p_brand': brand ?? (method == PayoutMethod.paypal ? 'paypal' : null),
     });
     final row =
         await _db.from('withdrawals').select().eq('id', id).single();

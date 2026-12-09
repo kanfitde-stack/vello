@@ -22,9 +22,6 @@ class WalletScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(s.t('wallet')),
           bottom: TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: VelloColors.gold,
             tabs: [Tab(text: s.t('history')), Tab(text: s.t('withdrawals'))],
           ),
         ),
@@ -51,7 +48,7 @@ class WalletScreen extends StatelessWidget {
                   ))),
               _list(s, app.withdrawals.map((w) => ListTile(
                     title: Text(
-                        '${w.method == PayoutMethod.paypal ? s.t('paypal') : s.t('giftCard')} · \$${Economy.coinsToUsd(w.coins).toStringAsFixed(2)}'),
+                        '${_brandLabel(w, s)} · \$${Economy.coinsToUsd(w.coins).toStringAsFixed(2)}'),
                     subtitle: Text(w.rejectReason == null
                         ? date.format(w.createdAt)
                         : '${date.format(w.createdAt)}\n${w.rejectReason}'),
@@ -62,6 +59,13 @@ class WalletScreen extends StatelessWidget {
         ]),
       ),
     );
+  }
+
+  String _brandLabel(Withdrawal w, S s) {
+    for (final r in rewardOptions) {
+      if (r.brand == w.brand) return r.label;
+    }
+    return w.method == PayoutMethod.paypal ? s.t('paypal') : s.t('giftCard');
   }
 
   Widget _list(S s, Iterable<Widget> items) {

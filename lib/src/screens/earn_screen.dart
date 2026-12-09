@@ -4,7 +4,7 @@ import '../data/models.dart';
 import '../data/rewards_repository.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
-import '../theme.dart';
+import 'home_screen.dart' show TaskCard;
 
 /// Surveys and offers. In production each tab hosts the provider's offerwall
 /// (BitLabs / CPX Research for surveys, AdGem / ayeT for offers). Coins are
@@ -21,9 +21,6 @@ class EarnScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(s.t('earn')),
           bottom: TabBar(
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white70,
-            indicatorColor: VelloColors.gold,
             tabs: [Tab(text: s.t('surveys')), Tab(text: s.t('offers'))],
           ),
         ),
@@ -56,17 +53,7 @@ class _TaskList extends StatelessWidget {
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, i) {
             final task = tasks[i];
-            return Card(
-              child: ListTile(
-                title: Text(task.title),
-                subtitle: Text('${task.minutes} ${s.t('minutes')}'),
-                leading: CoinAmount(task.coins, size: 14),
-                trailing: FilledButton(
-                  onPressed: () => _open(context, task),
-                  child: Text(s.t('start')),
-                ),
-              ),
-            );
+            return TaskCard(task: task, onStart: () => _open(context, task));
           },
         );
       },

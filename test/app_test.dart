@@ -5,6 +5,10 @@ import 'package:vello/src/data/rewards_repository.dart';
 import 'package:vello/src/state/app_state.dart';
 
 Future<AppState> pumpApp(WidgetTester tester) async {
+  // Phone-sized screen (390 x 1000 logical pixels).
+  tester.view.physicalSize = const Size(1170, 3000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   final state = AppState(DemoRewardsRepository());
   await state.refresh();
   state.locale = const Locale('en');
@@ -35,7 +39,7 @@ void main() {
     expect(find.text('Survey'), findsOneWidget);
   });
 
-  testWidgets('withdraw validates email and minimum, then submits', (tester) async {
+  testWidgets('rewards store validates email and balance, then submits', (tester) async {
     final state = await pumpApp(tester);
     (state.repo as DemoRewardsRepository).simulatePostback(
         (await state.repo.earnTasks()).firstWhere((t) => t.id == 'o1'));
@@ -50,16 +54,19 @@ void main() {
     expect(find.text('Enter a valid email'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('email')), 'me@example.com');
-    await tester.enterText(find.byKey(const Key('amount')), '500');
-    await tester.tap(find.byKey(const Key('submit')));
+    await tester.tap(find.byKey(const Key('amount_5')));
     await tester.pumpAndSettle();
-    expect(find.text('Below the minimum'), findsOneWidget);
+    expect(find.text('You need 3,800 more coins'), findsNothing);
+    expect(find.textContaining('You need'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('amount')), '1000');
+    await tester.tap(find.byKey(const Key('reward_amazon')));
+    await tester.tap(find.byKey(const Key('amount_1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();
     expect(state.balance, 200);
     expect(state.withdrawals.single.destination, 'me@example.com');
+    expect(state.withdrawals.single.brand, 'amazon');
   });
 
   testWidgets('tap rush round awards coins from score', (tester) async {
