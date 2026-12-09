@@ -1,19 +1,28 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/models.dart';
 import '../data/rewards_repository.dart';
 
 /// App-wide state: balance, history and withdrawals, refreshed from the
-/// repository after every action.
+/// repository after every action, plus small device settings.
 class AppState extends ChangeNotifier {
-  AppState(this.repo);
+  AppState(this.repo, {SharedPreferences? prefs, bool? seenOnboarding})
+      : _prefs = prefs,
+        seenOnboarding = seenOnboarding ?? prefs?.getBool(_kOnboarding) ?? false,
+        locale = Locale(prefs?.getString(_kLang) ?? 'ar');
+
+  static const _kOnboarding = 'seen_onboarding';
+  static const _kLang = 'lang';
 
   final RewardsRepository repo;
+  final SharedPreferences? _prefs;
 
   int balance = 0;
   List<LedgerEntry> history = const [];
   List<Withdrawal> withdrawals = const [];
-  Locale locale = const Locale('ar');
+  Locale locale;
+  bool seenOnboarding;
 
   Future<void> refresh() async {
     final results = await Future.wait([
@@ -33,8 +42,18 @@ class AppState extends ChangeNotifier {
     return result;
   }
 
+  /// Rebuild listeners (e.g. after a profile change).
+  void bump() => notifyListeners();
+
   void toggleLocale() {
     locale = locale.languageCode == 'ar' ? const Locale('en') : const Locale('ar');
+    _prefs?.setString(_kLang, locale.languageCode);
+    notifyListeners();
+  }
+
+  Future<void> completeOnboarding() async {
+    seenOnboarding = true;
+    await _prefs?.setBool(_kOnboarding, true);
     notifyListeners();
   }
 }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'src/app.dart';
@@ -25,7 +26,7 @@ Future<void> main() async {
     repo = DemoRewardsRepository();
   }
 
-  final state = AppState(repo);
+  final state = AppState(repo, prefs: await SharedPreferences.getInstance());
   await state.refresh();
   runApp(VelloApp(state: state));
 }

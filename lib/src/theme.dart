@@ -1,127 +1,147 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Vello brand: night violet background, gold coins, violet/pink accents.
+/// Vello look: true black, white type, flat surfaces, hairline dividers,
+/// one hot accent (pink) and one cool accent (cyan). Gold is only for coins.
 class VelloColors {
-  static const bg = Color(0xFF0F0A24);
-  static const card = Color(0xFF1C1440);
-  static const cardHigh = Color(0xFF281D57);
-  static const violet = Color(0xFF7C4DFF);
-  static const violetDark = Color(0xFF3B1E8C);
-  static const pink = Color(0xFFFF4D9D);
-  static const cyan = Color(0xFF2EE6D6);
-  static const gold = Color(0xFFFFC23D);
-  static const text = Color(0xFFF4F1FF);
-  static const muted = Color(0xFFA79FC9);
+  static const bg = Color(0xFF000000);
+  static const card = Color(0xFF121212);
+  static const cardHigh = Color(0xFF1F1F1F);
+  static const line = Color(0xFF262626);
+  static const pink = Color(0xFFFF2D6F);
+  static const cyan = Color(0xFF22E3F0);
+  static const gold = Color(0xFFFFC83D);
+  static const text = Color(0xFFFFFFFF);
+  static const muted = Color(0xFF8E8E93);
+  static const green = Color(0xFF34C759);
 
-  static const heroGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF7C4DFF), Color(0xFF4A22C9), Color(0xFF2A1374)],
-  );
+  /// Story ring (warm sunset sweep).
+  static const ring = SweepGradient(colors: [
+    Color(0xFFFFC83D),
+    Color(0xFFFF6A3D),
+    Color(0xFFFF2D6F),
+    Color(0xFFB12DFF),
+    Color(0xFFFFC83D),
+  ]);
 }
 
 ThemeData velloTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: VelloColors.violet,
-    brightness: Brightness.dark,
-    primary: VelloColors.violet,
-    secondary: VelloColors.gold,
+  const scheme = ColorScheme.dark(
+    primary: VelloColors.pink,
+    secondary: VelloColors.cyan,
     surface: VelloColors.bg,
     onSurface: VelloColors.text,
+    onPrimary: Colors.white,
+    outline: VelloColors.line,
   );
   final base = ThemeData(
     colorScheme: scheme,
     brightness: Brightness.dark,
     fontFamily: 'Cairo',
     scaffoldBackgroundColor: VelloColors.bg,
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.white10,
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(
         bodyColor: VelloColors.text, displayColor: VelloColors.text),
+    dividerTheme: const DividerThemeData(color: VelloColors.line, thickness: 0.5, space: 0),
     appBarTheme: const AppBarTheme(
       backgroundColor: VelloColors.bg,
+      surfaceTintColor: Colors.transparent,
       foregroundColor: VelloColors.text,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: true,
       titleTextStyle: TextStyle(
-          fontFamily: 'Cairo', fontSize: 20, fontWeight: FontWeight.w800,
+          fontFamily: 'Cairo', fontSize: 17, fontWeight: FontWeight.w700,
           color: VelloColors.text),
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: VelloColors.card,
-      indicatorColor: VelloColors.violet.withValues(alpha: 0.25),
-      labelTextStyle: WidgetStateProperty.all(const TextStyle(
-          fontFamily: 'Cairo', fontSize: 12, fontWeight: FontWeight.w600)),
+      shape: Border(bottom: BorderSide(color: VelloColors.line, width: 0.5)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: VelloColors.gold,
-        foregroundColor: VelloColors.bg,
+        backgroundColor: VelloColors.pink,
+        foregroundColor: Colors.white,
         disabledBackgroundColor: VelloColors.cardHigh,
-        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        disabledForegroundColor: VelloColors.muted,
+        elevation: 0,
+        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: VelloColors.text,
+        side: const BorderSide(color: VelloColors.line),
+        textStyle: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     ),
     cardTheme: CardThemeData(
       color: VelloColors.card,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     tabBarTheme: const TabBarThemeData(
       labelColor: VelloColors.text,
       unselectedLabelColor: VelloColors.muted,
-      indicatorColor: VelloColors.gold,
-      dividerColor: Colors.transparent,
-      labelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700),
+      indicatorColor: VelloColors.text,
+      indicatorSize: TabBarIndicatorSize.label,
+      dividerColor: VelloColors.line,
+      labelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 15),
+      unselectedLabelStyle: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600, fontSize: 15),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: VelloColors.card,
+      fillColor: VelloColors.cardHigh,
       border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+      hintStyle: const TextStyle(color: VelloColors.muted),
       labelStyle: const TextStyle(color: VelloColors.muted),
     ),
-    snackBarTheme: const SnackBarThemeData(
-      backgroundColor: VelloColors.cardHigh,
-      contentTextStyle: TextStyle(fontFamily: 'Cairo', color: VelloColors.text),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: Colors.white,
+      contentTextStyle: const TextStyle(
+          fontFamily: 'Cairo', color: Colors.black, fontWeight: FontWeight.w600),
       behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
   );
 }
 
-/// Gold coin + number, used across screens.
+String formatCoins(int n) {
+  final s = n.abs().toString();
+  final b = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
+/// Coin glyph + number.
 class CoinAmount extends StatelessWidget {
-  const CoinAmount(this.coins, {super.key, this.size = 18, this.color});
+  const CoinAmount(this.coins, {super.key, this.size = 15, this.color, this.weight = FontWeight.w700});
   final int coins;
   final double size;
   final Color? color;
+  final FontWeight weight;
 
   @override
   Widget build(BuildContext context) {
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      CoinIcon(size: size + 4),
-      const SizedBox(width: 4),
-      Text(_fmt(coins),
-          style: TextStyle(
-              fontSize: size, fontWeight: FontWeight.w800, color: color)),
+      CoinIcon(size: size + 2),
+      SizedBox(width: size * 0.3),
+      Text(formatCoins(coins),
+          style: TextStyle(fontSize: size, fontWeight: weight, color: color, height: 1.2)),
     ]);
-  }
-
-  static String _fmt(int n) {
-    final s = n.abs().toString();
-    final b = StringBuffer(n < 0 ? '-' : '');
-    for (var i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
-      b.write(s[i]);
-    }
-    return b.toString();
   }
 }
 
+/// Flat gold coin: a disc with an inner ring and a "V" mark.
 class CoinIcon extends StatelessWidget {
-  const CoinIcon({super.key, this.size = 22});
+  const CoinIcon({super.key, this.size = 18});
   final double size;
 
   @override
@@ -129,44 +149,84 @@ class CoinIcon extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(colors: [Color(0xFFFFE08A), VelloColors.gold]),
+      decoration: const BoxDecoration(shape: BoxShape.circle, color: VelloColors.gold),
+      padding: EdgeInsets.all(size * 0.12),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFFE0A410), width: size * 0.07),
+        ),
+        alignment: Alignment.center,
+        child: Text('V',
+            style: TextStyle(
+                fontSize: size * 0.45,
+                height: 1,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFF9A6A00))),
       ),
-      child: Icon(Icons.star_rounded, size: size * 0.7, color: const Color(0xFFB07A00)),
+    );
+  }
+}
+
+/// "+400" coin pill, the main call-to-action on offer rows.
+class CoinPill extends StatelessWidget {
+  const CoinPill(this.coins, {super.key, this.onTap});
+  final int coins;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: VelloColors.cardHigh,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const CoinIcon(size: 16),
+            const SizedBox(width: 4),
+            Text('+${formatCoins(coins)}',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+          ]),
+        ),
+      ),
     );
   }
 }
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.action, this.onAction});
+  const SectionHeader(this.title,
+      {super.key, this.action, this.onAction, this.padding = const EdgeInsets.fromLTRB(16, 22, 16, 10)});
   final String title;
+  final EdgeInsets padding;
   final String? action;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      padding: padding,
       child: Row(children: [
-        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const Spacer(),
         if (action != null)
           GestureDetector(
             onTap: onAction,
             child: Text(action!,
-                style: const TextStyle(color: VelloColors.gold, fontWeight: FontWeight.w700)),
+                style: const TextStyle(color: VelloColors.muted, fontWeight: FontWeight.w600, fontSize: 13)),
           ),
       ]),
     );
   }
 }
 
-/// Round icon tile with a gradient, used for games and rewards.
-class GradientIcon extends StatelessWidget {
-  const GradientIcon(this.icon, {super.key, required this.colors, this.size = 52});
+/// Square app-style icon (like an app on a home screen).
+class AppIcon extends StatelessWidget {
+  const AppIcon(this.icon, {super.key, required this.color, this.size = 48});
   final IconData icon;
-  final List<Color> colors;
+  final Color color;
   final double size;
 
   @override
@@ -175,11 +235,57 @@ class GradientIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.3),
-        gradient: LinearGradient(
-            begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+        color: color,
+        borderRadius: BorderRadius.circular(size * 0.24),
       ),
-      child: Icon(icon, color: Colors.white, size: size * 0.55),
+      child: Icon(icon, color: Colors.white, size: size * 0.52),
+    );
+  }
+}
+
+/// Instagram-style story circle with a gradient ring.
+class StoryCircle extends StatelessWidget {
+  const StoryCircle({super.key, required this.icon, required this.color, required this.label,
+      this.active = true, this.onTap, this.size = 66});
+  final IconData icon;
+  final Color color;
+  final String label;
+  final bool active;
+  final VoidCallback? onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: size + 10,
+        child: Column(children: [
+          Container(
+            width: size,
+            height: size,
+            padding: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: active ? VelloColors.ring : null,
+              color: active ? null : VelloColors.line,
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(2.5),
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: VelloColors.bg),
+              child: Container(
+                decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+                child: Icon(icon, color: Colors.white, size: size * 0.4),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: active ? VelloColors.text : VelloColors.muted)),
+        ]),
+      ),
     );
   }
 }

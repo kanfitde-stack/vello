@@ -4,7 +4,8 @@ import '../data/models.dart';
 import '../data/rewards_repository.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
-import 'home_screen.dart' show TaskCard;
+import '../theme.dart';
+import 'home_screen.dart' show TaskRow;
 
 /// Surveys and offers. In production each tab hosts the provider's offerwall
 /// (BitLabs / CPX Research for surveys, AdGem / ayeT for offers). Coins are
@@ -44,16 +45,16 @@ class _TaskList extends StatelessWidget {
     return FutureBuilder<List<EarnTask>>(
       future: app.repo.earnTasks(),
       builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: VelloColors.pink));
         final tasks = snap.data!.where((t) => t.isSurvey == surveys).toList();
         if (tasks.isEmpty) return Center(child: Text(s.t('noTasks')));
         return ListView.separated(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           itemCount: tasks.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          separatorBuilder: (_, _) => const Divider(indent: 80),
           itemBuilder: (context, i) {
             final task = tasks[i];
-            return TaskCard(task: task, onStart: () => _open(context, task));
+            return TaskRow(task: task, onStart: () => _open(context, task));
           },
         );
       },

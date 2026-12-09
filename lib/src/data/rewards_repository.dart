@@ -33,6 +33,12 @@ abstract class RewardsRepository {
   });
 
   Future<List<EarnTask>> earnTasks();
+
+  Future<Profile> profile();
+
+  /// Links this account to a friend's invite code (once). Both get a bonus
+  /// when this account has earned its first 1,000 coins.
+  Future<void> applyReferralCode(String code);
 }
 
 /// In-memory backend so the app runs with no server (development, tests,
@@ -88,10 +94,11 @@ class DemoRewardsRepository implements RewardsRepository {
     if (_sessions.remove(sessionId) == null) {
       throw RewardsException('invalid_session');
     }
+    _gamesPlayed++;
     final left = Economy.dailyGameCap - _gameCoinsToday();
     var coins = Economy.coinsForScore(score);
     if (coins > left) coins = left < 0 ? 0 : left;
-    if (coins > 0) _add(coins, CoinSource.game, 'tap_rush');
+    if (coins > 0) _add(coins, CoinSource.game);
     return coins;
   }
 
@@ -134,6 +141,28 @@ class DemoRewardsRepository implements RewardsRepository {
     _withdrawals.insert(0, w);
     _add(-coins, CoinSource.withdrawal, w.id);
     return w;
+  }
+
+  String? _referredBy;
+  int _gamesPlayed = 0;
+
+  @override
+  Future<Profile> profile() async => Profile(
+        referralCode: 'VELLO7K2',
+        displayName: 'Player',
+        referredBy: _referredBy,
+        totalEarned: _ledger
+            .where((e) => e.amount > 0 && e.source != CoinSource.adjustment)
+            .fold(0, (a, e) => a + e.amount),
+        gamesPlayed: _gamesPlayed,
+      );
+
+  @override
+  Future<void> applyReferralCode(String code) async {
+    final c = code.trim().toUpperCase();
+    if (_referredBy != null) throw RewardsException('already_referred');
+    if (c.isEmpty || c == 'VELLO7K2') throw RewardsException('bad_referral');
+    _referredBy = c;
   }
 
   /// Demo only: lets a developer credit coins as if a survey/offer postback
@@ -233,6 +262,22 @@ class SupabaseRewardsRepository implements RewardsRepository {
         await _db.from('withdrawals').select().eq('id', id).single();
     return Withdrawal.fromMap(row);
   }
+
+  @override
+  Future<Profile> profile() async {
+    final row = await _db.rpc('my_profile') as Map<String, dynamic>;
+    return Profile(
+      referralCode: row['referral_code'] as String,
+      displayName: row['display_name'] as String?,
+      referredBy: row['referred_by_code'] as String?,
+      totalEarned: (row['total_earned'] as int?) ?? 0,
+      gamesPlayed: (row['games_played'] as int?) ?? 0,
+    );
+  }
+
+  @override
+  Future<void> applyReferralCode(String code) =>
+      _rpc<void>('apply_referral_code', {'p_code': code.trim().toUpperCase()});
 
   /// TODO: replace with the chosen survey/offerwall provider SDK
   /// (e.g. BitLabs, CPX Research, AdGem). They render their own lists.

@@ -64,18 +64,13 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
     final enough = balance >= _coins;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('rewardsStore'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(children: [
-              Text(s.t('balance'), style: const TextStyle(color: VelloColors.muted)),
-              const Spacer(),
-              CoinAmount(balance, size: 20),
-            ]),
-          ),
-        ),
-        SectionHeader(s.t('chooseReward')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+        Row(children: [
+          Text(s.t('balance'), style: const TextStyle(color: VelloColors.muted)),
+          const Spacer(),
+          CoinAmount(balance, size: 18, weight: FontWeight.w900),
+        ]),
+        SectionHeader(s.t('chooseReward'), padding: const EdgeInsets.only(top: 22, bottom: 10)),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -93,22 +88,38 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
               ),
           ],
         ),
-        SectionHeader(s.t('chooseAmount')),
-        Wrap(spacing: 10, runSpacing: 10, children: [
+        SectionHeader(s.t('chooseAmount'), padding: const EdgeInsets.only(top: 22, bottom: 10)),
+        Row(children: [
           for (final usd in rewardAmountsUsd)
-            ChoiceChip(
-              key: Key('amount_$usd'),
-              label: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('\$$usd', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                CoinAmount(usd * Economy.coinsPerUsd, size: 11),
-              ]),
-              selected: usd == _usd,
-              onSelected: (_) => setState(() => _usd = usd),
-              selectedColor: VelloColors.violet,
-              backgroundColor: VelloColors.card,
-              side: BorderSide.none,
-              showCheckmark: false,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: GestureDetector(
+                  key: Key('amount_$usd'),
+                  onTap: () => setState(() => _usd = usd),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: usd == _usd ? Colors.white : VelloColors.card,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: VelloColors.line, width: 0.5),
+                    ),
+                    child: Column(children: [
+                      Text('\$$usd',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                              color: usd == _usd ? Colors.black : VelloColors.text)),
+                      FittedBox(
+                        child: Text(formatCoins(usd * Economy.coinsPerUsd),
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: usd == _usd ? Colors.black54 : VelloColors.muted)),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
             ),
         ]),
         const SizedBox(height: 20),
@@ -125,16 +136,16 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
-          Text(_error!, key: const Key('error'), style: const TextStyle(color: VelloColors.pink)),
+          Text(_error!, key: const Key('error'), style: const TextStyle(color: VelloColors.pink, fontWeight: FontWeight.w600)),
         ],
         const SizedBox(height: 20),
-        FilledButton(
+        SizedBox(height: 50, child: FilledButton(
           key: const Key('submit'),
           onPressed: _busy || !enough ? null : _submit,
           child: Text(enough
               ? '${s.t('redeem')} \$$_usd ${_reward.label}'
-              : s.t('needMore').replaceAll('{n}', '${_coins - balance}')),
-        ),
+              : s.t('needMore').replaceAll('{n}', formatCoins(_coins - balance))),
+        )),
         const SizedBox(height: 10),
         Text(s.t('payoutNote'),
             textAlign: TextAlign.center,
@@ -151,12 +162,12 @@ class _RewardTile extends StatelessWidget {
   final VoidCallback onTap;
 
   static const _colors = {
-    'paypal': [Color(0xFF1F8FFF), Color(0xFF003087)],
-    'amazon': [Color(0xFFFFA41C), Color(0xFF232F3E)],
-    'google_play': [Color(0xFF34A853), Color(0xFF1A73E8)],
-    'apple': [Color(0xFFB8B8C8), Color(0xFF3A3A48)],
-    'steam': [Color(0xFF66C0F4), Color(0xFF1B2838)],
-    'visa': [Color(0xFFF7B600), Color(0xFF1A1F71)],
+    'paypal': Color(0xFF0070E0),
+    'amazon': Color(0xFFFF9900),
+    'google_play': Color(0xFF01875F),
+    'apple': Color(0xFF3A3A3C),
+    'steam': Color(0xFF1B2838),
+    'visa': Color(0xFF1A1F71),
   };
 
   static const _icons = {
@@ -171,19 +182,19 @@ class _RewardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         decoration: BoxDecoration(
           color: VelloColors.card,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
-              color: selected ? VelloColors.gold : Colors.transparent, width: 2),
+              color: selected ? VelloColors.text : VelloColors.line, width: selected ? 1.5 : 0.5),
         ),
         padding: const EdgeInsets.all(8),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          GradientIcon(_icons[option.brand]!, colors: _colors[option.brand]!, size: 44),
+          AppIcon(_icons[option.brand]!, color: _colors[option.brand]!, size: 44),
           const SizedBox(height: 8),
           Text(option.label,
               textAlign: TextAlign.center,

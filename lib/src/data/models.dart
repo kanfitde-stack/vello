@@ -99,3 +99,19 @@ const rewardOptions = <RewardOption>[
 
 /// Amounts offered in the store, in USD.
 const rewardAmountsUsd = <int>[1, 5, 10, 25];
+
+class Profile {
+  const Profile({
+    required this.referralCode,
+    this.displayName,
+    this.referredBy,
+    this.totalEarned = 0,
+    this.gamesPlayed = 0,
+  });
+
+  final String referralCode;
+  final String? displayName;
+  final String? referredBy;
+  final int totalEarned;
+  final int gamesPlayed;
+}

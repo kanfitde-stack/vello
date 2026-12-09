@@ -6,7 +6,7 @@ class GameInfo {
     required this.titleKey,
     required this.descKey,
     required this.icon,
-    required this.colors,
+    required this.color,
     this.route,
   });
 
@@ -14,7 +14,7 @@ class GameInfo {
   final String titleKey;
   final String descKey;
   final IconData icon;
-  final List<Color> colors;
+  final Color color;
 
   /// Null while the game is not built yet ("coming soon").
   final String? route;
@@ -26,7 +26,7 @@ const gamesCatalog = <GameInfo>[
     titleKey: 'tapRush',
     descKey: 'tapRushDesc',
     icon: Icons.touch_app_rounded,
-    colors: [Color(0xFFFFC23D), Color(0xFFFF7A3D)],
+    color: Color(0xFFFF5A36),
     route: '/play/tap-rush',
   ),
   GameInfo(
@@ -34,13 +34,14 @@ const gamesCatalog = <GameInfo>[
     titleKey: 'memoryGame',
     descKey: 'memoryDesc',
     icon: Icons.grid_view_rounded,
-    colors: [Color(0xFF7C4DFF), Color(0xFFFF4D9D)],
+    color: Color(0xFF6C3BFF),
+    route: '/play/memory',
   ),
   GameInfo(
     id: 'color_match',
     titleKey: 'colorGame',
     descKey: 'colorDesc',
     icon: Icons.palette_rounded,
-    colors: [Color(0xFF2EE6D6), Color(0xFF1F8FFF)],
+    color: Color(0xFF0FB5C9),
   ),
 ];
