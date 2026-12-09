@@ -20,10 +20,8 @@ minimum \$1). Free to play: no deposits, no wagering.
 
 ```bash
 flutter pub get
-flutter run                       # demo mode: in-memory backend, fake coins
-flutter run \
-  --dart-define=SUPABASE_URL=https://bysglixtizymdgcxnuhl.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_vtLHU5H8HJXj2MAfS8RetA_wpaXMz2M   # real backend + login
+flutter run                         # real backend (Supabase project bysglixtizymdgcxnuhl) + login
+flutter run --dart-define=DEMO=true # demo mode: in-memory backend, fake coins
 flutter test
 ```
 
