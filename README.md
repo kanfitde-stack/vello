@@ -22,8 +22,8 @@ minimum \$1). Free to play: no deposits, no wagering.
 flutter pub get
 flutter run                       # demo mode: in-memory backend, fake coins
 flutter run \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx   # real backend + login
+  --dart-define=SUPABASE_URL=https://bysglixtizymdgcxnuhl.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_vtLHU5H8HJXj2MAfS8RetA_wpaXMz2M   # real backend + login
 flutter test
 ```
 
@@ -45,10 +45,20 @@ supabase/
 ## Screens
 
 Onboarding (3 pages) · Login (email code, Google, Apple) · Home (stories row, balance, 7-day check-in, top offers,
-game posters) · Games (Tap Rush, Memory Cards, Color Match) · Earn (rewarded ads, surveys,
-offers) · Wallet (history, cash-out status) · Rewards store (PayPal, Amazon,
+game posters) · Games (Tap Rush, Memory Cards, Color Match) · Earn ("Play & earn" game offers with
+per-step rewards like "reach level 15: +900", surveys, rewarded ads) · Wallet (history, cash-out status) · Rewards store (PayPal, Amazon,
 Google Play, App Store, Steam, Visa; \$1-\$25) · Profile (stats, invite code,
 help/FAQ) · Notifications.
+
+## Game offers ("Play & earn")
+
+The biggest earner, as in other play-to-earn apps: the user installs a real
+store game (shooters, strategy, sandbox...) and gets coins for each goal
+reached, e.g. install +50, level 5 +300, level 15 +900. The list, artwork,
+goals and payouts come from an offerwall provider (AdGem, ayeT-Studios, Tapjoy,
+Adjoe...) once a publisher account exists; the provider tracks the install and
+sends a signed postback per goal to `offerwall-postback`. Demo mode shows a
+preview catalog (`demoGameOffers`) with no logos.
 
 ## Coin rules (server is the source of truth)
 

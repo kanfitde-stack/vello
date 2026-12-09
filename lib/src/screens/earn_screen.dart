@@ -7,6 +7,7 @@ import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import 'home_screen.dart' show TaskRow;
+import 'offers_screen.dart';
 
 /// Surveys and offers. In production each tab hosts the provider's offerwall
 /// (BitLabs / CPX Research for surveys, AdGem / ayeT for offers). Coins are
@@ -23,27 +24,28 @@ class EarnScreen extends StatelessWidget {
         appBar: AppBar(
           title: Text(s.t('earn')),
           bottom: TabBar(
-            tabs: [Tab(text: s.t('surveys')), Tab(text: s.t('offers'))],
+            tabs: [
+              Tab(text: s.t('playEarn')),
+              Tab(text: s.t('surveys')),
+            ],
           ),
         ),
-        body: const Column(children: [
-          WatchAdTile(),
-          Divider(),
-          Expanded(
-            child: TabBarView(children: [
-              _TaskList(surveys: true),
-              _TaskList(surveys: false),
-            ]),
-          ),
-        ]),
+        body: const Column(
+          children: [
+            WatchAdTile(),
+            Divider(),
+            Expanded(
+              child: TabBarView(children: [GameOffersList(), _TaskList()]),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _TaskList extends StatelessWidget {
-  const _TaskList({required this.surveys});
-  final bool surveys;
+  const _TaskList();
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +54,11 @@ class _TaskList extends StatelessWidget {
     return FutureBuilder<List<EarnTask>>(
       future: app.repo.earnTasks(),
       builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: VelloColors.pink));
-        final tasks = snap.data!.where((t) => t.isSurvey == surveys).toList();
+        if (!snap.hasData)
+          return const Center(
+            child: CircularProgressIndicator(color: VelloColors.pink),
+          );
+        final tasks = snap.data!.where((t) => t.isSurvey).toList();
         if (tasks.isEmpty) return Center(child: Text(s.t('noTasks')));
         return ListView.separated(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -77,7 +82,8 @@ class _TaskList extends StatelessWidget {
       await app.refresh();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('+${task.coins} ${S.of(context).t('coins')}')));
+          SnackBar(content: Text('+${task.coins} ${S.of(context).t('coins')}')),
+        );
       }
     }
     // TODO: open the provider's offerwall for this task.
@@ -115,7 +121,9 @@ class _WatchAdTileState extends State<WatchAdTile> {
       final watched = await app.ads.showRewarded(userId: app.repo.userId);
       if (watched) {
         await app.run((r) => r.afterAdWatched());
-        messenger.showSnackBar(SnackBar(content: Text('+${Economy.coinsPerAd} ${s.t('coins')}')));
+        messenger.showSnackBar(
+          SnackBar(content: Text('+${Economy.coinsPerAd} ${s.t('coins')}')),
+        );
       }
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(s.error(e))));
@@ -131,23 +139,44 @@ class _WatchAdTileState extends State<WatchAdTile> {
     final left = _left ?? 0;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(children: [
-        const AppIcon(Icons.play_arrow_rounded, color: Color(0xFFFF9500), size: 52),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.t('watchAd'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-            Text(
-              '${s.t('watchAdDesc').replaceAll('{n}', '${Economy.coinsPerAd}')} · '
-              '${s.t('adsLeft').replaceAll('{n}', '$left')}',
-              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+      child: Row(
+        children: [
+          const AppIcon(
+            Icons.play_arrow_rounded,
+            color: Color(0xFFFF9500),
+            size: 52,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.t('watchAd'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+                Text(
+                  '${s.t('watchAdDesc').replaceAll('{n}', '${Economy.coinsPerAd}')} · '
+                  '${s.t('adsLeft').replaceAll('{n}', '$left')}',
+                  style: const TextStyle(
+                    color: VelloColors.muted,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
-          ]),
-        ),
-        const SizedBox(width: 8),
-        CoinPill(Economy.coinsPerAd,
-            key: const Key('watch_ad'), onTap: _busy || left <= 0 ? null : _watch),
-      ]),
+          ),
+          const SizedBox(width: 8),
+          CoinPill(
+            Economy.coinsPerAd,
+            key: const Key('watch_ad'),
+            onTap: _busy || left <= 0 ? null : _watch,
+          ),
+        ],
+      ),
     );
   }
 }

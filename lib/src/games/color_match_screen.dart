@@ -98,7 +98,8 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
     setState(() => _running = false);
     final id = _sessionId;
     if (id == null) return;
-    final earned = await AppScope.of(context).run((r) => r.finishGame(id, score));
+    final earned = await AppScope.of(context)
+        .run((r) => r.finishGame(id, score));
     if (mounted) setState(() => _earned = earned);
   }
 
@@ -107,91 +108,133 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('colorGame'))),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Text('${s.t('score')}: $score',
-                key: const Key('cm_score'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const Spacer(),
-            Text('${s.t('timeLeft')}: $_left', style: const TextStyle(fontSize: 18)),
-          ]),
-        ),
-        LinearProgressIndicator(
-          value: widget.roundSeconds == 0 ? 0 : _left / widget.roundSeconds,
-          minHeight: 2,
-          backgroundColor: VelloColors.line,
-          valueColor: const AlwaysStoppedAnimation(VelloColors.text),
-        ),
-        Expanded(
-          child: _running
-              ? Column(children: [
-                  const SizedBox(height: 24),
-                  Text(s.t('colorRule'),
-                      style: const TextStyle(color: VelloColors.muted, fontSize: 14)),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        s.t('color_${ColorMatchScreen.colors[_word].$2}'),
-                        key: const Key('cm_word'),
-                        style: TextStyle(
-                            fontSize: 64,
-                            fontWeight: FontWeight.w900,
-                            color: ColorMatchScreen.colors[ink].$1),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Text(
+                  '${s.t('score')}: $score',
+                  key: const Key('cm_score'),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${s.t('timeLeft')}: $_left',
+                  style: const TextStyle(fontSize: 18),
+                ),
+              ],
+            ),
+          ),
+          LinearProgressIndicator(
+            value: widget.roundSeconds == 0 ? 0 : _left / widget.roundSeconds,
+            minHeight: 2,
+            backgroundColor: VelloColors.line,
+            valueColor: const AlwaysStoppedAnimation(VelloColors.text),
+          ),
+          Expanded(
+            child: _running
+                ? Column(
+                    children: [
+                      const SizedBox(height: 24),
+                      Text(
+                        s.t('colorRule'),
+                        style: const TextStyle(
+                          color: VelloColors.muted,
+                          fontSize: 14,
+                        ),
                       ),
-                    ),
-                  ),
-                  AnimatedOpacity(
-                    opacity: _lastRight == null ? 0 : 1,
-                    duration: const Duration(milliseconds: 150),
-                    child: Icon(
-                      _lastRight == true ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                      color: _lastRight == true ? VelloColors.green : VelloColors.pink,
-                      size: 28,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: GridView.count(
-                      crossAxisCount: 2,
-                      shrinkWrap: true,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 2.4,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: [
-                        for (var i = 0; i < 4; i++)
-                          GestureDetector(
-                            key: Key('cm_btn_$i'),
-                            onTap: () => _answer(i),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: ColorMatchScreen.colors[i].$1,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            s.t('color_${ColorMatchScreen.colors[_word].$2}'),
+                            key: const Key('cm_word'),
+                            style: TextStyle(
+                              fontSize: 64,
+                              fontWeight: FontWeight.w900,
+                              color: ColorMatchScreen.colors[ink].$1,
                             ),
                           ),
+                        ),
+                      ),
+                      AnimatedOpacity(
+                        opacity: _lastRight == null ? 0 : 1,
+                        duration: const Duration(milliseconds: 150),
+                        child: Icon(
+                          _lastRight == true
+                              ? Icons.check_circle_rounded
+                              : Icons.cancel_rounded,
+                          color: _lastRight == true
+                              ? VelloColors.green
+                              : VelloColors.pink,
+                          size: 28,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 2.4,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            for (var i = 0; i < 4; i++)
+                              GestureDetector(
+                                key: Key('cm_btn_$i'),
+                                onTap: () => _answer(i),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: ColorMatchScreen.colors[i].$1,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                : Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          s.t('roundOver'),
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (_earned != null) ...[
+                          Text(
+                            s.t('youEarned'),
+                            style: const TextStyle(color: VelloColors.muted),
+                          ),
+                          const SizedBox(height: 4),
+                          CoinAmount(
+                            _earned!,
+                            size: 30,
+                            weight: FontWeight.w900,
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        FilledButton(
+                          onPressed: _start,
+                          child: Text(s.t('playAgain')),
+                        ),
                       ],
                     ),
                   ),
-                ])
-              : Center(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(s.t('roundOver'),
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 12),
-                    if (_earned != null) ...[
-                      Text(s.t('youEarned'), style: const TextStyle(color: VelloColors.muted)),
-                      const SizedBox(height: 4),
-                      CoinAmount(_earned!, size: 30, weight: FontWeight.w900),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton(onPressed: _start, child: Text(s.t('playAgain'))),
-                  ]),
-                ),
-        ),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 }

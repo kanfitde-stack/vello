@@ -11,11 +11,16 @@ import '../data/rewards_repository.dart';
 /// App-wide state: balance, history and withdrawals, refreshed from the
 /// repository after every action, plus small device settings.
 class AppState extends ChangeNotifier {
-  AppState(this.repo, {SharedPreferences? prefs, bool? seenOnboarding, this.auth, AdService? ads})
-      : _prefs = prefs,
-        ads = ads ?? FakeAdService(),
-        seenOnboarding = seenOnboarding ?? prefs?.getBool(_kOnboarding) ?? false,
-        locale = Locale(prefs?.getString(_kLang) ?? 'ar') {
+  AppState(
+    this.repo, {
+    SharedPreferences? prefs,
+    bool? seenOnboarding,
+    this.auth,
+    AdService? ads,
+  }) : _prefs = prefs,
+       ads = ads ?? FakeAdService(),
+       seenOnboarding = seenOnboarding ?? prefs?.getBool(_kOnboarding) ?? false,
+       locale = Locale(prefs?.getString(_kLang) ?? 'ar') {
     _authSub = auth?.changes.listen((_) async {
       notifyListeners();
       if (auth!.signedIn) await refresh();
@@ -70,7 +75,9 @@ class AppState extends ChangeNotifier {
   void bump() => notifyListeners();
 
   void toggleLocale() {
-    locale = locale.languageCode == 'ar' ? const Locale('en') : const Locale('ar');
+    locale = locale.languageCode == 'ar'
+        ? const Locale('en')
+        : const Locale('ar');
     _prefs?.setString(_kLang, locale.languageCode);
     notifyListeners();
   }
@@ -85,7 +92,7 @@ class AppState extends ChangeNotifier {
 /// Makes [AppState] reachable from any widget below it.
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child})
-      : super(notifier: state);
+    : super(notifier: state);
 
   static AppState of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;

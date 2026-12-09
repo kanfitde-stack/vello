@@ -33,7 +33,8 @@ class SupabaseAuthGateway implements AuthGateway {
   bool get signedIn => _db.auth.currentSession != null;
 
   @override
-  Stream<bool> get changes => _db.auth.onAuthStateChange.map((s) => s.session != null);
+  Stream<bool> get changes =>
+      _db.auth.onAuthStateChange.map((s) => s.session != null);
 
   Future<void> _guard(Future<void> Function() f) async {
     try {
@@ -46,21 +47,30 @@ class SupabaseAuthGateway implements AuthGateway {
   }
 
   @override
-  Future<void> sendEmailCode(String email) =>
-      _guard(() => _db.auth.signInWithOtp(email: email.trim(), shouldCreateUser: true));
+  Future<void> sendEmailCode(String email) => _guard(
+    () => _db.auth.signInWithOtp(email: email.trim(), shouldCreateUser: true),
+  );
 
   @override
   Future<void> verifyEmailCode(String email, String code) => _guard(() async {
-        await _db.auth.verifyOTP(email: email.trim(), token: code.trim(), type: OtpType.email);
-      });
+    await _db.auth.verifyOTP(
+      email: email.trim(),
+      token: code.trim(),
+      type: OtpType.email,
+    );
+  });
 
   @override
-  Future<void> signInWithGoogle() =>
-      _guard(() async => _db.auth.signInWithOAuth(OAuthProvider.google, redirectTo: redirect));
+  Future<void> signInWithGoogle() => _guard(
+    () async =>
+        _db.auth.signInWithOAuth(OAuthProvider.google, redirectTo: redirect),
+  );
 
   @override
-  Future<void> signInWithApple() =>
-      _guard(() async => _db.auth.signInWithOAuth(OAuthProvider.apple, redirectTo: redirect));
+  Future<void> signInWithApple() => _guard(
+    () async =>
+        _db.auth.signInWithOAuth(OAuthProvider.apple, redirectTo: redirect),
+  );
 
   @override
   Future<void> signOut() => _db.auth.signOut();

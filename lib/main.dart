@@ -34,7 +34,12 @@ Future<void> main() async {
     repo = DemoRewardsRepository();
   }
 
-  final state = AppState(repo, prefs: await SharedPreferences.getInstance(), auth: auth, ads: ads);
+  final state = AppState(
+    repo,
+    prefs: await SharedPreferences.getInstance(),
+    auth: auth,
+    ads: ads,
+  );
   await state.refresh();
   runApp(VelloApp(state: state));
 }

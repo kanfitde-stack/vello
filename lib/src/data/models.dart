@@ -1,4 +1,13 @@
-enum CoinSource { game, survey, offer, ad, daily, referral, withdrawal, adjustment }
+enum CoinSource {
+  game,
+  survey,
+  offer,
+  ad,
+  daily,
+  referral,
+  withdrawal,
+  adjustment,
+}
 
 class LedgerEntry {
   const LedgerEntry({
@@ -14,11 +23,11 @@ class LedgerEntry {
   final String? note;
 
   factory LedgerEntry.fromMap(Map<String, dynamic> m) => LedgerEntry(
-        amount: m['amount'] as int,
-        source: CoinSource.values.byName(m['source'] as String),
-        createdAt: DateTime.parse(m['created_at'] as String),
-        note: m['ref'] as String?,
-      );
+    amount: m['amount'] as int,
+    source: CoinSource.values.byName(m['source'] as String),
+    createdAt: DateTime.parse(m['created_at'] as String),
+    note: m['ref'] as String?,
+  );
 }
 
 enum PayoutMethod { paypal, giftCard }
@@ -50,15 +59,15 @@ class Withdrawal {
       s == 'gift_card' ? PayoutMethod.giftCard : PayoutMethod.paypal;
 
   factory Withdrawal.fromMap(Map<String, dynamic> m) => Withdrawal(
-        id: m['id'] as String,
-        coins: m['coins'] as int,
-        method: _method(m['method'] as String),
-        destination: m['destination'] as String,
-        status: WithdrawalStatus.values.byName(m['status'] as String),
-        createdAt: DateTime.parse(m['created_at'] as String),
-        brand: m['reward_brand'] as String?,
-        rejectReason: m['reject_reason'] as String?,
-      );
+    id: m['id'] as String,
+    coins: m['coins'] as int,
+    method: _method(m['method'] as String),
+    destination: m['destination'] as String,
+    status: WithdrawalStatus.values.byName(m['status'] as String),
+    createdAt: DateTime.parse(m['created_at'] as String),
+    brand: m['reward_brand'] as String?,
+    rejectReason: m['reject_reason'] as String?,
+  );
 }
 
 /// A survey or offer shown in the Earn tab. In production these come from
@@ -78,6 +87,60 @@ class EarnTask {
   final int coins;
   final int minutes;
   final bool isSurvey;
+}
+
+/// One goal inside a game offer, e.g. "Reach level 10: +800".
+///
+/// [kind] picks the translated wording (install, level, days, townhall, win,
+/// purchase) with [n] filled in. Real offers from a provider carry their own
+/// wording in [text], which wins when set.
+class OfferStep {
+  const OfferStep(this.kind, this.coins, {this.n = 0, this.text});
+  final String kind;
+  final int n;
+  final int coins;
+  final String? text;
+}
+
+/// A "play a real game and earn" offer, the main earner in apps like this:
+/// install a store game, reach goals, get coins for each goal. In production
+/// the list, artwork and step wording come from the offerwall provider
+/// (AdGem, ayeT-Studios, Tapjoy...) and the provider's postback credits coins.
+class GameOffer {
+  const GameOffer({
+    required this.id,
+    required this.title,
+    required this.studio,
+    required this.genre,
+    required this.color,
+    required this.steps,
+    this.daysToComplete = 30,
+    this.doneSteps = 0,
+  });
+
+  final String id;
+  final String title;
+  final String studio;
+  final String genre;
+  final int color;
+  final List<OfferStep> steps;
+  final int daysToComplete;
+  final int doneSteps;
+
+  int get totalCoins => steps.fold(0, (a, s) => a + s.coins);
+  int get earnedCoins => steps.take(doneSteps).fold(0, (a, s) => a + s.coins);
+  bool get finished => doneSteps >= steps.length;
+
+  GameOffer withDone(int done) => GameOffer(
+    id: id,
+    title: title,
+    studio: studio,
+    genre: genre,
+    color: color,
+    steps: steps,
+    daysToComplete: daysToComplete,
+    doneSteps: done,
+  );
 }
 
 /// One item in the rewards store.

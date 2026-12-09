@@ -20,32 +20,48 @@ class NotificationsScreen extends StatelessWidget {
           e.createdAt,
           ListTile(
             leading: const CircleAvatar(
-                backgroundColor: VelloColors.cardHigh, child: CoinIcon(size: 22)),
-            title: Text(s.t('notifCredit').replaceAll('{n}', formatCoins(e.amount)),
-                style: const TextStyle(fontSize: 14)),
-            subtitle: Text('${s.t('src_${e.source.name}')} · ${fmt.format(e.createdAt)}',
-                style: const TextStyle(color: VelloColors.muted, fontSize: 12)),
-          )
+              backgroundColor: VelloColors.cardHigh,
+              child: CoinIcon(size: 22),
+            ),
+            title: Text(
+              s.t('notifCredit').replaceAll('{n}', formatCoins(e.amount)),
+              style: const TextStyle(fontSize: 14),
+            ),
+            subtitle: Text(
+              '${s.t('src_${e.source.name}')} · ${fmt.format(e.createdAt)}',
+              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            ),
+          ),
         ),
       for (final w in app.withdrawals)
         (
           w.createdAt,
           ListTile(
             leading: const CircleAvatar(
-                backgroundColor: VelloColors.pink,
-                child: Icon(Icons.redeem_rounded, color: Colors.white, size: 20)),
-            title: Text(s.t('notifWithdraw').replaceAll('{s}', s.t(w.status.name)),
-                style: const TextStyle(fontSize: 14)),
-            subtitle: Text(fmt.format(w.createdAt),
-                style: const TextStyle(color: VelloColors.muted, fontSize: 12)),
-          )
+              backgroundColor: VelloColors.pink,
+              child: Icon(Icons.redeem_rounded, color: Colors.white, size: 20),
+            ),
+            title: Text(
+              s.t('notifWithdraw').replaceAll('{s}', s.t(w.status.name)),
+              style: const TextStyle(fontSize: 14),
+            ),
+            subtitle: Text(
+              fmt.format(w.createdAt),
+              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            ),
+          ),
         ),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('notifications'))),
       body: items.isEmpty
-          ? Center(child: Text(s.t('noNotifications'), style: const TextStyle(color: VelloColors.muted)))
+          ? Center(
+              child: Text(
+                s.t('noNotifications'),
+                style: const TextStyle(color: VelloColors.muted),
+              ),
+            )
           : ListView(children: [for (final i in items) i.$2]),
     );
   }

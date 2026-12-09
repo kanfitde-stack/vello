@@ -13,6 +13,7 @@ import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/shell.dart';
 import 'screens/wallet_screen.dart';
+import 'screens/offers_screen.dart';
 import 'screens/withdraw_screen.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
@@ -31,7 +32,8 @@ class _VelloAppState extends State<VelloApp> {
     refreshListenable: widget.state,
     redirect: (context, state) {
       final loc = state.matchedLocation;
-      if (!widget.state.seenOnboarding) return loc == '/welcome' ? null : '/welcome';
+      if (!widget.state.seenOnboarding)
+        return loc == '/welcome' ? null : '/welcome';
       if (widget.state.needsLogin) return loc == '/login' ? null : '/login';
       if (loc == '/login') return '/home';
       return null;
@@ -42,28 +44,52 @@ class _VelloAppState extends State<VelloApp> {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Shell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/games', builder: (_, _) => const GamesScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/earn', builder: (_, _) => const EarnScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/wallet', builder: (_, _) => const WalletScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
-          ]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/games', builder: (_, _) => const GamesScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/earn', builder: (_, _) => const EarnScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/wallet', builder: (_, _) => const WalletScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/profile',
+                builder: (_, _) => const ProfileScreen(),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(path: '/play/tap-rush', builder: (_, _) => const TapRushScreen()),
       GoRoute(path: '/play/memory', builder: (_, _) => const MemoryScreen()),
-      GoRoute(path: '/play/color-match', builder: (_, _) => const ColorMatchScreen()),
+      GoRoute(
+        path: '/play/color-match',
+        builder: (_, _) => const ColorMatchScreen(),
+      ),
+      GoRoute(
+        path: '/offer/:id',
+        builder: (_, st) =>
+            OfferDetailScreen(offerId: st.pathParameters['id']!),
+      ),
       GoRoute(path: '/withdraw', builder: (_, _) => const WithdrawScreen()),
-      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => const NotificationsScreen(),
+      ),
       GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
     ],
   );

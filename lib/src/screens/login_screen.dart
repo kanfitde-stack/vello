@@ -45,81 +45,106 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = AppScope.of(context).auth!;
     return Scaffold(
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(24, 48, 24, 24), children: [
-          const Center(
-            child: Text('vello',
-                style: TextStyle(fontSize: 56, fontWeight: FontWeight.w900, letterSpacing: -2)),
-          ),
-          Center(
-            child: Text(s.t('loginTagline'),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+          children: [
+            const Center(
+              child: Text(
+                'vello',
+                style: TextStyle(
+                  fontSize: 56,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -2,
+                ),
+              ),
+            ),
+            Center(
+              child: Text(
+                s.t('loginTagline'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: VelloColors.muted, fontSize: 15)),
-          ),
-          const SizedBox(height: 48),
-          _ProviderButton(
-            key: const Key('login_apple'),
-            icon: Icons.apple,
-            label: s.t('continueApple'),
-            background: Colors.white,
-            foreground: Colors.black,
-            onTap: _busy ? null : () => _do(auth.signInWithApple),
-          ),
-          const SizedBox(height: 10),
-          _ProviderButton(
-            key: const Key('login_google'),
-            icon: Icons.g_mobiledata_rounded,
-            label: s.t('continueGoogle'),
-            background: VelloColors.bg,
-            foreground: VelloColors.text,
-            border: true,
-            onTap: _busy ? null : () => _do(auth.signInWithGoogle),
-          ),
-          const SizedBox(height: 24),
-          Row(children: [
-            const Expanded(child: Divider()),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(s.t('or'), style: const TextStyle(color: VelloColors.muted)),
+                style: const TextStyle(color: VelloColors.muted, fontSize: 15),
+              ),
             ),
-            const Expanded(child: Divider()),
-          ]),
-          const SizedBox(height: 24),
-          TextField(
-            key: const Key('login_email'),
-            controller: _email,
-            enabled: !_codeSent,
-            keyboardType: TextInputType.emailAddress,
-            decoration: InputDecoration(hintText: s.t('emailHint')),
-          ),
-          if (_codeSent) ...[
+            const SizedBox(height: 48),
+            _ProviderButton(
+              key: const Key('login_apple'),
+              icon: Icons.apple,
+              label: s.t('continueApple'),
+              background: Colors.white,
+              foreground: Colors.black,
+              onTap: _busy ? null : () => _do(auth.signInWithApple),
+            ),
             const SizedBox(height: 10),
-            Text(s.t('codeSentTo').replaceAll('{e}', _email.text.trim()),
-                style: const TextStyle(color: VelloColors.muted, fontSize: 13)),
-            const SizedBox(height: 8),
+            _ProviderButton(
+              key: const Key('login_google'),
+              icon: Icons.g_mobiledata_rounded,
+              label: s.t('continueGoogle'),
+              background: VelloColors.bg,
+              foreground: VelloColors.text,
+              border: true,
+              onTap: _busy ? null : () => _do(auth.signInWithGoogle),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                const Expanded(child: Divider()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    s.t('or'),
+                    style: const TextStyle(color: VelloColors.muted),
+                  ),
+                ),
+                const Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: 24),
             TextField(
-              key: const Key('login_code'),
-              controller: _code,
-              keyboardType: TextInputType.number,
-              maxLength: 6,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 24, letterSpacing: 12, fontWeight: FontWeight.w800),
-              decoration: const InputDecoration(hintText: '······', counterText: ''),
+              key: const Key('login_email'),
+              controller: _email,
+              enabled: !_codeSent,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(hintText: s.t('emailHint')),
             ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, style: const TextStyle(color: VelloColors.pink)),
-          ],
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 50,
-            child: FilledButton(
-              key: const Key('login_submit'),
-              onPressed: _busy
-                  ? null
-                  : () => _do(() async {
+            if (_codeSent) ...[
+              const SizedBox(height: 10),
+              Text(
+                s.t('codeSentTo').replaceAll('{e}', _email.text.trim()),
+                style: const TextStyle(color: VelloColors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const Key('login_code'),
+                controller: _code,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 24,
+                  letterSpacing: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+                decoration: const InputDecoration(
+                  hintText: '······',
+                  counterText: '',
+                ),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!, style: const TextStyle(color: VelloColors.pink)),
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 50,
+              child: FilledButton(
+                key: const Key('login_submit'),
+                onPressed: _busy
+                    ? null
+                    : () => _do(() async {
                         final email = _email.text.trim();
-                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch(email)) {
                           throw RewardsException('bad_destination');
                         }
                         if (!_codeSent) {
@@ -129,22 +154,28 @@ class _LoginScreenState extends State<LoginScreen> {
                           await auth.verifyEmailCode(email, _code.text);
                         }
                       }),
-              child: Text(_codeSent ? s.t('verify') : s.t('sendCode')),
+                child: Text(_codeSent ? s.t('verify') : s.t('sendCode')),
+              ),
             ),
-          ),
-          if (_codeSent)
-            TextButton(
-              onPressed: () => setState(() {
-                _codeSent = false;
-                _code.clear();
-              }),
-              child: Text(s.t('changeEmail'), style: const TextStyle(color: VelloColors.muted)),
-            ),
-          const SizedBox(height: 24),
-          Text(s.t('loginLegal'),
+            if (_codeSent)
+              TextButton(
+                onPressed: () => setState(() {
+                  _codeSent = false;
+                  _code.clear();
+                }),
+                child: Text(
+                  s.t('changeEmail'),
+                  style: const TextStyle(color: VelloColors.muted),
+                ),
+              ),
+            const SizedBox(height: 24),
+            Text(
+              s.t('loginLegal'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: VelloColors.muted, fontSize: 11)),
-        ]),
+              style: const TextStyle(color: VelloColors.muted, fontSize: 11),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -174,7 +205,10 @@ class _ProviderButton extends StatelessWidget {
       child: OutlinedButton.icon(
         onPressed: onTap,
         icon: Icon(icon, color: foreground, size: 26),
-        label: Text(label, style: TextStyle(color: foreground, fontWeight: FontWeight.w700)),
+        label: Text(
+          label,
+          style: TextStyle(color: foreground, fontWeight: FontWeight.w700),
+        ),
         style: OutlinedButton.styleFrom(
           backgroundColor: background,
           side: BorderSide(color: border ? VelloColors.line : background),

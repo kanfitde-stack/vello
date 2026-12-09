@@ -41,11 +41,14 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
       _error = null;
     });
     try {
-      await AppScope.of(context).run((r) => r.requestWithdrawal(
+      await AppScope.of(context).run(
+        (r) => r.requestWithdrawal(
           coins: _coins,
           method: _reward.method,
           destination: email,
-          brand: _reward.brand));
+          brand: _reward.brand,
+        ),
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(s.t('requestSent'))));
@@ -64,99 +67,151 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
     final enough = balance >= _coins;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('rewardsStore'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-        Row(children: [
-          Text(s.t('balance'), style: const TextStyle(color: VelloColors.muted)),
-          const Spacer(),
-          CoinAmount(balance, size: 18, weight: FontWeight.w900),
-        ]),
-        SectionHeader(s.t('chooseReward'), padding: const EdgeInsets.only(top: 22, bottom: 10)),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.95,
-          children: [
-            for (final r in rewardOptions)
-              _RewardTile(
-                key: Key('reward_${r.brand}'),
-                option: r,
-                selected: r == _reward,
-                onTap: () => setState(() => _reward = r),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Row(
+            children: [
+              Text(
+                s.t('balance'),
+                style: const TextStyle(color: VelloColors.muted),
               ),
-          ],
-        ),
-        SectionHeader(s.t('chooseAmount'), padding: const EdgeInsets.only(top: 22, bottom: 10)),
-        Row(children: [
-          for (final usd in rewardAmountsUsd)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: GestureDetector(
-                  key: Key('amount_$usd'),
-                  onTap: () => setState(() => _usd = usd),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: usd == _usd ? Colors.white : VelloColors.card,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: VelloColors.line, width: 0.5),
-                    ),
-                    child: Column(children: [
-                      Text('\$$usd',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 18,
-                              color: usd == _usd ? Colors.black : VelloColors.text)),
-                      FittedBox(
-                        child: Text(formatCoins(usd * Economy.coinsPerUsd),
-                            style: TextStyle(
-                                fontSize: 11,
-                                color: usd == _usd ? Colors.black54 : VelloColors.muted)),
+              const Spacer(),
+              CoinAmount(balance, size: 18, weight: FontWeight.w900),
+            ],
+          ),
+          SectionHeader(
+            s.t('chooseReward'),
+            padding: const EdgeInsets.only(top: 22, bottom: 10),
+          ),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.95,
+            children: [
+              for (final r in rewardOptions)
+                _RewardTile(
+                  key: Key('reward_${r.brand}'),
+                  option: r,
+                  selected: r == _reward,
+                  onTap: () => setState(() => _reward = r),
+                ),
+            ],
+          ),
+          SectionHeader(
+            s.t('chooseAmount'),
+            padding: const EdgeInsets.only(top: 22, bottom: 10),
+          ),
+          Row(
+            children: [
+              for (final usd in rewardAmountsUsd)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: GestureDetector(
+                      key: Key('amount_$usd'),
+                      onTap: () => setState(() => _usd = usd),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: usd == _usd ? Colors.white : VelloColors.card,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: VelloColors.line,
+                            width: 0.5,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              '\$$usd',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 18,
+                                color: usd == _usd
+                                    ? Colors.black
+                                    : VelloColors.text,
+                              ),
+                            ),
+                            FittedBox(
+                              child: Text(
+                                formatCoins(usd * Economy.coinsPerUsd),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: usd == _usd
+                                      ? Colors.black54
+                                      : VelloColors.muted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ]),
+                    ),
                   ),
                 ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          TextField(
+            key: const Key('email'),
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(
+              labelText: _reward.method == PayoutMethod.paypal
+                  ? s.t('paypalEmail')
+                  : s.t('giftEmail'),
+              prefixIcon: const Icon(Icons.alternate_email_rounded),
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              key: const Key('error'),
+              style: const TextStyle(
+                color: VelloColors.pink,
+                fontWeight: FontWeight.w600,
               ),
             ),
-        ]),
-        const SizedBox(height: 20),
-        TextField(
-          key: const Key('email'),
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          decoration: InputDecoration(
-            labelText: _reward.method == PayoutMethod.paypal
-                ? s.t('paypalEmail')
-                : s.t('giftEmail'),
-            prefixIcon: const Icon(Icons.alternate_email_rounded),
+          ],
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 50,
+            child: FilledButton(
+              key: const Key('submit'),
+              onPressed: _busy || !enough ? null : _submit,
+              child: Text(
+                enough
+                    ? '${s.t('redeem')} \$$_usd ${_reward.label}'
+                    : s
+                          .t('needMore')
+                          .replaceAll('{n}', formatCoins(_coins - balance)),
+              ),
+            ),
           ),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(_error!, key: const Key('error'), style: const TextStyle(color: VelloColors.pink, fontWeight: FontWeight.w600)),
-        ],
-        const SizedBox(height: 20),
-        SizedBox(height: 50, child: FilledButton(
-          key: const Key('submit'),
-          onPressed: _busy || !enough ? null : _submit,
-          child: Text(enough
-              ? '${s.t('redeem')} \$$_usd ${_reward.label}'
-              : s.t('needMore').replaceAll('{n}', formatCoins(_coins - balance))),
-        )),
-        const SizedBox(height: 10),
-        Text(s.t('payoutNote'),
+          const SizedBox(height: 10),
+          Text(
+            s.t('payoutNote'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: VelloColors.muted, fontSize: 12)),
-      ]),
+            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _RewardTile extends StatelessWidget {
-  const _RewardTile({super.key, required this.option, required this.selected, required this.onTap});
+  const _RewardTile({
+    super.key,
+    required this.option,
+    required this.selected,
+    required this.onTap,
+  });
   final RewardOption option;
   final bool selected;
   final VoidCallback onTap;
@@ -190,17 +245,28 @@ class _RewardTile extends StatelessWidget {
           color: VelloColors.card,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-              color: selected ? VelloColors.text : VelloColors.line, width: selected ? 1.5 : 0.5),
+            color: selected ? VelloColors.text : VelloColors.line,
+            width: selected ? 1.5 : 0.5,
+          ),
         ),
         padding: const EdgeInsets.all(8),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          AppIcon(_icons[option.brand]!, color: _colors[option.brand]!, size: 44),
-          const SizedBox(height: 8),
-          Text(option.label,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppIcon(
+              _icons[option.brand]!,
+              color: _colors[option.brand]!,
+              size: 44,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              option.label,
               textAlign: TextAlign.center,
               maxLines: 2,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-        ]),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
       ),
     );
   }

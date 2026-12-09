@@ -24,7 +24,8 @@ class AdMobService implements AdService {
   /// Google's public TEST ad units. Replace with Vello's own unit ids from the
   /// AdMob console before release (and the app ids in AndroidManifest.xml /
   /// Info.plist).
-  static String get rewardedUnitId => defaultTargetPlatform == TargetPlatform.iOS
+  static String get rewardedUnitId =>
+      defaultTargetPlatform == TargetPlatform.iOS
       ? 'ca-app-pub-3940256099942544/1712485313'
       : 'ca-app-pub-3940256099942544/5224354917';
 
@@ -45,7 +46,9 @@ class AdMobService implements AdService {
     if (ad == null) return false;
 
     // The user id travels to our SSV callback so the server knows whom to credit.
-    await ad.setServerSideOptions(ServerSideVerificationOptions(userId: userId));
+    await ad.setServerSideOptions(
+      ServerSideVerificationOptions(userId: userId),
+    );
     final done = Completer<bool>();
     var earned = false;
     ad.fullScreenContentCallback = FullScreenContentCallback(
