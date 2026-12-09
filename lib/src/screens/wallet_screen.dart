@@ -15,6 +15,7 @@ class WalletScreen extends StatelessWidget {
     CoinSource.game: (Icons.sports_esports_rounded, Color(0xFFFF5A36)),
     CoinSource.survey: (Icons.ballot_rounded, Color(0xFF0FB5C9)),
     CoinSource.offer: (Icons.rocket_launch_rounded, Color(0xFF6C3BFF)),
+    CoinSource.ad: (Icons.play_circle_fill_rounded, Color(0xFFFF9500)),
     CoinSource.daily: (Icons.card_giftcard_rounded, VelloColors.pink),
     CoinSource.referral: (Icons.group_add_rounded, Color(0xFF00B37E)),
     CoinSource.withdrawal: (Icons.redeem_rounded, Color(0xFF3A3A3C)),

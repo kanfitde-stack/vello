@@ -1,4 +1,4 @@
-enum CoinSource { game, survey, offer, daily, referral, withdrawal, adjustment }
+enum CoinSource { game, survey, offer, ad, daily, referral, withdrawal, adjustment }
 
 class LedgerEntry {
   const LedgerEntry({

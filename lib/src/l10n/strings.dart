@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/rewards_repository.dart';
+
 /// Small hand-written translation table (Arabic first, English second).
 class S {
   S(this.lang);
@@ -56,6 +58,7 @@ class S {
     'src_game': ['لعبة', 'Game'],
     'src_survey': ['استبيان', 'Survey'],
     'src_offer': ['عرض', 'Offer'],
+    'src_ad': ['إعلان', 'Ad'],
     'src_daily': ['مكافأة يومية', 'Daily bonus'],
     'src_referral': ['دعوة صديق', 'Referral'],
     'src_withdrawal': ['سحب', 'Withdrawal'],
@@ -78,7 +81,7 @@ class S {
     'memoryGame': ['ذاكرة الكروت', 'Memory Cards'],
     'memoryDesc': ['طابق 8 أزواج بأقل عدد حركات.', 'Match 8 pairs in as few moves as you can.'],
     'colorGame': ['طابق اللون', 'Color Match'],
-    'colorDesc': ['اختر اللون الصحيح قبل ما يخلص الوقت.', 'Pick the right color before time runs out.'],
+    'colorDesc': ['اضغط لون الكتابة مو الكلمة. 30 ثانية.', 'Tap the ink color, not the word. 30 seconds.'],
     'rewardsStore': ['متجر الجوائز', 'Rewards store'],
     'chooseReward': ['اختر الجائزة', 'Choose a reward'],
     'chooseAmount': ['اختر المبلغ', 'Choose an amount'],
@@ -129,6 +132,30 @@ class S {
     'faq3q': ['ليش ما انحسب العرض؟', 'Why was an offer not credited?'],
     'faq3a': ['بعض العروض تتأكد خلال أيام. إذا تأخر، راسل الدعم مع اسم العرض.', 'Some offers confirm within days. If it is late, contact support with the offer name.'],
     'gamesIntro': ['كل جولة تعطيك عملات حسب نتيجتك. حدك اليومي من الألعاب 300 عملة.', 'Every round earns coins based on your score. Daily game limit: 300 coins.'],
+    'colorRule': ['اضغط لون الكتابة، مو معنى الكلمة', 'Tap the INK color, not the word'],
+    'color_red': ['أحمر', 'RED'],
+    'color_blue': ['أزرق', 'BLUE'],
+    'color_yellow': ['أصفر', 'YELLOW'],
+    'color_green': ['أخضر', 'GREEN'],
+    'loginTagline': ['العب، اكسب، واسحب أرباحك', 'Play. Earn. Cash out.'],
+    'continueApple': ['المتابعة مع Apple', 'Continue with Apple'],
+    'continueGoogle': ['المتابعة مع Google', 'Continue with Google'],
+    'or': ['أو', 'or'],
+    'emailHint': ['إيميلك', 'Your email'],
+    'sendCode': ['أرسل رمز التحقق', 'Send code'],
+    'verify': ['تأكيد', 'Verify'],
+    'codeSentTo': ['أرسلنا رمز من 6 أرقام إلى {e}', 'We sent a 6-digit code to {e}'],
+    'changeEmail': ['تغيير الإيميل', 'Change email'],
+    'loginLegal': ['بالمتابعة توافق على الشروط وسياسة الخصوصية. لازم يكون عمرك 18 سنة أو أكثر للسحب.', 'By continuing you agree to the Terms and Privacy Policy. You must be 18+ to cash out.'],
+    'signOut': ['تسجيل الخروج', 'Sign out'],
+    'err_bad_code': ['الرمز غير صحيح أو منتهي', 'Wrong or expired code'],
+    'err_auth_failed': ['ما قدرنا نسجل دخولك، حاول مرة ثانية', 'Sign-in failed, try again'],
+    'err_network': ['تأكد من اتصالك بالإنترنت', 'Check your connection'],
+    'err_login_required': ['سجّل دخولك عشان تسحب', 'Sign in to cash out'],
+    'err_daily_ad_limit': ['وصلت حد الإعلانات اليوم', 'Daily ad limit reached'],
+    'watchAd': ['شاهد إعلان', 'Watch an ad'],
+    'watchAdDesc': ['فيديو قصير مقابل {n} عملات', 'Short video for {n} coins'],
+    'adsLeft': ['باقي لك {n} اليوم', '{n} left today'],
     'empty': ['ما فيه شيء للحين', 'Nothing yet'],
     'demoMode': ['وضع التجربة: العملات وهمية', 'Demo mode: coins are not real'],
     'language': ['English', 'العربية'],
@@ -141,7 +168,7 @@ class S {
   }
 
   String error(Object e) {
-    final code = e.toString().replaceAll(RegExp(r'^RewardsException\(|\)$'), '');
+    final code = e is RewardsException ? e.code : '';
     return _t.containsKey('err_$code') ? t('err_$code') : t('err_generic');
   }
 }

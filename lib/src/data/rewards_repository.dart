@@ -39,6 +39,17 @@ abstract class RewardsRepository {
   /// Links this account to a friend's invite code (once). Both get a bonus
   /// when this account has earned its first 1,000 coins.
   Future<void> applyReferralCode(String code);
+
+  /// Id passed to the ad network so the server can credit the right user.
+  String get userId;
+
+  /// Rewarded ads the user can still watch today.
+  Future<int> adsLeftToday();
+
+  /// Called after an ad was watched. Demo credits coins directly; the real
+  /// backend is credited by the ad network's server callback, so this only
+  /// waits briefly for it.
+  Future<void> afterAdWatched();
 }
 
 /// In-memory backend so the app runs with no server (development, tests,
@@ -145,6 +156,29 @@ class DemoRewardsRepository implements RewardsRepository {
 
   String? _referredBy;
   int _gamesPlayed = 0;
+
+  @override
+  String get userId => 'demo-user';
+
+  int _adsToday() {
+    final now = _clock();
+    return _ledger
+        .where((e) =>
+            e.source == CoinSource.ad &&
+            e.createdAt.year == now.year &&
+            e.createdAt.month == now.month &&
+            e.createdAt.day == now.day)
+        .length;
+  }
+
+  @override
+  Future<int> adsLeftToday() async => Economy.adsPerDay - _adsToday();
+
+  @override
+  Future<void> afterAdWatched() async {
+    if (_adsToday() >= Economy.adsPerDay) throw RewardsException('daily_ad_limit');
+    _add(Economy.coinsPerAd, CoinSource.ad);
+  }
 
   @override
   Future<Profile> profile() async => Profile(
@@ -262,6 +296,16 @@ class SupabaseRewardsRepository implements RewardsRepository {
         await _db.from('withdrawals').select().eq('id', id).single();
     return Withdrawal.fromMap(row);
   }
+
+  @override
+  String get userId => _uid;
+
+  @override
+  Future<int> adsLeftToday() => _rpc<int>('ads_left_today');
+
+  @override
+  Future<void> afterAdWatched() =>
+      Future<void>.delayed(const Duration(seconds: 2));
 
   @override
   Future<Profile> profile() async {

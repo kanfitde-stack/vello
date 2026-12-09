@@ -143,6 +143,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _Row(icon: Icons.mail_outline_rounded, title: s.t('contact'), onTap: () => context.push('/help')),
             _Row(icon: Icons.description_outlined, title: s.t('terms'), onTap: () => context.push('/help')),
             _Row(icon: Icons.lock_outline_rounded, title: s.t('privacy'), onTap: () => context.push('/help')),
+            if (app.auth != null)
+              _Row(icon: Icons.logout_rounded, title: s.t('signOut'), onTap: () => app.auth!.signOut()),
             const SizedBox(height: 16),
             Center(
               child: Text('${s.t('version')} 0.1.0',

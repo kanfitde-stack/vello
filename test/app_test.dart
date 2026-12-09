@@ -1,16 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vello/src/app.dart';
+import 'package:vello/src/data/auth_gateway.dart';
 import 'package:vello/src/data/rewards_repository.dart';
+import 'package:vello/src/games/color_match_screen.dart';
 import 'package:vello/src/games/memory_screen.dart';
 import 'package:vello/src/state/app_state.dart';
 
-Future<AppState> pumpApp(WidgetTester tester, {bool onboarded = true}) async {
+Future<AppState> pumpApp(WidgetTester tester, {bool onboarded = true, AuthGateway? auth}) async {
   // Phone-sized screen (390 x 1000 logical pixels).
   tester.view.physicalSize = const Size(1170, 3000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final state = AppState(DemoRewardsRepository(), seenOnboarding: onboarded);
+  final state = AppState(DemoRewardsRepository(), seenOnboarding: onboarded, auth: auth);
   await state.refresh();
   state.locale = const Locale('en');
   await tester.pumpWidget(VelloApp(state: state));
@@ -131,5 +133,56 @@ void main() {
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
     expect(find.text('Code applied'), findsOneWidget);
+  });
+
+  testWidgets('login with email code, then home', (tester) async {
+    final auth = FakeAuthGateway();
+    await pumpApp(tester, auth: auth);
+    expect(find.text('Continue with Apple'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('login_email')), 'me@example.com');
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pumpAndSettle();
+    expect(auth.sentTo, 'me@example.com');
+    await tester.enterText(find.byKey(const Key('login_code')), '000000');
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong or expired code'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('login_code')), '123456');
+    await tester.tap(find.byKey(const Key('login_submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your balance'), findsOneWidget);
+  });
+
+  testWidgets('color match scores the ink color, not the word', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Color Match'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final st = tester.state<ColorMatchScreenState>(find.byType(ColorMatchScreen));
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.byKey(Key('cm_btn_${st.ink}')));
+      await tester.pump();
+    }
+    expect(st.score, 6); // 5 right + streak bonus
+    await tester.tap(find.byKey(Key('cm_btn_${(st.ink + 1) % 4}')));
+    await tester.pump();
+    expect(st.score, 6);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(find.text('Round over'), findsOneWidget);
+  });
+
+  testWidgets('watching an ad adds coins until the daily limit', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('nav_earn')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('10 left today'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('watch_ad')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(state.balance, 5);
+    expect(find.textContaining('9 left today'), findsOneWidget);
   });
 }

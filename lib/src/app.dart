@@ -1,11 +1,13 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'games/color_match_screen.dart';
 import 'games/memory_screen.dart';
 import 'games/tap_rush_screen.dart';
 import 'screens/earn_screen.dart';
 import 'screens/games_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
@@ -26,9 +28,16 @@ class VelloApp extends StatefulWidget {
 class _VelloAppState extends State<VelloApp> {
   late final GoRouter _router = GoRouter(
     initialLocation: '/home',
-    redirect: (context, state) =>
-        !widget.state.seenOnboarding && state.matchedLocation != '/welcome' ? '/welcome' : null,
+    refreshListenable: widget.state,
+    redirect: (context, state) {
+      final loc = state.matchedLocation;
+      if (!widget.state.seenOnboarding) return loc == '/welcome' ? null : '/welcome';
+      if (widget.state.needsLogin) return loc == '/login' ? null : '/login';
+      if (loc == '/login') return '/home';
+      return null;
+    },
     routes: [
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const OnboardingScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Shell(shell: shell),
@@ -52,6 +61,7 @@ class _VelloAppState extends State<VelloApp> {
       ),
       GoRoute(path: '/play/tap-rush', builder: (_, _) => const TapRushScreen()),
       GoRoute(path: '/play/memory', builder: (_, _) => const MemoryScreen()),
+      GoRoute(path: '/play/color-match', builder: (_, _) => const ColorMatchScreen()),
       GoRoute(path: '/withdraw', builder: (_, _) => const WithdrawScreen()),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),

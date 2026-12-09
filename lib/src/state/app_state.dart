@@ -1,21 +1,44 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'dart:async';
+
+import '../data/ads.dart';
+import '../data/auth_gateway.dart';
 import '../data/models.dart';
 import '../data/rewards_repository.dart';
 
 /// App-wide state: balance, history and withdrawals, refreshed from the
 /// repository after every action, plus small device settings.
 class AppState extends ChangeNotifier {
-  AppState(this.repo, {SharedPreferences? prefs, bool? seenOnboarding})
+  AppState(this.repo, {SharedPreferences? prefs, bool? seenOnboarding, this.auth, AdService? ads})
       : _prefs = prefs,
+        ads = ads ?? FakeAdService(),
         seenOnboarding = seenOnboarding ?? prefs?.getBool(_kOnboarding) ?? false,
-        locale = Locale(prefs?.getString(_kLang) ?? 'ar');
+        locale = Locale(prefs?.getString(_kLang) ?? 'ar') {
+    _authSub = auth?.changes.listen((_) async {
+      notifyListeners();
+      if (auth!.signedIn) await refresh();
+    });
+  }
+
+  /// Null in demo mode (no login needed).
+  final AuthGateway? auth;
+  StreamSubscription<bool>? _authSub;
+
+  bool get needsLogin => auth != null && !auth!.signedIn;
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
 
   static const _kOnboarding = 'seen_onboarding';
   static const _kLang = 'lang';
 
   final RewardsRepository repo;
+  final AdService ads;
   final SharedPreferences? _prefs;
 
   int balance = 0;
@@ -25,6 +48,7 @@ class AppState extends ChangeNotifier {
   bool seenOnboarding;
 
   Future<void> refresh() async {
+    if (needsLogin) return;
     final results = await Future.wait([
       repo.balance(),
       repo.history(),

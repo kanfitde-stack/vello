@@ -67,4 +67,14 @@ void main() {
       expect((await repo.history()).first.source, CoinSource.withdrawal);
     });
   });
+
+  test('demo ads stop at the daily limit', () async {
+    final repo = DemoRewardsRepository();
+    for (var i = 0; i < Economy.adsPerDay; i++) {
+      await repo.afterAdWatched();
+    }
+    expect(await repo.balance(), Economy.adsPerDay * Economy.coinsPerAd);
+    expect(await repo.adsLeftToday(), 0);
+    expect(repo.afterAdWatched, throwsA(isA<RewardsException>()));
+  });
 }
