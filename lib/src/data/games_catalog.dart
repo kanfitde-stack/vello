@@ -1,0 +1,48 @@
+import 'package:material_ui/material_ui.dart';
+
+class GameInfo {
+  const GameInfo({
+    required this.id,
+    required this.titleKey,
+    required this.descKey,
+    required this.icon,
+    required this.color,
+    this.route,
+  });
+
+  final String id;
+  final String titleKey;
+  final String descKey;
+  final IconData icon;
+  final Color color;
+
+  /// Null while the game is not built yet ("coming soon").
+  final String? route;
+}
+
+const gamesCatalog = <GameInfo>[
+  GameInfo(
+    id: 'tap_rush',
+    titleKey: 'tapRush',
+    descKey: 'tapRushDesc',
+    icon: Icons.touch_app_rounded,
+    color: Color(0xFFFF5A36),
+    route: '/play/tap-rush',
+  ),
+  GameInfo(
+    id: 'memory',
+    titleKey: 'memoryGame',
+    descKey: 'memoryDesc',
+    icon: Icons.grid_view_rounded,
+    color: Color(0xFF6C3BFF),
+    route: '/play/memory',
+  ),
+  GameInfo(
+    id: 'color_match',
+    titleKey: 'colorGame',
+    descKey: 'colorDesc',
+    icon: Icons.palette_rounded,
+    color: Color(0xFF0FB5C9),
+    route: '/play/color-match',
+  ),
+];

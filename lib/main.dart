@@ -1,0 +1,49 @@
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'src/app.dart';
+import 'src/data/ads.dart';
+import 'src/data/auth_gateway.dart';
+import 'src/data/rewards_repository.dart';
+import 'src/state/app_state.dart';
+
+/// The app talks to the Vello Supabase project by default (the publishable
+/// key is meant to ship inside apps). Override with
+///   --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...
+/// or run the in-memory demo backend with --dart-define=DEMO=true.
+const _demo = bool.fromEnvironment('DEMO');
+const _supabaseUrl = String.fromEnvironment('SUPABASE_URL',
+    defaultValue: 'https://bysglixtizymdgcxnuhl.supabase.co');
+const _supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY',
+    defaultValue: 'sb_publishable_vtLHU5H8HJXj2MAfS8RetA_wpaXMz2M');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  RewardsRepository repo;
+  AuthGateway? auth;
+  AdService ads = FakeAdService();
+  if (!_demo && _supabaseUrl.isNotEmpty && _supabaseKey.isNotEmpty) {
+    await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey);
+    final db = Supabase.instance.client;
+    repo = SupabaseRewardsRepository(db);
+    auth = SupabaseAuthGateway(db);
+    if (!kIsWeb) {
+      await AdMobService.init();
+      ads = AdMobService();
+    }
+  } else {
+    repo = DemoRewardsRepository();
+  }
+
+  final state = AppState(
+    repo,
+    prefs: await SharedPreferences.getInstance(),
+    auth: auth,
+    ads: ads,
+  );
+  await state.refresh();
+  runApp(VelloApp(state: state));
+}
