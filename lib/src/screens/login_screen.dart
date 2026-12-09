@@ -48,6 +48,8 @@ class _LoginScreenState extends State<LoginScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
           children: [
+            const Center(child: VelloMark(size: 96, tile: true)),
+            const SizedBox(height: 12),
             const Center(
               child: Text(
                 'vello',

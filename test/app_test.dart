@@ -233,4 +233,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.balance, 3750);
   });
+
+  testWidgets('settings: toggles, language, legal pages, delete account', (tester) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(500);
+    await state.refresh();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+
+    expect(state.pref('sounds'), isTrue);
+    await tester.tap(find.byKey(const Key('pref_sounds')));
+    await tester.pumpAndSettle();
+    expect(state.pref('sounds'), isFalse);
+
+    await tester.tap(find.text('Terms of use'));
+    await tester.pumpAndSettle();
+    expect(find.text('2. Who can use it'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open_security')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('delete_account')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('delete_input')), 'nope');
+    await tester.tap(find.byKey(const Key('delete_confirm')));
+    await tester.pumpAndSettle();
+    expect(state.balance, 500);
+
+    await tester.tap(find.byKey(const Key('delete_account')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('delete_input')), 'delete');
+    await tester.tap(find.byKey(const Key('delete_confirm')));
+    await tester.pumpAndSettle();
+    expect(state.balance, 0);
+    expect(find.text('Your balance'), findsOneWidget);
+  });
+
+  testWidgets('language switch in settings changes the app to Arabic', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('عربي'));
+    await tester.pumpAndSettle();
+    expect(state.locale.languageCode, 'ar');
+    expect(find.text('الإعدادات'), findsOneWidget);
+  });
 }

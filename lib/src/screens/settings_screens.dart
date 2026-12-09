@@ -1,0 +1,500 @@
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/legal.dart';
+import '../l10n/strings.dart';
+import '../state/app_state.dart';
+import '../theme.dart';
+
+const appVersion = '0.2.0';
+const supportEmail = 'support@vello.app';
+
+class _Group extends StatelessWidget {
+  const _Group(this.title, this.children);
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: VelloColors.muted,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Material(
+            color: VelloColors.card,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, indent: 56),
+                  children[i],
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.color,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      onTap: onTap,
+      leading: Icon(icon, color: color ?? VelloColors.text),
+      title: Text(
+        title,
+        style: TextStyle(fontWeight: FontWeight.w600, color: color),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle!,
+              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            ),
+      trailing:
+          trailing ??
+          (onTap == null
+              ? null
+              : const Icon(
+                  Icons.chevron_right_rounded,
+                  color: VelloColors.muted,
+                )),
+    );
+  }
+}
+
+class _Switch extends StatelessWidget {
+  const _Switch(this.prefKey, this.icon, this.titleKey);
+  final String prefKey;
+  final IconData icon;
+  final String titleKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final on = app.pref(prefKey);
+    return _Tile(
+      key: Key('pref_$prefKey'),
+      icon: icon,
+      title: S.of(context).t(titleKey),
+      onTap: () => app.setPref(prefKey, !on),
+      trailing: Switch(
+        value: on,
+        activeThumbColor: Colors.white,
+        activeTrackColor: VelloColors.pink,
+        onChanged: (v) => app.setPref(prefKey, v),
+      ),
+    );
+  }
+}
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final lang = app.locale.languageCode;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('settings'))),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          _Group(s.t('account'), [
+            _Tile(
+              icon: Icons.person_outline_rounded,
+              title: app.auth?.email ?? s.t('demoAccount'),
+              subtitle: app.auth?.email == null ? null : s.t('signedInAs'),
+            ),
+            _Tile(
+              key: const Key('open_security'),
+              icon: Icons.shield_outlined,
+              title: s.t('security'),
+              onTap: () => context.push('/security'),
+            ),
+          ]),
+          _Group(s.t('preferences'), [
+            _Tile(
+              icon: Icons.language_rounded,
+              title: s.t('appLanguage'),
+              trailing: SegmentedButton<String>(
+                key: const Key('lang_switch'),
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: VelloColors.pink,
+                  selectedForegroundColor: Colors.white,
+                  visualDensity: VisualDensity.compact,
+                ),
+                segments: const [
+                  ButtonSegment(value: 'ar', label: Text('عربي')),
+                  ButtonSegment(value: 'en', label: Text('EN')),
+                ],
+                selected: {lang},
+                onSelectionChanged: (v) => app.setLocale(v.first),
+              ),
+            ),
+          ]),
+          _Group(s.t('notifications'), const [
+            _Switch(
+              'notif_push',
+              Icons.notifications_none_rounded,
+              'notifPush',
+            ),
+            _Switch('notif_offers', Icons.local_offer_outlined, 'notifOffers'),
+            _Switch('notif_daily', Icons.card_giftcard_rounded, 'notifDaily'),
+          ]),
+          _Group(s.t('games'), const [
+            _Switch('sounds', Icons.volume_up_outlined, 'sounds'),
+            _Switch('vibration', Icons.vibration_rounded, 'vibration'),
+          ]),
+          _Group(s.t('about'), [
+            _Tile(
+              icon: Icons.help_outline_rounded,
+              title: s.t('help'),
+              onTap: () => context.push('/help'),
+            ),
+            _Tile(
+              icon: Icons.description_outlined,
+              title: s.t('terms'),
+              onTap: () => context.push('/legal/terms'),
+            ),
+            _Tile(
+              icon: Icons.lock_outline_rounded,
+              title: s.t('privacy'),
+              onTap: () => context.push('/legal/privacy'),
+            ),
+          ]),
+          if (app.auth != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: OutlinedButton(
+                onPressed: () => app.auth!.signOut(),
+                child: Text(s.t('signOut')),
+              ),
+            ),
+          const SizedBox(height: 28),
+          const Center(child: VelloMark(size: 36, tile: true)),
+          const SizedBox(height: 8),
+          Center(
+            child: Text(
+              'Vello ${s.t('version')} $appVersion',
+              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SecurityScreen extends StatelessWidget {
+  const SecurityScreen({super.key});
+
+  Future<void> _delete(BuildContext context) async {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: VelloColors.cardHigh,
+        title: Text(s.t('deleteConfirmTitle')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.t('deleteConfirmBody'),
+              style: const TextStyle(color: VelloColors.muted),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('delete_input'),
+              controller: ctrl,
+              decoration: InputDecoration(hintText: s.t('deleteWord')),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.t('cancel')),
+          ),
+          TextButton(
+            key: const Key('delete_confirm'),
+            onPressed: () => Navigator.pop(
+              ctx,
+              ctrl.text.trim().toUpperCase() == s.t('deleteWord'),
+            ),
+            child: Text(
+              s.t('deleteAccount'),
+              style: const TextStyle(color: VelloColors.pink),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await app.repo.deleteAccount();
+      await app.auth?.signOut();
+      await app.refresh();
+      messenger.showSnackBar(SnackBar(content: Text(s.t('accountDeleted'))));
+      if (context.mounted) context.go('/home');
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(s.error(e))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('security'))),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: VelloColors.card,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.verified_user_rounded,
+                    color: VelloColors.green,
+                    size: 32,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      s.t('serverChecks'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _Group(s.t('protectTitle'), [
+            for (final (i, icon) in const [
+              (1, Icons.key_off_rounded),
+              (2, Icons.person_off_outlined),
+              (3, Icons.vpn_lock_rounded),
+              (4, Icons.alternate_email_rounded),
+            ])
+              _Tile(icon: icon, title: s.t('protect$i')),
+          ]),
+          _Group(s.t('account'), [
+            if (app.auth != null)
+              _Tile(
+                icon: Icons.devices_rounded,
+                title: s.t('signOutAll'),
+                subtitle: s.t('signOutAllDesc'),
+                onTap: () => app.auth!.signOutEverywhere(),
+              ),
+            _Tile(
+              key: const Key('delete_account'),
+              icon: Icons.delete_outline_rounded,
+              title: s.t('deleteAccount'),
+              subtitle: s.t('deleteAccountDesc'),
+              color: VelloColors.pink,
+              onTap: () => _delete(context),
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// FAQ + contact.
+class HelpScreen extends StatelessWidget {
+  const HelpScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('help'))),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: VelloColors.card,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  const AppIcon(
+                    Icons.mail_outline_rounded,
+                    color: VelloColors.pink,
+                    size: 48,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.t('contact'),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        const Text(
+                          supportEmail,
+                          style: TextStyle(color: VelloColors.cyan),
+                        ),
+                        Text(
+                          s.t('contactDesc'),
+                          style: const TextStyle(
+                            color: VelloColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      await Clipboard.setData(
+                        const ClipboardData(text: supportEmail),
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(s.t('copied'))));
+                      }
+                    },
+                    child: Text(s.t('copy')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+            child: Text(
+              s.t('faqTitle'),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+            ),
+          ),
+          for (final i in [1, 2, 3, 4, 5, 6, 7, 8])
+            ExpansionTile(
+              key: Key('faq_$i'),
+              title: Text(
+                s.t('faq${i}q'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              iconColor: VelloColors.text,
+              collapsedIconColor: VelloColors.muted,
+              shape: const Border(),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              expandedAlignment: AlignmentDirectional.centerStart,
+              children: [
+                Text(
+                  s.t('faq${i}a'),
+                  style: const TextStyle(color: VelloColors.muted, height: 1.5),
+                ),
+              ],
+            ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(s.t('terms')),
+            onTap: () => context.push('/legal/terms'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.lock_outline_rounded),
+            title: Text(s.t('privacy')),
+            onTap: () => context.push('/legal/privacy'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Terms of use or privacy policy, in the app's language.
+class LegalScreen extends StatelessWidget {
+  const LegalScreen({super.key, required this.doc});
+  final String doc;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final sections =
+        legalDocs[doc]?[s.lang == 'ar' ? 'ar' : 'en'] ?? const <LegalSection>[];
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t(doc == 'privacy' ? 'privacy' : 'terms'))),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+        children: [
+          Text(
+            '${s.t('lastUpdated')}: $legalUpdated',
+            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+          ),
+          for (final (i, (title, body)) in sections.indexed) ...[
+            const SizedBox(height: 20),
+            Text(
+              '${i + 1}. $title',
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              body,
+              style: const TextStyle(
+                color: Color(0xFFD1D1D6),
+                fontSize: 14,
+                height: 1.6,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

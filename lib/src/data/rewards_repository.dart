@@ -37,6 +37,10 @@ abstract class RewardsRepository {
   /// "Play a real game" offers with step-by-step rewards.
   Future<List<GameOffer>> gameOffers();
 
+  /// Permanently deletes the account and all its coins (store rules require
+  /// in-app account deletion).
+  Future<void> deleteAccount();
+
   Future<Profile> profile();
 
   /// Links this account to a friend's invite code (once). Both get a bonus
@@ -266,6 +270,15 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<List<GameOffer>> gameOffers() async => [
     for (final o in demoGameOffers) o.withDone(_offerProgress[o.id] ?? 0),
   ];
+
+  @override
+  Future<void> deleteAccount() async {
+    _ledger.clear();
+    _withdrawals.clear();
+    _offerProgress.clear();
+    _referredBy = null;
+    _gamesPlayed = 0;
+  }
 }
 
 /// Preview catalog for demo mode. Real offers, their artwork and payouts come
@@ -450,4 +463,7 @@ class SupabaseRewardsRepository implements RewardsRepository {
   // Filled by the offerwall provider's SDK/API once an account is set up.
   @override
   Future<List<GameOffer>> gameOffers() async => const [];
+
+  @override
+  Future<void> deleteAccount() => _rpc<void>('delete_my_account');
 }
