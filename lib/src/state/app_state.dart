@@ -1,21 +1,59 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'dart:async';
+
+import '../data/ads.dart';
+import '../data/auth_gateway.dart';
 import '../data/models.dart';
 import '../data/rewards_repository.dart';
 
 /// App-wide state: balance, history and withdrawals, refreshed from the
-/// repository after every action.
+/// repository after every action, plus small device settings.
 class AppState extends ChangeNotifier {
-  AppState(this.repo);
+  AppState(
+    this.repo, {
+    SharedPreferences? prefs,
+    bool? seenOnboarding,
+    this.auth,
+    AdService? ads,
+  }) : _prefs = prefs,
+       ads = ads ?? FakeAdService(),
+       seenOnboarding = seenOnboarding ?? prefs?.getBool(_kOnboarding) ?? false,
+       locale = Locale(prefs?.getString(_kLang) ?? 'ar') {
+    _authSub = auth?.changes.listen((_) async {
+      notifyListeners();
+      if (auth!.signedIn) await refresh();
+    });
+  }
+
+  /// Null in demo mode (no login needed).
+  final AuthGateway? auth;
+  StreamSubscription<bool>? _authSub;
+
+  bool get needsLogin => auth != null && !auth!.signedIn;
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  static const _kOnboarding = 'seen_onboarding';
+  static const _kLang = 'lang';
 
   final RewardsRepository repo;
+  final AdService ads;
+  final SharedPreferences? _prefs;
 
   int balance = 0;
   List<LedgerEntry> history = const [];
   List<Withdrawal> withdrawals = const [];
-  Locale locale = const Locale('ar');
+  Locale locale;
+  bool seenOnboarding;
 
   Future<void> refresh() async {
+    if (needsLogin) return;
     final results = await Future.wait([
       repo.balance(),
       repo.history(),
@@ -33,8 +71,20 @@ class AppState extends ChangeNotifier {
     return result;
   }
 
+  /// Rebuild listeners (e.g. after a profile change).
+  void bump() => notifyListeners();
+
   void toggleLocale() {
-    locale = locale.languageCode == 'ar' ? const Locale('en') : const Locale('ar');
+    locale = locale.languageCode == 'ar'
+        ? const Locale('en')
+        : const Locale('ar');
+    _prefs?.setString(_kLang, locale.languageCode);
+    notifyListeners();
+  }
+
+  Future<void> completeOnboarding() async {
+    seenOnboarding = true;
+    await _prefs?.setBool(_kOnboarding, true);
     notifyListeners();
   }
 }
@@ -42,7 +92,7 @@ class AppState extends ChangeNotifier {
 /// Makes [AppState] reachable from any widget below it.
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child})
-      : super(notifier: state);
+    : super(notifier: state);
 
   static AppState of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
