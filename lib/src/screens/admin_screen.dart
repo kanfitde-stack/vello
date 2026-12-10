@@ -838,6 +838,7 @@ class _ToolsTabState extends State<_ToolsTab>
   final _days = TextEditingController(text: '7');
   final _minV = TextEditingController();
   final _latestV = TextEditingController();
+  final _notice = TextEditingController();
   Future<List<PromoCode>>? _promos;
 
   @override
@@ -865,6 +866,7 @@ class _ToolsTabState extends State<_ToolsTab>
       _days,
       _minV,
       _latestV,
+      _notice,
     ]) {
       c.dispose();
     }
@@ -938,6 +940,45 @@ class _ToolsTabState extends State<_ToolsTab>
                   ),
               ],
             ),
+        ]),
+        _section(s.t('admNotice'), [
+          Text(
+            (app.config['notice'] ?? '').isEmpty
+                ? s.t('admNoticeNone')
+                : '${s.t('admNoticeNow')} ${app.config['notice']}',
+            style: TextStyle(color: VelloColors.muted, fontSize: 13),
+          ),
+          TextField(
+            key: const Key('adm_notice'),
+            controller: _notice,
+            maxLength: 200,
+            maxLines: 2,
+            decoration: InputDecoration(hintText: s.t('admNoticeHint')),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  key: const Key('adm_notice_save'),
+                  onPressed: () => _do(() async {
+                    await repo.adminSetNotice(_notice.text);
+                    _notice.clear();
+                    await app.loadConfig();
+                  }, 'admDoneSaved'),
+                  child: Text(s.t('admNoticeShow')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                key: const Key('adm_notice_clear'),
+                onPressed: () => _do(() async {
+                  await repo.adminSetNotice('');
+                  await app.loadConfig();
+                }, 'admDoneSaved'),
+                child: Text(s.t('admNoticeHide')),
+              ),
+            ],
+          ),
         ]),
         _section(s.t('admBroadcast'), [
           TextField(

@@ -31,6 +31,8 @@ class HomeScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 24),
             children: [
               const _TopBar(),
+              const _Greeting(),
+              const _Notice(),
               if (app.updateAvailable)
                 Container(
                   key: const Key('update_banner'),
@@ -1188,6 +1190,82 @@ class _WeeklyCard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Good morning / afternoon / evening with the player's handle.
+String greetingKey(int hour) => hour < 5
+    ? 'goodEvening'
+    : hour < 12
+    ? 'goodMorning'
+    : hour < 18
+    ? 'goodAfternoon'
+    : 'goodEvening';
+
+class _Greeting extends StatelessWidget {
+  const _Greeting();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<Profile>(
+      future: app.repo.profile(),
+      builder: (context, snap) {
+        final name = snap.data?.displayName;
+        final hello = s.t(greetingKey(DateTime.now().hour));
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Text(
+            name == null ? hello : '$hello \u200E@$name',
+            key: const Key('greeting'),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The owner's notice for everyone (maintenance, events). Can be hidden
+/// until the text changes.
+class _Notice extends StatefulWidget {
+  const _Notice();
+
+  @override
+  State<_Notice> createState() => _NoticeState();
+}
+
+class _NoticeState extends State<_Notice> {
+  String? _hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final text = (app.config['notice'] ?? '').trim();
+    if (text.isEmpty || text == _hidden) return const SizedBox.shrink();
+    return Container(
+      key: const Key('notice'),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: VelloColors.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: VelloColors.cyan),
+      ),
+      child: Row(
+        children: [
+          Icon(VIcons.bell, color: VelloColors.cyan, size: 20),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
+          IconButton(
+            key: const Key('notice_close'),
+            onPressed: () => setState(() => _hidden = text),
+            icon: Icon(VIcons.xBold, size: 16, color: VelloColors.muted),
+          ),
+        ],
+      ),
     );
   }
 }

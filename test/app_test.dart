@@ -16,6 +16,7 @@ import 'package:vello/src/games/reaction_screen.dart';
 import 'package:vello/src/games/pattern_screen.dart';
 import 'package:vello/src/data/economy.dart';
 import 'package:vello/src/data/models.dart';
+import 'package:vello/src/screens/home_screen.dart' show greetingKey;
 import 'package:vello/src/screens/spin_screen.dart';
 import 'package:vello/src/state/app_state.dart';
 import 'package:vello/src/theme.dart';
@@ -1161,6 +1162,11 @@ void main() {
 
   testWidgets('home weekly card fills up and pays 100', (tester) async {
     final state = await pumpApp(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('weekly_card')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(const Key('weekly_card')), findsOneWidget);
     for (var i = 0; i < 30; i++) {
       final id = await state.repo.startGame('memory');
@@ -1169,7 +1175,11 @@ void main() {
     await state.refresh();
     await tester.pumpAndSettle();
     final before = state.balance;
-    await tester.ensureVisible(find.byKey(const Key('weekly_claim')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('weekly_claim')),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('weekly_claim')));
     await tester.pumpAndSettle();
@@ -1262,6 +1272,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.locale.languageCode, 'ar');
     expect(find.text('English'), findsOneWidget);
+  });
+  test('greeting follows the hour', () {
+    expect(greetingKey(8), 'goodMorning');
+    expect(greetingKey(14), 'goodAfternoon');
+    expect(greetingKey(21), 'goodEvening');
+    expect(greetingKey(2), 'goodEvening');
+  });
+
+  testWidgets('owner notice shows on home and can be hidden', (tester) async {
+    final state = await pumpApp(tester);
+    expect(find.byKey(const Key('notice')), findsNothing);
+    expect(find.byKey(const Key('greeting')), findsOneWidget);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('open_admin')), 200);
+    await tester.tap(find.byKey(const Key('open_admin')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_tab_tools')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('adm_notice')),
+      'Maintenance at 2 AM',
+    );
+    await tester.tap(find.byKey(const Key('adm_notice_save')));
+    await tester.pumpAndSettle();
+    expect(state.config['notice'], 'Maintenance at 2 AM');
+    for (var i = 0; i < 4 && find.text('Home').evaluate().isEmpty; i++) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maintenance at 2 AM'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('notice_close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('notice')), findsNothing);
+  });
+
+  testWidgets('wallet history is grouped by day; earn tips open', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(50);
+    await state.refresh();
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('day_0')), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('nav_earn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('How to earn more'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('game of the day'), findsOneWidget);
   });
 }
 

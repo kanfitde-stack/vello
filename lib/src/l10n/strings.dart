@@ -785,6 +785,37 @@ class S {
       'بنرسل {usd} مقابل {coins} عملة إلى:\n{to}\n\nتأكد إن الإيميل صحيح.',
       'We will send {usd} for {coins} coins to:\n{to}\n\nCheck the email is right.',
     ],
+    'goodMorning': ['صباح الخير', 'Good morning'],
+    'goodAfternoon': ['يعطيك العافية', 'Good afternoon'],
+    'goodEvening': ['مساء الخير', 'Good evening'],
+    'today': ['اليوم', 'Today'],
+    'yesterday': ['أمس', 'Yesterday'],
+    'admNotice': ['إعلان للكل', 'Notice for everyone'],
+    'admNoticeHint': [
+      'مثال: صيانة الساعة 2 بالليل لمدة 10 دقايق',
+      'e.g. Maintenance at 2 AM for 10 minutes',
+    ],
+    'admNoticeNone': ['ما في إعلان الحين', 'No notice right now'],
+    'admNoticeNow': ['الحين:', 'Now:'],
+    'admNoticeShow': ['اعرض الإعلان', 'Show notice'],
+    'admNoticeHide': ['أخفه', 'Hide'],
+    'tipsTitle': ['كيف تكسب أكثر', 'How to earn more'],
+    'tip1': [
+      'ابدأ يومك بالمكافأة اليومية والعجلة، تاخذ دقيقة.',
+      'Start your day with the daily bonus and the spin. It takes a minute.',
+    ],
+    'tip2': [
+      'العب لعبة اليوم أول شي، تاخذ 10 عملات زيادة.',
+      'Play the game of the day first for 10 extra coins.',
+    ],
+    'tip3': [
+      'العروض تعطي أكثر شي. كمّل المراحل وحدة وحدة.',
+      'Game offers pay the most. Finish the goals one by one.',
+    ],
+    'tip4': [
+      'ادعُ ربعك: لما يجمعون 1,000 عملة تاخذون 200 أنت وهم.',
+      'Invite friends: when they reach 1,000 coins you both get 200.',
+    ],
   };
 
   String t(String key) {

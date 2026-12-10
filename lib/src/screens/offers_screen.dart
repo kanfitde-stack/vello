@@ -365,6 +365,38 @@ class _GameOffersListState extends State<GameOffersList> {
               s.t('playEarnSub'),
               style: TextStyle(color: VelloColors.muted, fontSize: 13),
             ),
+            const SizedBox(height: 10),
+            Container(
+              decoration: BoxDecoration(
+                color: VelloColors.card,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ExpansionTile(
+                key: const Key('tips'),
+                shape: const Border(),
+                collapsedShape: const Border(),
+                leading: const Icon(
+                  VIcons.lightningFill,
+                  color: VelloColors.gold,
+                ),
+                title: Text(
+                  s.t('tipsTitle'),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final i in [1, 2, 3, 4])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        '$i. ${s.t('tip$i')}',
+                        style: TextStyle(color: VelloColors.muted, height: 1.4),
+                      ),
+                    ),
+                ],
+              ),
+            ),
             const SizedBox(height: 12),
             TextField(
               key: const Key('offer_search'),

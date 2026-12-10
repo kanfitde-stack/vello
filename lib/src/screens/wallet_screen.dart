@@ -110,39 +110,43 @@ class _WalletScreenState extends State<WalletScreen> {
                           action: s.t('playNow'),
                           onAction: () => context.go('/games'),
                         ),
-                        app.history
-                            .where(
-                              (e) => _filter == null || e.source == _filter,
-                            )
-                            .map((e) {
-                              final (icon, color) = sourceIcons[e.source]!;
-                              return ListTile(
-                                leading: AppIcon(icon, color: color, size: 40),
-                                title: Text(
-                                  s.t(e.labelKey),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                        withDayHeaders(
+                          s,
+                          app.history
+                              .where(
+                                (e) => _filter == null || e.source == _filter,
+                              )
+                              .toList(),
+                          (e) {
+                            final (icon, color) = sourceIcons[e.source]!;
+                            return ListTile(
+                              leading: AppIcon(icon, color: color, size: 40),
+                              title: Text(
+                                s.t(e.labelKey),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
                                 ),
-                                subtitle: Text(
-                                  date.format(e.createdAt),
-                                  style: TextStyle(
-                                    color: VelloColors.muted,
-                                    fontSize: 12,
-                                  ),
+                              ),
+                              subtitle: Text(
+                                date.format(e.createdAt),
+                                style: TextStyle(
+                                  color: VelloColors.muted,
+                                  fontSize: 12,
                                 ),
-                                trailing: Text(
-                                  '${e.amount > 0 ? '+' : ''}${formatCoins(e.amount)}',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 15,
-                                    color: e.amount >= 0
-                                        ? VelloColors.green
-                                        : VelloColors.text,
-                                  ),
+                              ),
+                              trailing: Text(
+                                '${e.amount > 0 ? '+' : ''}${formatCoins(e.amount)}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                  color: e.amount >= 0
+                                      ? VelloColors.green
+                                      : VelloColors.text,
                                 ),
-                              );
-                            }),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ],
@@ -519,5 +523,42 @@ class _Eta extends StatelessWidget {
         style: TextStyle(color: VelloColors.muted, fontSize: 13),
       ),
     );
+  }
+}
+
+/// Rows grouped under "Today", "Yesterday" or the date.
+Iterable<Widget> withDayHeaders(
+  S s,
+  List<LedgerEntry> entries,
+  Widget Function(LedgerEntry e) row,
+) sync* {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  String? last;
+  for (final e in entries) {
+    final t = e.createdAt.toLocal();
+    final day = DateTime(t.year, t.month, t.day);
+    final diff = today.difference(day).inDays;
+    final label = diff == 0
+        ? s.t('today')
+        : diff == 1
+        ? s.t('yesterday')
+        : DateFormat.MMMMd(s.lang).format(day);
+    if (label != last) {
+      last = label;
+      yield Padding(
+        key: Key('day_$diff'),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: VelloColors.muted,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    }
+    yield row(e);
   }
 }

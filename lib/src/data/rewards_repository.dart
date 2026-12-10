@@ -163,6 +163,9 @@ abstract class RewardsRepository {
   /// Closes a ticket; a non-empty [reply] reaches the player as a message.
   Future<void> adminCloseTicket(String id, {String? reply});
 
+  /// Notice on every player's home; empty hides it.
+  Future<void> adminSetNotice(String text);
+
   /// Double coins from games for [hours] (1-24). Returns the end time.
   Future<DateTime> adminStartBoost(int hours);
   Future<void> adminStopBoost();
@@ -869,6 +872,13 @@ class DemoRewardsRepository implements RewardsRepository {
   @override
   Future<void> adminStopBoost() async => _config['boost_until'] = '';
 
+  @override
+  Future<void> adminSetNotice(String text) async {
+    final t = text.trim();
+    if (t.length > 200) throw RewardsException('bad_message');
+    _config['notice'] = t;
+  }
+
   final List<SupportTicket> _tickets = [];
 
   @override
@@ -1392,6 +1402,10 @@ class SupabaseRewardsRepository implements RewardsRepository {
 
   @override
   Future<void> adminStopBoost() => _rpc<void>('admin_stop_boost');
+
+  @override
+  Future<void> adminSetNotice(String text) =>
+      _rpc<void>('admin_set_notice', {'p_text': text});
 
   @override
   Future<void> submitTicket(String topic, String message) =>
