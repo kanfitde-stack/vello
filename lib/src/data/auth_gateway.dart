@@ -8,8 +8,9 @@ import 'rewards_repository.dart';
 abstract class AuthGateway {
   bool get signedIn;
   Stream<bool> get changes;
-  Future<void> sendEmailCode(String email);
-  Future<void> verifyEmailCode(String email, String code);
+  /// Emails a sign-in link. Opening it on the phone signs the user in
+  /// through the `app.vello://login-callback` deep link.
+  Future<void> sendEmailLink(String email);
   Future<void> signInWithGoogle();
   Future<void> signInWithApple();
   Future<void> signOut();
@@ -25,7 +26,7 @@ class AuthException extends RewardsException {
   AuthException(super.code);
 }
 
-/// Supabase Auth. Google and Apple use the OAuth redirect flow and come back
+/// Supabase Auth. The email link, Google and Apple use the OAuth redirect flow and come back
 /// through the `app.vello://login-callback` deep link (configured in
 /// AndroidManifest.xml and Info.plist). Each provider must also be enabled
 /// in the Supabase dashboard (Authentication > Providers).
@@ -52,19 +53,17 @@ class SupabaseAuthGateway implements AuthGateway {
     }
   }
 
+  /// Uses Supabase's default email templates, which only carry a link
+  /// (editing them to show a code needs custom SMTP). supabase_flutter
+  /// picks up the deep link and finishes the sign-in by itself.
   @override
-  Future<void> sendEmailCode(String email) => _guard(
-    () => _db.auth.signInWithOtp(email: email.trim(), shouldCreateUser: true),
-  );
-
-  @override
-  Future<void> verifyEmailCode(String email, String code) => _guard(() async {
-    await _db.auth.verifyOTP(
+  Future<void> sendEmailLink(String email) => _guard(
+    () => _db.auth.signInWithOtp(
       email: email.trim(),
-      token: code.trim(),
-      type: OtpType.email,
-    );
-  });
+      shouldCreateUser: true,
+      emailRedirectTo: redirect,
+    ),
+  );
 
   @override
   Future<void> signInWithGoogle() => _guard(
@@ -102,11 +101,10 @@ class FakeAuthGateway implements AuthGateway {
   Stream<bool> get changes => _ctrl.stream;
 
   @override
-  Future<void> sendEmailCode(String email) async => sentTo = email;
+  Future<void> sendEmailLink(String email) async => sentTo = email;
 
-  @override
-  Future<void> verifyEmailCode(String email, String code) async {
-    if (code != '123456') throw AuthException('bad_code');
+  /// Simulates the user tapping the link in the email.
+  void openEmailLink() {
     _signedIn = true;
     _ctrl.add(true);
   }
