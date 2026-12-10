@@ -81,4 +81,9 @@ abstract final class VIcons {
   static const wallet = IconData(0xe68a, fontFamily: 'PhosphorRegular');
   static const xBold = IconData(0xe4f6, fontFamily: 'PhosphorBold');
   static const xCircleFill = IconData(0xe4f8, fontFamily: 'PhosphorFill');
+  static const copyFill = IconData(0xe1ca, fontFamily: 'PhosphorFill');
+  static const dotsThreeBold = IconData(0xe1fe, fontFamily: 'PhosphorBold');
+  static const pokerChipFill = IconData(0xe594, fontFamily: 'PhosphorFill');
+  static const shieldStarFill = IconData(0xec34, fontFamily: 'PhosphorFill');
+  static const stackFill = IconData(0xe466, fontFamily: 'PhosphorFill');
 }

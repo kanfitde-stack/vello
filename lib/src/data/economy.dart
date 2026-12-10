@@ -37,6 +37,22 @@ class Economy {
     ('earn_100', 100, 20),
   ];
 
+  /// Lucky spin: one free spin per day. Slot i pays [spinCoins][i] with
+  /// probability [spinWeights][i] percent. The server draws the slot
+  /// (SQL `_spin_slots`); the app only animates to it.
+  static const spinCoins = <int>[5, 10, 15, 20, 30, 50, 100, 500];
+  static const spinWeights = <int>[30, 25, 18, 12, 8, 4, 2, 1];
+
+  /// Slot for a roll in [0, 100). Used by demo mode.
+  static int pickSpinSlot(double roll) {
+    var left = roll;
+    for (var i = 0; i < spinWeights.length; i++) {
+      left -= spinWeights[i];
+      if (left < 0) return i;
+    }
+    return spinWeights.length - 1;
+  }
+
   static double coinsToUsd(int coins) => coins / coinsPerUsd;
 
   /// Coins for a finished game round: one coin per 5 points, capped.

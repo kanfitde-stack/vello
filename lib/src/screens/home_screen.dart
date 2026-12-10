@@ -41,6 +41,7 @@ class HomeScreen extends StatelessWidget {
                       label: s.t('dailyBonus'),
                       onTap: () => _claimDaily(context),
                     ),
+                    const _SpinStory(),
                     StoryCircle(
                       key: const Key('story_leaders'),
                       icon: VIcons.trophyFill,
@@ -685,6 +686,28 @@ class TaskRow extends StatelessWidget {
             CoinPill(task.coins, onTap: onStart),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Lucky spin in the stories row: ringed while today's spin is unused.
+class _SpinStory extends StatelessWidget {
+  const _SpinStory();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return FutureBuilder<bool>(
+      key: ValueKey(app.balance),
+      future: app.repo.spinAvailable(),
+      builder: (context, snap) => StoryCircle(
+        key: const Key('story_spin'),
+        icon: VIcons.pokerChipFill,
+        color: const Color(0xFF6C3BFF),
+        label: S.of(context).t('luckySpin'),
+        active: snap.data ?? true,
+        onTap: () => context.push('/spin'),
       ),
     );
   }

@@ -394,6 +394,83 @@ class S {
     'empty': ['ما فيه شيء للحين', 'Nothing yet'],
     'demoMode': ['وضع التجربة: العملات وهمية', 'Demo mode: coins are not real'],
     'language': ['English', 'العربية'],
+    // Lucky spin
+    'luckySpin': ['عجلة الحظ', 'Lucky spin'],
+    'spinSub': [
+      'لفة مجانية كل يوم. الجائزة الكبرى 500 عملة.',
+      'One free spin every day. Top prize 500 coins.',
+    ],
+    'spinGo': ['لف العجلة', 'Spin the wheel'],
+    'spinTomorrow': ['ارجع بكرة', 'Come back tomorrow'],
+    'err_already_spun': [
+      'لفيت العجلة اليوم. ارجع بكرة',
+      'You already spun today. Come back tomorrow',
+    ],
+    // Stack game
+    'stackGame': ['ابنِ البرج', 'Stack'],
+    'stackDesc': [
+      'اضغط عشان تنزّل القطعة فوق البرج. 45 ثانية.',
+      'Tap to drop each block on the tower. 45 seconds.',
+    ],
+    'stackRule': [
+      'اضغط في أي مكان عشان تنزّل القطعة',
+      'Tap anywhere to drop the block',
+    ],
+    'stackPerfect': ['مضبوط! +2', 'Perfect! +2'],
+    'stackMissed': ['طاح البرج', 'Tower fell'],
+    // Owner panel
+    'admTitle': ['لوحة المالك', 'Owner panel'],
+    'admOpen': ['لوحة المالك', 'Owner panel'],
+    'admOpenSub': ['طلبات السحب والأرقام', 'Cash out requests and numbers'],
+    'admToPay': ['بانتظار الدفع', 'Waiting to be paid'],
+    'admRequests': ['{n} طلب مفتوح', '{n} open requests'],
+    'admUsers': ['اللاعبين', 'Players'],
+    'admNewToday': ['جدد اليوم', 'New today'],
+    'admActive': ['نشطين اليوم', 'Active today'],
+    'admCoinsToday': ['عملات اليوم', 'Coins today'],
+    'admOwed': ['أرصدة اللاعبين', 'Player balances'],
+    'admPaidTotal': ['مدفوع لين الحين', 'Paid so far'],
+    'admF_open': ['مفتوحة', 'Open'],
+    'admF_paid': ['مدفوعة', 'Paid'],
+    'admF_rejected': ['مرفوضة', 'Rejected'],
+    'admEmptyOpen': [
+      'ما في طلبات تنتظر. كل شي مدفوع.',
+      'Nothing waiting. Everything is paid.',
+    ],
+    'admEmpty': ['ما في شي هنا', 'Nothing here'],
+    'admDays': ['حسابه عمره {n} يوم', 'account {n} days old'],
+    'admNoEarnings': ['ما كسب شي', 'No earnings'],
+    'admPaidBefore': ['انصرف له قبل {n} مرة', 'Paid {n} times before'],
+    'admFlag_shared_destination': [
+      'نفس الإيميل عند {n} حساب ثاني',
+      'Same address on {n} other accounts',
+    ],
+    'admFlag_new_account': ['حساب جديد', 'New account'],
+    'admFlag_banned': ['محظور', 'Banned'],
+    'admMarkPaid': ['تم الدفع', 'Mark paid'],
+    'admReject': ['رفض', 'Reject'],
+    'admReviewing': ['قيد المراجعة', 'Mark reviewing'],
+    'admApprove': ['موافقة', 'Approve'],
+    'admBan': ['حظر اللاعب', 'Ban player'],
+    'admUnban': ['فك الحظر', 'Unban player'],
+    'admPaidQ': ['أكّد الدفع', 'Confirm payment'],
+    'admPaidBody': [
+      'أرسلت {usd} إلى {to}؟ ما تقدر ترجع عن هذي الخطوة.',
+      'Did you send {usd} to {to}? This can\'t be undone.',
+    ],
+    'admRejectQ': ['رفض الطلب', 'Reject request'],
+    'admReasonHint': ['السبب (اللاعب بيشوفه)', 'Reason (the player sees it)'],
+    'admDonePaid': ['انحفظ: مدفوع', 'Saved as paid'],
+    'admDoneRejected': [
+      'انرفض ورجعت العملات للاعب',
+      'Rejected, coins returned to the player',
+    ],
+    'admDoneSaved': ['انحفظ', 'Saved'],
+    'err_forbidden': ['هذي الصفحة للمالك بس', 'Only the owner can open this'],
+    'err_already_final': [
+      'هذا الطلب انتهى من قبل',
+      'This request is already closed',
+    ],
   };
 
   String t(String key) {

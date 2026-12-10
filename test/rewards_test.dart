@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vello/src/data/economy.dart';
 import 'package:vello/src/data/models.dart';
 import 'package:vello/src/data/rewards_repository.dart';
+import 'package:vello/src/games/stack_logic.dart';
 
 void main() {
   group('Economy', () {
@@ -74,7 +75,9 @@ void main() {
       play = (await repo.missions()).firstWhere((m) => m.id == 'play_3');
       expect(play.claimed, isTrue);
       // Mission coins do not count toward "earn 100".
-      final earn = (await repo.missions()).firstWhere((m) => m.id == 'earn_100');
+      final earn = (await repo.missions()).firstWhere(
+        (m) => m.id == 'earn_100',
+      );
       expect(earn.progress, 60);
     });
 
@@ -138,5 +141,143 @@ void main() {
     expect(nextTier(5000)!.key, 'tier_gold');
     expect(tierFor(200000).key, 'tier_diamond');
     expect(nextTier(200000), isNull);
+  });
+  group('Lucky spin', () {
+    test('slots and weights match the server table', () {
+      expect(Economy.spinCoins, [5, 10, 15, 20, 30, 50, 100, 500]);
+      expect(Economy.spinWeights.length, Economy.spinCoins.length);
+      expect(Economy.spinWeights.reduce((a, b) => a + b), 100);
+    });
+
+    test('pickSpinSlot follows the weights', () {
+      expect(Economy.pickSpinSlot(0), 0);
+      expect(Economy.pickSpinSlot(29.99), 0);
+      expect(Economy.pickSpinSlot(30), 1);
+      expect(Economy.pickSpinSlot(98.5), 6);
+      expect(Economy.pickSpinSlot(99.5), 7);
+    });
+
+    test('one spin per day, coins match the slot', () async {
+      var now = DateTime(2026, 12, 9, 12);
+      final repo = DemoRewardsRepository(clock: () => now);
+      expect(await repo.spinAvailable(), isTrue);
+      final r = await repo.spinWheel();
+      expect(r.coins, Economy.spinCoins[r.slot]);
+      expect(await repo.balance(), r.coins);
+      expect(await repo.spinAvailable(), isFalse);
+      expect(repo.spinWheel, throwsA(isA<RewardsException>()));
+      now = now.add(const Duration(days: 1));
+      expect(await repo.spinAvailable(), isTrue);
+    });
+  });
+
+  group('Admin (demo)', () {
+    test(
+      'lists open withdrawals, paying keeps coins, rejecting refunds',
+      () async {
+        final repo = DemoRewardsRepository();
+        expect(await repo.isAdmin(), isTrue);
+        repo.debugCredit(25000);
+        await repo.requestWithdrawal(
+          coins: 10000,
+          method: PayoutMethod.paypal,
+          destination: 'a@b.co',
+        );
+        await repo.requestWithdrawal(
+          coins: 10000,
+          method: PayoutMethod.giftCard,
+          destination: 'a@b.co',
+          brand: 'amazon',
+        );
+        var open = await repo.adminWithdrawals();
+        expect(open, hasLength(2));
+        expect(open.first.usdCents, 1000);
+
+        await repo.adminUpdateWithdrawal(open.first.id, WithdrawalStatus.paid);
+        await repo.adminUpdateWithdrawal(
+          open.last.id,
+          WithdrawalStatus.rejected,
+          reason: 'duplicate',
+        );
+        expect(await repo.balance(), 15000);
+        expect(await repo.adminWithdrawals(), isEmpty);
+        expect(
+          () => repo.adminUpdateWithdrawal(
+            open.first.id,
+            WithdrawalStatus.rejected,
+            reason: 'x',
+          ),
+          throwsA(isA<RewardsException>()),
+        );
+        final mine = await repo.withdrawals();
+        expect(
+          mine.map((w) => w.status),
+          containsAll([WithdrawalStatus.paid, WithdrawalStatus.rejected]),
+        );
+
+        final stats = await repo.adminStats();
+        expect(stats.paidCents, 1000);
+        expect(stats.pendingCount, 0);
+      },
+    );
+
+    test('rejecting needs a reason', () async {
+      final repo = DemoRewardsRepository()..debugCredit(10000);
+      final w = await repo.requestWithdrawal(
+        coins: 10000,
+        method: PayoutMethod.paypal,
+        destination: 'a@b.co',
+      );
+      expect(
+        () => repo.adminUpdateWithdrawal(w.id, WithdrawalStatus.rejected),
+        throwsA(isA<RewardsException>()),
+      );
+    });
+
+    test('parses the server row', () {
+      final w = AdminWithdrawal.fromJson({
+        'id': 'w1',
+        'user_id': 'u1',
+        'handle': 'noura',
+        'coins': 10000,
+        'usd_cents': 1000,
+        'method': 'gift_card',
+        'reward_brand': 'amazon',
+        'destination': 'n@x.co',
+        'status': 'pending',
+        'created_at': '2026-12-10T10:00:00Z',
+        'is_banned': false,
+        'account_days': 3,
+        'earned_by_source': {'game': 300, 'offer': 9800},
+        'paid_before': 0,
+        'same_destination_users': 2,
+      });
+      expect(w.brand, 'amazon');
+      expect(w.earnedBySource['offer'], 9800);
+      expect(w.flags, contains('shared_destination'));
+      expect(w.flags, contains('new_account'));
+    });
+  });
+
+  group('Stack', () {
+    test('a perfect drop keeps the width and scores 2', () {
+      final d = StackLogic.drop(prevLeft: 0.2, width: 0.5, left: 0.21);
+      expect(d.perfect, isTrue);
+      expect(d.points, 2);
+      expect(d.width, 0.5);
+      expect(d.left, 0.2);
+    });
+    test('an offset drop trims the overhang and scores 1', () {
+      final d = StackLogic.drop(prevLeft: 0.2, width: 0.5, left: 0.3);
+      expect(d.perfect, isFalse);
+      expect(d.points, 1);
+      expect(d.width, closeTo(0.4, 1e-9));
+      expect(d.left, closeTo(0.3, 1e-9));
+    });
+    test('a full miss scores 0', () {
+      final d = StackLogic.drop(prevLeft: 0.0, width: 0.3, left: 0.5);
+      expect(d.missed, isTrue);
+      expect(d.points, 0);
+    });
   });
 }

@@ -6,6 +6,10 @@ import 'package:vello/src/data/rewards_repository.dart';
 import 'package:vello/src/games/coin_catch_screen.dart';
 import 'package:vello/src/games/color_match_screen.dart';
 import 'package:vello/src/games/memory_screen.dart';
+import 'package:vello/src/games/stack_screen.dart';
+import 'package:vello/src/data/economy.dart';
+import 'package:vello/src/data/models.dart';
+import 'package:vello/src/screens/spin_screen.dart';
 import 'package:vello/src/state/app_state.dart';
 import 'package:vello/src/theme.dart';
 
@@ -237,7 +241,9 @@ void main() {
     expect(state.balance, 3750);
   });
 
-  testWidgets('settings: toggles, language, legal pages, delete account', (tester) async {
+  testWidgets('settings: toggles, language, legal pages, delete account', (
+    tester,
+  ) async {
     final state = await pumpApp(tester);
     (state.repo as DemoRewardsRepository).debugCredit(500);
     await state.refresh();
@@ -251,7 +257,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.pref('sounds'), isFalse);
 
-    await tester.ensureVisible(find.text('Terms of use'));
+    await tester.scrollUntilVisible(find.text('Terms of use'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Terms of use'));
     await tester.pumpAndSettle();
@@ -263,6 +269,8 @@ void main() {
       find.byKey(const Key('open_security')),
       -200,
     );
+    await tester.ensureVisible(find.byKey(const Key('open_security')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open_security')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('delete_account')));
@@ -281,7 +289,9 @@ void main() {
     expect(find.text('Your balance'), findsOneWidget);
   });
 
-  testWidgets('language switch in settings changes the app to Arabic', (tester) async {
+  testWidgets('language switch in settings changes the app to Arabic', (
+    tester,
+  ) async {
     final state = await pumpApp(tester);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
@@ -345,11 +355,88 @@ void main() {
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).last);
     expect(
       scaffold.backgroundColor ??
-          Theme.of(tester.element(find.byType(Scaffold).last)).scaffoldBackgroundColor,
+          Theme.of(tester.element(find.byType(Scaffold).last))
+              .scaffoldBackgroundColor,
       VelloPalette.light.bg,
     );
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(VelloColors.bg, VelloPalette.dark.bg);
+  });
+  testWidgets('lucky spin pays the drawn slot once a day', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('story_spin')));
+    await tester.pumpAndSettle();
+    expect(find.text('Lucky spin'), findsWidgets);
+    await tester.tap(find.byKey(const Key('spin_go')));
+    await tester.pumpAndSettle();
+    final screen = tester.state<SpinScreenState>(find.byType(SpinScreen));
+    expect(screen.result, isNotNull);
+    expect(state.balance, Economy.spinCoins[screen.result!.slot]);
+    expect(find.text('Come back tomorrow'), findsOneWidget);
+  });
+
+  testWidgets('stack: well-timed drops score, round pays score/5', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stack'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = tester.state<StackScreenState>(find.byType(StackScreen));
+    final ticks =
+        StackScreen.roundSeconds * 1000 ~/ StackScreen.tick.inMilliseconds;
+    for (var t = 0; t < ticks + 5; t++) {
+      if (game.running && (game.moverLeft - game.topLeft).abs() < 0.015) {
+        game.drop();
+      }
+      await tester.pump(StackScreen.tick);
+    }
+    await tester.pumpAndSettle();
+    expect(game.score, greaterThan(10));
+    expect(find.text('Round over'), findsOneWidget);
+    expect(state.balance, Economy.coinsForScore(game.score));
+  });
+
+  testWidgets('owner panel: mark paid, reject with reason refunds', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    repo.debugCredit(25000);
+    for (final brand in ['paypal', 'amazon']) {
+      await repo.requestWithdrawal(
+        coins: 10000,
+        method: brand == 'paypal' ? PayoutMethod.paypal : PayoutMethod.giftCard,
+        destination: 'p@x.co',
+        brand: brand,
+      );
+    }
+    await state.refresh();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('open_admin')), 200);
+    await tester.tap(find.byKey(const Key('open_admin')));
+    await tester.pumpAndSettle();
+    expect(find.text('Owner panel'), findsOneWidget);
+    expect(find.byKey(const Key('adm_row')), findsNWidgets(2));
+
+    await tester.tap(find.byKey(const Key('adm_paid')).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_paid_confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('adm_row')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('adm_reject')).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('adm_reason')), 'same person');
+    await tester.tap(find.byKey(const Key('adm_reject_confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('adm_row')), findsNothing);
+    expect(state.balance, 15000);
   });
 }

@@ -9,7 +9,7 @@ import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 
-const appVersion = '0.2.0';
+const appVersion = '0.3.0';
 const supportEmail = 'support@vello.app';
 
 class _Group extends StatelessWidget {
@@ -152,6 +152,21 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => context.push('/security'),
             ),
           ]),
+          FutureBuilder<bool>(
+            future: app.repo.isAdmin().catchError((_) => false),
+            builder: (context, snap) => snap.data != true
+                ? const SizedBox.shrink()
+                : _Group(s.t('admTitle'), [
+                    _Tile(
+                      key: const Key('open_admin'),
+                      icon: VIcons.shieldStarFill,
+                      color: VelloColors.pink,
+                      title: s.t('admOpen'),
+                      subtitle: s.t('admOpenSub'),
+                      onTap: () => context.push('/admin'),
+                    ),
+                  ]),
+          ),
           _Group(s.t('preferences'), [
             _Tile(
               icon: VIcons.translate,

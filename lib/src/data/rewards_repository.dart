@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'economy.dart';
@@ -70,6 +72,33 @@ abstract class RewardsRepository {
   /// backend is credited by the ad network's server callback, so this only
   /// waits briefly for it.
   Future<void> afterAdWatched();
+
+  /// True when today's free lucky spin has not been used.
+  Future<bool> spinAvailable();
+
+  /// Spins the wheel once (per day). The server draws the slot and credits
+  /// the coins; throws `already_spun` if used today.
+  Future<SpinResult> spinWheel();
+
+  // ---------------------------------------------------------- owner tools
+  /// True for accounts listed in the server's `admins` table.
+  Future<bool> isAdmin();
+
+  Future<AdminStats> adminStats();
+
+  /// Cash out requests. [status] is 'open' (pending, reviewing, approved),
+  /// 'all', or one status name.
+  Future<List<AdminWithdrawal>> adminWithdrawals({String status = 'open'});
+
+  /// Moves a request to reviewing, approved, paid or rejected. Rejecting
+  /// needs a [reason] and refunds the coins. Paid and rejected are final.
+  Future<void> adminUpdateWithdrawal(
+    String id,
+    WithdrawalStatus status, {
+    String? reason,
+  });
+
+  Future<void> adminSetBanned(String userId, bool banned, {String? reason});
 }
 
 /// In-memory backend so the app runs with no server (development, tests,
@@ -394,6 +423,139 @@ class DemoRewardsRepository implements RewardsRepository {
     ('sara_q', 1200, 1900),
   ];
 
+  // ---------------------------------------------------------- lucky spin
+  DateTime? _lastSpin;
+  final Random _rng = Random();
+
+  @override
+  Future<bool> spinAvailable() async =>
+      _lastSpin == null || !_sameDay(_lastSpin!, _clock());
+
+  @override
+  Future<SpinResult> spinWheel() async {
+    if (!await spinAvailable()) throw RewardsException('already_spun');
+    _lastSpin = _clock();
+    final slot = Economy.pickSpinSlot(_rng.nextDouble() * 100);
+    final coins = Economy.spinCoins[slot];
+    _add(coins, CoinSource.daily, 'spin');
+    return SpinResult(slot: slot, coins: coins);
+  }
+
+  // ---------------------------------------------------------- owner tools
+  // Demo mode treats the only (local) player as the owner, so the panel
+  // can be tried without a server.
+  bool _banned = false;
+
+  @override
+  Future<bool> isAdmin() async => true;
+
+  AdminWithdrawal _asAdmin(Withdrawal w) => AdminWithdrawal(
+    id: w.id,
+    userId: userId,
+    handle: 'player',
+    coins: w.coins,
+    usdCents: w.coins ~/ 10,
+    method: w.method,
+    destination: w.destination,
+    status: w.status,
+    createdAt: w.createdAt,
+    brand: w.brand,
+    rejectReason: w.rejectReason,
+    isBanned: _banned,
+    accountDays: 0,
+    earnedBySource: {
+      for (final src in CoinSource.values)
+        if (src != CoinSource.withdrawal && src != CoinSource.adjustment)
+          src.name: _ledger
+              .where((e) => e.source == src && e.amount > 0)
+              .fold(0, (a, e) => a + e.amount),
+    }..removeWhere((_, v) => v == 0),
+  );
+
+  static const _open = {
+    WithdrawalStatus.pending,
+    WithdrawalStatus.reviewing,
+    WithdrawalStatus.approved,
+  };
+
+  @override
+  Future<AdminStats> adminStats() async {
+    final open = _withdrawals.where((w) => _open.contains(w.status));
+    final now = _clock();
+    return AdminStats(
+      users: 1,
+      newToday: 0,
+      activeToday: _ledger.any((e) => _sameDay(e.createdAt, now)) ? 1 : 0,
+      coinsToday: _ledger
+          .where(
+            (e) =>
+                e.amount > 0 &&
+                _sameDay(e.createdAt, now) &&
+                e.source != CoinSource.adjustment,
+          )
+          .fold(0, (a, e) => a + e.amount),
+      coinsOutstanding: _balance,
+      pendingCount: open.length,
+      pendingCents: open.fold(0, (a, w) => a + w.coins ~/ 10),
+      paidCents: _withdrawals
+          .where((w) => w.status == WithdrawalStatus.paid)
+          .fold(0, (a, w) => a + w.coins ~/ 10),
+    );
+  }
+
+  @override
+  Future<List<AdminWithdrawal>> adminWithdrawals({
+    String status = 'open',
+  }) async => [
+    for (final w in _withdrawals.reversed)
+      if (status == 'all' ||
+          (status == 'open' && _open.contains(w.status)) ||
+          w.status.name == status)
+        _asAdmin(w),
+  ];
+
+  @override
+  Future<void> adminUpdateWithdrawal(
+    String id,
+    WithdrawalStatus status, {
+    String? reason,
+  }) async {
+    final i = _withdrawals.indexWhere((w) => w.id == id);
+    if (i < 0) throw RewardsException('not_found');
+    final w = _withdrawals[i];
+    if (w.status == WithdrawalStatus.paid ||
+        w.status == WithdrawalStatus.rejected) {
+      throw RewardsException('already_final');
+    }
+    if (status == WithdrawalStatus.pending) {
+      throw RewardsException('bad_status');
+    }
+    if (status == WithdrawalStatus.rejected &&
+        (reason == null || reason.trim().isEmpty)) {
+      throw RewardsException('reason_required');
+    }
+    _withdrawals[i] = Withdrawal(
+      id: w.id,
+      coins: w.coins,
+      method: w.method,
+      destination: w.destination,
+      status: status,
+      createdAt: w.createdAt,
+      brand: w.brand,
+      rejectReason: status == WithdrawalStatus.rejected ? reason!.trim() : null,
+    );
+    if (status == WithdrawalStatus.rejected) {
+      _add(w.coins, CoinSource.adjustment, 'refund:${w.id}');
+    }
+  }
+
+  @override
+  Future<void> adminSetBanned(
+    String userId,
+    bool banned, {
+    String? reason,
+  }) async => _banned = banned;
+
   @override
   Future<void> deleteAccount() async {
     _ledger.clear();
@@ -607,6 +769,57 @@ class SupabaseRewardsRepository implements RewardsRepository {
 
   @override
   Future<void> deleteAccount() => _rpc<void>('delete_my_account');
+
+  @override
+  Future<bool> spinAvailable() => _rpc<bool>('spin_available');
+
+  @override
+  Future<SpinResult> spinWheel() async => SpinResult.fromJson(
+    Map<String, dynamic>.from(await _rpc<Map>('spin_wheel')),
+  );
+
+  @override
+  Future<bool> isAdmin() async {
+    if (_db.auth.currentUser == null) return false;
+    return _rpc<bool>('am_i_admin');
+  }
+
+  @override
+  Future<AdminStats> adminStats() async => AdminStats.fromJson(
+    Map<String, dynamic>.from(await _rpc<Map>('admin_stats')),
+  );
+
+  @override
+  Future<List<AdminWithdrawal>> adminWithdrawals({
+    String status = 'open',
+  }) async {
+    final rows = await _rpc<List<dynamic>>('admin_withdrawals', {
+      'p_status': status,
+    });
+    return [
+      for (final r in rows)
+        AdminWithdrawal.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
+
+  @override
+  Future<void> adminUpdateWithdrawal(
+    String id,
+    WithdrawalStatus status, {
+    String? reason,
+  }) => _rpc<void>('admin_update_withdrawal', {
+    'p_id': id,
+    'p_status': status.name,
+    'p_reason': reason,
+  });
+
+  @override
+  Future<void> adminSetBanned(String userId, bool banned, {String? reason}) =>
+      _rpc<void>('admin_set_banned', {
+        'p_user': userId,
+        'p_banned': banned,
+        'p_reason': reason,
+      });
 
   @override
   Future<List<LeaderRow>> weeklyLeaderboard() async {

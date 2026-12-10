@@ -275,3 +275,128 @@ class Mission {
     claimed: m['claimed'] as bool,
   );
 }
+
+/// Result of the daily lucky spin: the wheel slot the server drew.
+class SpinResult {
+  const SpinResult({required this.slot, required this.coins});
+  final int slot;
+  final int coins;
+
+  factory SpinResult.fromJson(Map<String, dynamic> m) => SpinResult(
+    slot: (m['slot'] as num).toInt(),
+    coins: (m['coins'] as num).toInt(),
+  );
+}
+
+/// Owner dashboard numbers.
+class AdminStats {
+  const AdminStats({
+    this.users = 0,
+    this.newToday = 0,
+    this.activeToday = 0,
+    this.coinsToday = 0,
+    this.coinsOutstanding = 0,
+    this.pendingCount = 0,
+    this.pendingCents = 0,
+    this.paidCents = 0,
+  });
+
+  final int users;
+  final int newToday;
+  final int activeToday;
+  final int coinsToday;
+
+  /// Coins sitting in all players' balances (what cash outs could cost).
+  final int coinsOutstanding;
+  final int pendingCount;
+  final int pendingCents;
+  final int paidCents;
+
+  factory AdminStats.fromJson(Map<String, dynamic> m) {
+    int n(String k) => (m[k] as num?)?.toInt() ?? 0;
+    return AdminStats(
+      users: n('users'),
+      newToday: n('new_today'),
+      activeToday: n('active_today'),
+      coinsToday: n('coins_today'),
+      coinsOutstanding: n('coins_outstanding'),
+      pendingCount: n('pending_count'),
+      pendingCents: n('pending_cents'),
+      paidCents: n('paid_cents'),
+    );
+  }
+}
+
+/// A cash out request as the owner sees it, with the facts needed to judge
+/// it before paying.
+class AdminWithdrawal {
+  const AdminWithdrawal({
+    required this.id,
+    required this.userId,
+    required this.handle,
+    required this.coins,
+    required this.usdCents,
+    required this.method,
+    required this.destination,
+    required this.status,
+    required this.createdAt,
+    this.brand,
+    this.rejectReason,
+    this.isBanned = false,
+    this.accountDays = 0,
+    this.earnedBySource = const {},
+    this.paidBefore = 0,
+    this.sameDestinationUsers = 0,
+  });
+
+  final String id;
+  final String userId;
+  final String handle;
+  final int coins;
+  final int usdCents;
+  final PayoutMethod method;
+  final String destination;
+  final WithdrawalStatus status;
+  final DateTime createdAt;
+  final String? brand;
+  final String? rejectReason;
+  final bool isBanned;
+  final int accountDays;
+  final Map<String, int> earnedBySource;
+  final int paidBefore;
+  final int sameDestinationUsers;
+
+  bool get isFinal =>
+      status == WithdrawalStatus.paid || status == WithdrawalStatus.rejected;
+
+  /// Warning signs, as translation keys.
+  List<String> get flags => [
+    if (sameDestinationUsers > 0) 'shared_destination',
+    if (accountDays < 7) 'new_account',
+    if (isBanned) 'banned',
+  ];
+
+  factory AdminWithdrawal.fromJson(Map<String, dynamic> m) => AdminWithdrawal(
+    id: m['id'] as String,
+    userId: m['user_id'] as String,
+    handle: m['handle'] as String,
+    coins: (m['coins'] as num).toInt(),
+    usdCents: (m['usd_cents'] as num).toInt(),
+    method: m['method'] == 'gift_card'
+        ? PayoutMethod.giftCard
+        : PayoutMethod.paypal,
+    destination: m['destination'] as String,
+    status: WithdrawalStatus.values.byName(m['status'] as String),
+    createdAt: DateTime.parse(m['created_at'] as String),
+    brand: m['reward_brand'] as String?,
+    rejectReason: m['reject_reason'] as String?,
+    isBanned: m['is_banned'] as bool? ?? false,
+    accountDays: (m['account_days'] as num?)?.toInt() ?? 0,
+    earnedBySource: {
+      for (final e in ((m['earned_by_source'] as Map?) ?? const {}).entries)
+        e.key as String: (e.value as num).toInt(),
+    },
+    paidBefore: (m['paid_before'] as num?)?.toInt() ?? 0,
+    sameDestinationUsers: (m['same_destination_users'] as num?)?.toInt() ?? 0,
+  );
+}

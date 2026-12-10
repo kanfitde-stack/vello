@@ -55,4 +55,12 @@ const gamesCatalog = <GameInfo>[
     color: Color(0xFF00B37E),
     route: '/play/coin-catch',
   ),
+  GameInfo(
+    id: 'stack',
+    titleKey: 'stackGame',
+    descKey: 'stackDesc',
+    icon: VIcons.stackFill,
+    color: Color(0xFFFF2D6F),
+    route: '/play/stack',
+  ),
 ];
