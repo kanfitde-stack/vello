@@ -6,8 +6,8 @@ class Economy {
   /// 1,000 coins = 1 USD. Fixed ratio (store rules require it).
   static const int coinsPerUsd = 1000;
 
-  /// Minimum cash out: 1 USD.
-  static const int minWithdrawCoins = 1000;
+  /// Minimum cash out: 10 USD.
+  static const int minWithdrawCoins = 10000;
 
   /// Max coins a single game round can award.
   static const int maxCoinsPerRound = 20;

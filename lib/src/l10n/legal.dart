@@ -25,7 +25,7 @@ const _termsAr = <LegalSection>[
   ),
   (
     'العملات',
-    'العملات نقاط مكافأة داخل التطبيق، مو فلوس ولا لها قيمة نقدية إلا لما تستبدلها من متجر المكافآت. ما تنباع ولا تنتقل لحساب ثاني. السعر الحالي: 1,000 عملة = 1 دولار، والحد الأدنى للسحب 1,000 عملة. نقدر نغيّر الأسعار والحدود مع إشعار مسبق داخل التطبيق.',
+    'العملات نقاط مكافأة داخل التطبيق، مو فلوس ولا لها قيمة نقدية إلا لما تستبدلها من متجر المكافآت. ما تنباع ولا تنتقل لحساب ثاني. السعر الحالي: 1,000 عملة = 1 دولار، والحد الأدنى للسحب 10,000 عملة (10 دولار). نقدر نغيّر الأسعار والحدود مع إشعار مسبق داخل التطبيق.',
   ),
   (
     'العروض والاستبيانات',
@@ -37,7 +37,7 @@ const _termsAr = <LegalSection>[
   ),
   (
     'طرق السحب',
-    'السحب يبدأ من 1 دولار عبر PayPal أو بطاقات هدايا (Amazon، Google Play، App Store، Steam، Visa وغيرها). الطرق والبطاقات المتوفرة تختلف حسب دولتك. ما نأخذ رسوم على السحب.',
+    'السحب يبدأ من 10 دولار عبر PayPal أو بطاقات هدايا (Amazon، Google Play، App Store، Steam، Visa وغيرها). الطرق والبطاقات المتوفرة تختلف حسب دولتك. ما نأخذ رسوم على السحب.',
   ),
   (
     'الممنوعات',
@@ -76,7 +76,7 @@ const _termsEn = <LegalSection>[
   ),
   (
     'Coins',
-    'Coins are in-app reward points, not money, and have no cash value until redeemed in the rewards store. They cannot be sold or moved to another account. Current rate: 1,000 coins = \$1; minimum cash out is 1,000 coins. We may change rates and limits with notice in the app.',
+    'Coins are in-app reward points, not money, and have no cash value until redeemed in the rewards store. They cannot be sold or moved to another account. Current rate: 1,000 coins = \$1; minimum cash out is 10,000 coins (\$10). We may change rates and limits with notice in the app.',
   ),
   (
     'Offers and surveys',
@@ -88,7 +88,7 @@ const _termsEn = <LegalSection>[
   ),
   (
     'Payout methods',
-    'Cash out starts at \$1 via PayPal or gift cards (Amazon, Google Play, App Store, Steam, Visa and more). Available methods and brands depend on your country. We charge no payout fees.',
+    'Cash out starts at \$10 via PayPal or gift cards (Amazon, Google Play, App Store, Steam, Visa and more). Available methods and brands depend on your country. We charge no payout fees.',
   ),
   (
     'Not allowed',

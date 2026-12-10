@@ -161,7 +161,7 @@ const rewardOptions = <RewardOption>[
 ];
 
 /// Amounts offered in the store, in USD.
-const rewardAmountsUsd = <int>[1, 5, 10, 25];
+const rewardAmountsUsd = <int>[10, 25, 50, 100];
 
 class Profile {
   const Profile({

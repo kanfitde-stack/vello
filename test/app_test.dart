@@ -69,7 +69,7 @@ void main() {
     tester,
   ) async {
     final state = await pumpApp(tester);
-    (state.repo as DemoRewardsRepository).debugCredit(1200);
+    (state.repo as DemoRewardsRepository).debugCredit(12000);
     await state.refresh();
     await tester.pumpAndSettle();
 
@@ -81,16 +81,16 @@ void main() {
     expect(find.text('Enter a valid email'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('email')), 'me@example.com');
-    await tester.tap(find.byKey(const Key('amount_5')));
+    await tester.tap(find.byKey(const Key('amount_25')));
     await tester.pumpAndSettle();
-    expect(find.text('You need 3,800 more coins'), findsOneWidget);
+    expect(find.text('You need 13,000 more coins'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('reward_amazon')));
-    await tester.tap(find.byKey(const Key('amount_1')));
+    await tester.tap(find.byKey(const Key('amount_10')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();
-    expect(state.balance, 200);
+    expect(state.balance, 2000);
     expect(state.withdrawals.single.destination, 'me@example.com');
     expect(state.withdrawals.single.brand, 'amazon');
   });

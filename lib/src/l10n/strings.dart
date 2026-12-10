@@ -50,8 +50,8 @@ class S {
     'giftEmail': ['الإيميل لاستلام البطاقة', 'Email to receive the card'],
     'amount': ['المبلغ (عملات)', 'Amount (coins)'],
     'minWithdraw': [
-      'الحد الأدنى 1,000 عملة = 1 دولار',
-      'Minimum 1,000 coins = \$1',
+      'الحد الأدنى 10,000 عملة = 10 دولار',
+      'Minimum 10,000 coins = \$10',
     ],
     'submit': ['أرسل الطلب', 'Submit request'],
     'requestSent': ['تم إرسال طلب السحب', 'Withdrawal requested'],
@@ -290,15 +290,15 @@ class S {
     ],
     'onb3Title': ['اسحب أرباحك', 'Cash out'],
     'onb3Desc': [
-      'من 1 دولار: PayPal أو بطاقات هدايا.',
+      'من 10 دولار: PayPal أو بطاقات هدايا.',
       'From \$1: PayPal or gift cards.',
     ],
     'moves': ['الحركات', 'Moves'],
     'pairs': ['الأزواج', 'Pairs'],
     'faq1q': ['كم قيمة العملة؟', 'What is a coin worth?'],
     'faq1a': [
-      '1,000 عملة = 1 دولار، والحد الأدنى للسحب 1 دولار.',
-      '1,000 coins = \$1. Minimum cash out is \$1.',
+      '1,000 عملة = 1 دولار، والحد الأدنى للسحب 10 دولار (10,000 عملة).',
+      '1,000 coins = \$1. Minimum cash out is \$10 (10,000 coins).',
     ],
     'faq2q': ['متى يوصلني السحب؟', 'When do I get paid?'],
     'faq2a': [

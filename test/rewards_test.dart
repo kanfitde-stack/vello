@@ -49,11 +49,11 @@ void main() {
     });
 
     test('withdrawal rules', () async {
-      repo.debugCredit(1200);
+      repo.debugCredit(12000);
 
       expect(
         () => repo.requestWithdrawal(
-          coins: 999,
+          coins: 9999,
           method: PayoutMethod.paypal,
           destination: 'a@b.co',
         ),
@@ -67,7 +67,7 @@ void main() {
       );
       expect(
         () => repo.requestWithdrawal(
-          coins: 5000,
+          coins: 50000,
           method: PayoutMethod.paypal,
           destination: 'a@b.co',
         ),
@@ -81,12 +81,12 @@ void main() {
       );
 
       final w = await repo.requestWithdrawal(
-        coins: 1000,
+        coins: 10000,
         method: PayoutMethod.giftCard,
         destination: 'a@b.co',
       );
       expect(w.status, WithdrawalStatus.pending);
-      expect(await repo.balance(), 200);
+      expect(await repo.balance(), 2000);
       expect((await repo.history()).first.source, CoinSource.withdrawal);
     });
   });
