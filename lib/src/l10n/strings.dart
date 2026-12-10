@@ -184,6 +184,15 @@ class S {
       'You already used an invite code',
     ],
     'settings': ['الإعدادات', 'Settings'],
+    'streakDays': [
+      'سلسلتك: {n} أيام. لا تقطعها!',
+      'Streak: {n} days. Keep it going!',
+    ],
+    'missions': ['مهام اليوم', 'Daily missions'],
+    'missionsSub': ['تتجدد كل يوم', 'New missions every day'],
+    'mission_play_3': ['العب 3 جولات', 'Play 3 rounds'],
+    'mission_ads_2': ['شاهد إعلانين', 'Watch 2 ads'],
+    'mission_earn_100': ['اكسب 100 عملة اليوم', 'Earn 100 coins today'],
     'coinCatch': ['التقط العملات', 'Coin Catch'],
     'coinCatchDesc': [
       'حرّك السلة والتقط العملات، وابتعد عن القنابل. 30 ثانية.',

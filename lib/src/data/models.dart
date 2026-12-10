@@ -230,3 +230,48 @@ class LeaderRow {
     isMe: m['is_me'] as bool? ?? false,
   );
 }
+
+/// Daily check-in state: how many streak days are done and whether today's
+/// reward was taken.
+class DailyStatus {
+  const DailyStatus({required this.streak, required this.claimedToday});
+
+  /// Days of the current 7-day cycle already claimed (0..7).
+  final int streak;
+  final bool claimedToday;
+
+  /// The streak day today's claim counts as (1..7).
+  int get today => claimedToday ? streak : streak % 7 + 1;
+
+  factory DailyStatus.fromJson(Map<String, dynamic> m) => DailyStatus(
+    streak: (m['streak'] as num).toInt(),
+    claimedToday: m['claimed_today'] as bool,
+  );
+}
+
+/// One daily mission with today's progress.
+class Mission {
+  const Mission({
+    required this.id,
+    required this.goal,
+    required this.coins,
+    required this.progress,
+    required this.claimed,
+  });
+
+  final String id;
+  final int goal;
+  final int coins;
+  final int progress;
+  final bool claimed;
+
+  bool get ready => !claimed && progress >= goal;
+
+  factory Mission.fromJson(Map<String, dynamic> m) => Mission(
+    id: m['id'] as String,
+    goal: (m['goal'] as num).toInt(),
+    coins: (m['coins'] as num).toInt(),
+    progress: (m['progress'] as num).toInt(),
+    claimed: m['claimed'] as bool,
+  );
+}
