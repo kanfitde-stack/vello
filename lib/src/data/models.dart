@@ -657,3 +657,15 @@ class SupportTicket {
     reply: m['reply'] as String?,
   );
 }
+
+/// End of the double-coins boost from server config, or null when off.
+DateTime? boostUntil(Map<String, String> config) {
+  final v = config['boost_until'] ?? '';
+  if (v.isEmpty) return null;
+  return DateTime.tryParse(v.replaceFirst(' ', 'T'));
+}
+
+bool boostActive(Map<String, String> config, DateTime now) {
+  final until = boostUntil(config);
+  return until != null && until.isAfter(now);
+}

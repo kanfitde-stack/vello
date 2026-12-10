@@ -113,4 +113,6 @@ abstract final class VIcons {
     0xe398,
     fontFamily: 'PhosphorFill',
   );
+  static const gridFourFill = IconData(0xe296, fontFamily: 'PhosphorFill');
+  static const lightningBold = IconData(0xe2de, fontFamily: 'PhosphorBold');
 }

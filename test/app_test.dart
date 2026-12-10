@@ -13,6 +13,7 @@ import 'package:vello/src/games/memory_screen.dart';
 import 'package:vello/src/games/stack_screen.dart';
 import 'package:vello/src/games/quick_math_screen.dart';
 import 'package:vello/src/games/reaction_screen.dart';
+import 'package:vello/src/games/pattern_screen.dart';
 import 'package:vello/src/data/economy.dart';
 import 'package:vello/src/data/models.dart';
 import 'package:vello/src/screens/spin_screen.dart';
@@ -895,6 +896,115 @@ void main() {
     await tester.tap(find.byKey(const Key('open_leaders')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('weekly_prizes')), findsOneWidget);
+  });
+  test('pattern logic: full repeat scores, wrong tile fails', () {
+    final logic = PatternLogic(Random(1))..newSequence(3);
+    expect(logic.seq.length, 3);
+    expect(logic.tap(logic.seq[0]), PatternTap.right);
+    expect(logic.tap(logic.seq[1]), PatternTap.right);
+    expect(logic.tap(logic.seq[2]), PatternTap.done);
+    expect(logic.pointsForSequence, 6);
+    logic.newSequence(4);
+    final bad = (logic.seq[0] + 1) % PatternLogic.tiles;
+    expect(logic.tap(bad), PatternTap.wrong);
+  });
+
+  testWidgets('pattern: repeat sequences, the round pays score/5', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Pattern'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pattern'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = tester.state<PatternScreenState>(find.byType(PatternScreen));
+    Future<void> waitForTurn() async {
+      while (game.showing) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+    }
+
+    await waitForTurn();
+    game.tapTile((game.logic.seq[0] + 1) % PatternLogic.tiles); // wrong
+    await tester.pump();
+    expect(game.score, 0);
+    for (var round = 0; round < 3; round++) {
+      await waitForTurn();
+      for (final t in List.of(game.logic.seq)) {
+        game.tapTile(t);
+        await tester.pump();
+      }
+    }
+    expect(game.score, 6 + 8 + 10);
+    await tester.pump(const Duration(seconds: 46));
+    await tester.pumpAndSettle();
+    expect(find.text('Round over'), findsOneWidget);
+    expect(state.balance, Economy.coinsForScore(24));
+  });
+
+  testWidgets('double coins: owner starts it, banner shows, games pay x2', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    expect(find.byKey(const Key('boost_banner')), findsNothing);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open_admin')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('open_admin')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_tab_tools')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_boost_1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('adm_boost_stop')), findsOneWidget);
+    expect(boostActive(state.config, DateTime.now()), isTrue);
+
+    final id = await state.repo.startGame('tap_rush');
+    expect(await state.repo.finishGame(id, 50), 20);
+
+    await tester.tap(find.byKey(const Key('adm_boost_stop')));
+    await tester.pumpAndSettle();
+    expect(boostActive(state.config, DateTime.now()), isFalse);
+    final id2 = await state.repo.startGame('tap_rush');
+    expect(await state.repo.finishGame(id2, 50), 10);
+
+    await state.repo.adminStartBoost(2);
+    await state.loadConfig();
+    for (var i = 0; i < 4 && find.text('Home').evaluate().isEmpty; i++) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('boost_banner')), findsOneWidget);
+    expect(find.text('Double coins on games'), findsOneWidget);
+  });
+
+  testWidgets('home shows offers in progress; cash out email is remembered', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    expect(find.byKey(const Key('continue_cod_mobile')), findsNothing);
+    (state.repo as DemoRewardsRepository).completeNextOfferStep('cod_mobile');
+    await state.refresh();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('continue_cod_mobile')), findsOneWidget);
+
+    state.setLastEmail('me@example.com');
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Withdraw'));
+    await tester.pumpAndSettle();
+    expect(find.text('me@example.com'), findsOneWidget);
   });
 }
 

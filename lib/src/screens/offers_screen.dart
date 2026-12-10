@@ -64,10 +64,14 @@ class GameOfferCard extends StatelessWidget {
     required this.offer,
     this.bannerHeight = 128,
     this.tappable = true,
+    this.showProgress = true,
   });
   final GameOffer offer;
   final double bannerHeight;
   final bool tappable;
+
+  /// Off in fixed-height carousels.
+  final bool showProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +189,7 @@ class GameOfferCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (offer.doneSteps > 0) _Progress(offer),
+            if (showProgress && offer.doneSteps > 0) _Progress(offer),
           ],
         ),
       ),

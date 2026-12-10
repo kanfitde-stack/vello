@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -128,6 +129,8 @@ class AppState extends ChangeNotifier {
   Locale locale;
   bool seenOnboarding;
 
+  bool _loadedOnce = false;
+
   /// The last refresh failed (no network or server down).
   bool offline = false;
 
@@ -151,6 +154,16 @@ class AppState extends ChangeNotifier {
   /// Ask "Enjoying Vello?" once, after the first cash out request.
   bool get shouldAskRating => prompts && !pref('asked_rating', def: false);
   Future<void> markAskedRating() => setPref('asked_rating', true);
+
+  static const _kEmail = 'last_payout_email';
+  String? _memEmail;
+
+  /// Email used for the last cash out, filled in next time.
+  String? get lastEmail => _prefs?.getString(_kEmail) ?? _memEmail;
+  void setLastEmail(String email) {
+    _memEmail = email;
+    _prefs?.setString(_kEmail, email);
+  }
 
   Future<void> refresh() async {
     if (needsLogin) return;
@@ -176,7 +189,13 @@ class AppState extends ChangeNotifier {
     ]);
     final feed = results[4] as NotificationFeed?;
     if (feed != null) unreadNotifs = feed.unread;
-    balance = results[0] as int;
+    final newBalance = results[0] as int;
+    // A light tap when coins land (if vibration is on).
+    if (newBalance > balance && _loadedOnce && pref('vibration')) {
+      HapticFeedback.lightImpact();
+    }
+    _loadedOnce = true;
+    balance = newBalance;
     history = results[1] as List<LedgerEntry>;
     withdrawals = results[2] as List<Withdrawal>;
     final profile = results[3] as Profile?;

@@ -12,6 +12,7 @@ import '../data/rewards_repository.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'boost_banner.dart';
 import 'offers_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -59,6 +60,7 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+              const BoostBanner(),
               // Stories row: daily bonus + games.
               SizedBox(
                 height: 98,
@@ -115,6 +117,7 @@ class HomeScreen extends StatelessWidget {
               const _DailyCheckIn(),
               const _Missions(),
               const Divider(),
+              const _ContinueOffers(),
               SectionHeader(
                 s.t('playEarn'),
                 action: s.t('seeAll'),
@@ -876,7 +879,11 @@ class _TopOffers extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(width: 12),
             itemBuilder: (_, i) => SizedBox(
               width: 290,
-              child: GameOfferCard(offer: offers[i], bannerHeight: 132),
+              child: GameOfferCard(
+                offer: offers[i],
+                bannerHeight: 132,
+                showProgress: false,
+              ),
             ),
           ),
         );
@@ -966,6 +973,88 @@ class _SpinStory extends StatelessWidget {
         active: snap.data ?? true,
         onTap: () => context.push('/spin'),
       ),
+    );
+  }
+}
+
+/// Offers the player started but has not finished: next goal and its coins.
+class _ContinueOffers extends StatelessWidget {
+  const _ContinueOffers();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<List<GameOffer>>(
+      key: ValueKey(app.balance),
+      future: app.repo.gameOffers(),
+      builder: (context, snap) {
+        final open = (snap.data ?? const <GameOffer>[])
+            .where((o) => o.doneSteps > 0 && !o.finished)
+            .toList();
+        if (open.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(s.t('continueOffer')),
+            for (final o in open)
+              InkWell(
+                key: Key('continue_${o.id}'),
+                onTap: () => context.push('/offer/${o.id}'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      GameTile(o, size: 48),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              o.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              stepText(s, o.steps[o.doneSteps]),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: VelloColors.muted,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: LinearProgressIndicator(
+                                value: o.doneSteps / o.steps.length,
+                                minHeight: 4,
+                                color: VelloColors.pink,
+                                backgroundColor: VelloColors.cardHigh,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      CoinPill(o.steps[o.doneSteps].coins),
+                    ],
+                  ),
+                ),
+              ),
+            const Divider(),
+          ],
+        );
+      },
     );
   }
 }

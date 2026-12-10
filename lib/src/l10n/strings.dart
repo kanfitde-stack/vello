@@ -714,6 +714,25 @@ class S {
     ],
     'playNow': ['العب الحين', 'Play now'],
     'openStore': ['افتح المتجر', 'Open the store'],
+    'patternGame': ['احفظ النمط', 'Pattern'],
+    'patternDesc': [
+      'شوف المربعات وهي تضوي، وبعدها اضغطها بنفس الترتيب. 45 ثانية.',
+      'Watch the tiles light up, then tap them in the same order. 45 seconds.',
+    ],
+    'patternWatch': ['ركّز...', 'Watch...'],
+    'patternGo': ['دورك! اضغطها بالترتيب', 'Your turn! Tap them in order'],
+    'boostTitle': ['عملات الألعاب مضاعفة', 'Double coins on games'],
+    'boostEnds': ['ينتهي بعد {t}', 'Ends in {t}'],
+    'admBoost': ['عملات مضاعفة', 'Double coins'],
+    'admBoostSub': [
+      'كل جولة لعب تعطي ضعف العملات. الحد اليومي (300) ما يتغير.',
+      'Every game round pays double. The daily limit (300) stays.',
+    ],
+    'admBoostHours': ['{n} ساعة', '{n} h'],
+    'admBoostStop': ['وقّف المضاعفة', 'Stop double coins'],
+    'admBoostStarted': ['اشتغلت المضاعفة', 'Double coins is on'],
+    'admBoostStopped': ['توقفت المضاعفة', 'Double coins is off'],
+    'continueOffer': ['كمّل من حيث وقفت', 'Pick up where you left off'],
   };
 
   String t(String key) {

@@ -21,6 +21,15 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
   RewardOption _reward = rewardOptions.first;
   int _usd = rewardAmountsUsd.first;
   final _email = TextEditingController();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_email.text.isEmpty) {
+      _email.text = AppScope.of(context).lastEmail ?? '';
+    }
+  }
+
   String? _error;
   bool _busy = false;
 
@@ -53,6 +62,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
         ),
       );
       if (!mounted) return;
+      AppScope.of(context).setLastEmail(email);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(s.t('requestSent'))));
       if (AppScope.of(context).shouldAskRating) await askRating(context);

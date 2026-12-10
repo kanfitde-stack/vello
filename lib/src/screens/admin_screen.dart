@@ -881,9 +881,42 @@ class _ToolsTabState extends State<_ToolsTab>
     final s = S.of(context);
     final app = AppScope.of(context);
     final repo = app.repo;
+    final boostOn = boostActive(app.config, DateTime.now());
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        _section(s.t('admBoost'), [
+          Text(
+            s.t('admBoostSub'),
+            style: TextStyle(color: VelloColors.muted, fontSize: 13),
+          ),
+          const SizedBox(height: 10),
+          if (boostOn)
+            OutlinedButton(
+              key: const Key('adm_boost_stop'),
+              onPressed: () => _do(() async {
+                await repo.adminStopBoost();
+                await app.loadConfig();
+              }, 'admBoostStopped'),
+              child: Text(s.t('admBoostStop')),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final h in [1, 3, 6, 24])
+                  FilledButton.tonal(
+                    key: Key('adm_boost_$h'),
+                    onPressed: () => _do(() async {
+                      await repo.adminStartBoost(h);
+                      await app.loadConfig();
+                    }, 'admBoostStarted'),
+                    child: Text(s.t('admBoostHours').replaceAll('{n}', '$h')),
+                  ),
+              ],
+            ),
+        ]),
         _section(s.t('admBroadcast'), [
           TextField(
             key: const Key('adm_bc_title'),

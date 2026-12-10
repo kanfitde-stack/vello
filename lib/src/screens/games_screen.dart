@@ -4,6 +4,7 @@ import '../data/games_catalog.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'boost_banner.dart';
 import 'home_screen.dart' show GamePoster;
 
 /// Grid of tall game posters, like a profile's reels grid.
@@ -26,6 +27,7 @@ class GamesScreen extends StatelessWidget {
               style: TextStyle(color: VelloColors.muted, fontSize: 13),
             ),
           ),
+          const BoostBanner(margin: EdgeInsets.fromLTRB(0, 0, 0, 12)),
           FutureBuilder<Map<String, int>>(
             key: ValueKey(app.balance),
             future: app.repo.bestScores().catchError((_) => <String, int>{}),

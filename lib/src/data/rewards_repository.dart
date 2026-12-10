@@ -148,6 +148,10 @@ abstract class RewardsRepository {
 
   /// Closes a ticket; a non-empty [reply] reaches the player as a message.
   Future<void> adminCloseTicket(String id, {String? reply});
+
+  /// Double coins from games for [hours] (1-24). Returns the end time.
+  Future<DateTime> adminStartBoost(int hours);
+  Future<void> adminStopBoost();
 }
 
 /// In-memory backend so the app runs with no server (development, tests,
@@ -220,6 +224,7 @@ class DemoRewardsRepository implements RewardsRepository {
     if (score > (_best[game] ?? -1)) _best[game] = score;
     final left = Economy.dailyGameCap - _gameCoinsToday();
     var coins = Economy.coinsForScore(score);
+    if (boostActive(_config, _clock())) coins *= 2;
     if (coins > left) coins = left < 0 ? 0 : left;
     if (coins > 0) _add(coins, CoinSource.game);
     return coins;
@@ -732,6 +737,17 @@ class DemoRewardsRepository implements RewardsRepository {
   @override
   Future<void> adminSetConfig(String key, String value) async =>
       _config[key] = value;
+
+  @override
+  Future<DateTime> adminStartBoost(int hours) async {
+    if (hours < 1 || hours > 24) throw RewardsException('bad_config');
+    final until = _clock().add(Duration(hours: hours));
+    _config['boost_until'] = until.toUtc().toIso8601String();
+    return until;
+  }
+
+  @override
+  Future<void> adminStopBoost() async => _config['boost_until'] = '';
 
   final List<SupportTicket> _tickets = [];
 
@@ -1248,6 +1264,14 @@ class SupabaseRewardsRepository implements RewardsRepository {
   @override
   Future<void> adminSetConfig(String key, String value) =>
       _rpc<void>('admin_set_config', {'p_key': key, 'p_value': value});
+
+  @override
+  Future<DateTime> adminStartBoost(int hours) async => DateTime.parse(
+    await _rpc<String>('admin_start_boost', {'p_hours': hours}),
+  );
+
+  @override
+  Future<void> adminStopBoost() => _rpc<void>('admin_stop_boost');
 
   @override
   Future<void> submitTicket(String topic, String message) =>

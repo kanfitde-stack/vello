@@ -79,4 +79,12 @@ const gamesCatalog = <GameInfo>[
     color: Color(0xFFFF9500),
     route: '/play/reaction',
   ),
+  GameInfo(
+    id: 'pattern',
+    titleKey: 'patternGame',
+    descKey: 'patternDesc',
+    icon: VIcons.gridFourFill,
+    color: Color(0xFF00B37E),
+    route: '/play/pattern',
+  ),
 ];
