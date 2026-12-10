@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,12 +32,16 @@ Future<void> main() async {
   AuthGateway? auth;
   AdService ads = FakeAdService();
   if (!_demo && _supabaseUrl.isNotEmpty && _supabaseKey.isNotEmpty) {
-    await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey);
+    await Supabase.initialize(
+      url: _supabaseUrl,
+      publishableKey: _supabaseKey,
+    ).timeout(const Duration(seconds: 10));
     final db = Supabase.instance.client;
     repo = SupabaseRewardsRepository(db);
     auth = SupabaseAuthGateway(db);
     if (!kIsWeb) {
-      await AdMobService.init();
+      // Never block the first frame on the ads SDK (it waits for the network).
+      unawaited(AdMobService.init().catchError((Object _) => null));
       ads = AdMobService();
     }
   } else {
@@ -48,6 +54,11 @@ Future<void> main() async {
     auth: auth,
     ads: ads,
   );
-  await state.refresh();
+  try {
+    // No network on launch must not keep the app on the splash screen.
+    await state.refresh().timeout(const Duration(seconds: 8));
+  } catch (e) {
+    debugPrint('startup refresh failed: $e');
+  }
   runApp(VelloApp(state: state));
 }
