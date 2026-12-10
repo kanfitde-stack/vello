@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/economy.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
@@ -72,10 +74,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
         children: [
           Row(
             children: [
-              Text(
-                s.t('balance'),
-                style: const TextStyle(color: VelloColors.muted),
-              ),
+              Text(s.t('balance'), style: TextStyle(color: VelloColors.muted)),
               const Spacer(),
               CoinAmount(balance, size: 18, weight: FontWeight.w900),
             ],
@@ -117,7 +116,9 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: usd == _usd ? Colors.white : VelloColors.card,
+                          color: usd == _usd
+                              ? VelloColors.text
+                              : VelloColors.card,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: VelloColors.line,
@@ -132,7 +133,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                                 fontWeight: FontWeight.w900,
                                 fontSize: 18,
                                 color: usd == _usd
-                                    ? Colors.black
+                                    ? VelloColors.bg
                                     : VelloColors.text,
                               ),
                             ),
@@ -142,7 +143,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: usd == _usd
-                                      ? Colors.black54
+                                      ? VelloColors.bg.withValues(alpha: 0.6)
                                       : VelloColors.muted,
                                 ),
                               ),
@@ -164,7 +165,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
               labelText: _reward.method == PayoutMethod.paypal
                   ? s.t('paypalEmail')
                   : s.t('giftEmail'),
-              prefixIcon: const Icon(Icons.alternate_email_rounded),
+              prefixIcon: const Icon(VIcons.at),
             ),
           ),
           if (_error != null) ...[
@@ -197,7 +198,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
           Text(
             s.t('payoutNote'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
           ),
         ],
       ),
@@ -226,12 +227,12 @@ class _RewardTile extends StatelessWidget {
   };
 
   static const _icons = {
-    'paypal': Icons.account_balance_wallet_rounded,
-    'amazon': Icons.shopping_bag_rounded,
-    'google_play': Icons.play_arrow_rounded,
-    'apple': Icons.music_note_rounded,
-    'steam': Icons.sports_esports_rounded,
-    'visa': Icons.credit_card_rounded,
+    'paypal': VIcons.walletFill,
+    'amazon': VIcons.handbagFill,
+    'google_play': VIcons.playFill,
+    'apple': VIcons.musicNoteFill,
+    'steam': VIcons.gameControllerFill,
+    'visa': VIcons.creditCardFill,
   };
 
   @override

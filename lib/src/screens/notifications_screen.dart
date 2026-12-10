@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -19,7 +21,7 @@ class NotificationsScreen extends StatelessWidget {
         (
           e.createdAt,
           ListTile(
-            leading: const CircleAvatar(
+            leading: CircleAvatar(
               backgroundColor: VelloColors.cardHigh,
               child: CoinIcon(size: 22),
             ),
@@ -29,7 +31,7 @@ class NotificationsScreen extends StatelessWidget {
             ),
             subtitle: Text(
               '${s.t('src_${e.source.name}')} · ${fmt.format(e.createdAt)}',
-              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+              style: TextStyle(color: VelloColors.muted, fontSize: 12),
             ),
           ),
         ),
@@ -39,7 +41,7 @@ class NotificationsScreen extends StatelessWidget {
           ListTile(
             leading: const CircleAvatar(
               backgroundColor: VelloColors.pink,
-              child: Icon(Icons.redeem_rounded, color: Colors.white, size: 20),
+              child: Icon(VIcons.giftFill, color: Colors.white, size: 20),
             ),
             title: Text(
               s.t('notifWithdraw').replaceAll('{s}', s.t(w.status.name)),
@@ -47,7 +49,7 @@ class NotificationsScreen extends StatelessWidget {
             ),
             subtitle: Text(
               fmt.format(w.createdAt),
-              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+              style: TextStyle(color: VelloColors.muted, fontSize: 12),
             ),
           ),
         ),
@@ -59,7 +61,7 @@ class NotificationsScreen extends StatelessWidget {
           ? Center(
               child: Text(
                 s.t('noNotifications'),
-                style: const TextStyle(color: VelloColors.muted),
+                style: TextStyle(color: VelloColors.muted),
               ),
             )
           : ListView(children: [for (final i in items) i.$2]),

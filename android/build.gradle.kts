@@ -22,3 +22,11 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+// Release builds run Android lint ("lintVital") on every plugin. The lint
+// version bundled with AGP crashes on webview_flutter_android's generated
+// Kotlin (NoSuchMethodError in JavaDocParser), which fails `flutter build apk`.
+// Lint is not needed to produce the APK, so skip those tasks.
+gradle.taskGraph.whenReady {
+    allTasks.filter { it.name.startsWith("lintVital") }.forEach { it.enabled = false }
+}

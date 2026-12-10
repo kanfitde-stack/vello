@@ -13,6 +13,8 @@ import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/shell.dart';
 import 'screens/wallet_screen.dart';
+import 'games/coin_catch_screen.dart';
+import 'screens/leaderboard_screen.dart';
 import 'screens/offers_screen.dart';
 import 'screens/settings_screens.dart';
 import 'screens/withdraw_screen.dart';
@@ -86,6 +88,14 @@ class _VelloAppState extends State<VelloApp> {
         builder: (_, st) =>
             OfferDetailScreen(offerId: st.pathParameters['id']!),
       ),
+      GoRoute(
+        path: '/play/coin-catch',
+        builder: (_, _) => const CoinCatchScreen(),
+      ),
+      GoRoute(
+        path: '/leaderboard',
+        builder: (_, _) => const LeaderboardScreen(),
+      ),
       GoRoute(path: '/withdraw', builder: (_, _) => const WithdrawScreen()),
       GoRoute(
         path: '/notifications',
@@ -107,16 +117,45 @@ class _VelloAppState extends State<VelloApp> {
       state: widget.state,
       child: ListenableBuilder(
         listenable: widget.state,
-        builder: (context, _) => MaterialApp.router(
-          title: 'Vello',
-          debugShowCheckedModeBanner: false,
-          theme: velloTheme(),
-          locale: widget.state.locale,
-          supportedLocales: const [Locale('ar'), Locale('en')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          routerConfig: _router,
-        ),
+        builder: (context, _) {
+          final mode = widget.state.themeMode;
+          final b = mode == 'light'
+              ? Brightness.light
+              : mode == 'dark'
+              ? Brightness.dark
+              : MediaQuery.platformBrightnessOf(context);
+          final theme = velloTheme(b);
+          if (b != _brightness) {
+            final first = _brightness == null;
+            _brightness = b;
+            // Screens read VelloColors directly, so repaint the whole tree
+            // once the palette has switched.
+            if (!first) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                void mark(Element e) {
+                  e.markNeedsBuild();
+                  e.visitChildren(mark);
+                }
+
+                if (mounted) (context as Element).visitChildren(mark);
+              });
+            }
+          }
+          return _app(theme);
+        },
       ),
     );
   }
+
+  Brightness? _brightness;
+
+  Widget _app(ThemeData theme) => MaterialApp.router(
+    title: 'Vello',
+    debugShowCheckedModeBanner: false,
+    theme: theme,
+    locale: widget.state.locale,
+    supportedLocales: const [Locale('ar'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    routerConfig: _router,
+  );
 }

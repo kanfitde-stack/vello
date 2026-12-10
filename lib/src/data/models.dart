@@ -161,7 +161,7 @@ const rewardOptions = <RewardOption>[
 ];
 
 /// Amounts offered in the store, in USD.
-const rewardAmountsUsd = <int>[1, 5, 10, 25];
+const rewardAmountsUsd = <int>[10, 25, 50, 100];
 
 class Profile {
   const Profile({
@@ -177,4 +177,101 @@ class Profile {
   final String? referredBy;
   final int totalEarned;
   final int gamesPlayed;
+}
+
+/// Player level from lifetime coins earned. Cosmetic: a badge and ring
+/// colour on the profile and leaderboard; it does not change payouts.
+class PlayerTier {
+  const PlayerTier(this.key, this.minCoins, this.color);
+  final String key;
+  final int minCoins;
+  final int color;
+}
+
+const playerTiers = <PlayerTier>[
+  PlayerTier('tier_bronze', 0, 0xFFC0773A),
+  PlayerTier('tier_silver', 5000, 0xFFB8C2CC),
+  PlayerTier('tier_gold', 20000, 0xFFFFC83D),
+  PlayerTier('tier_platinum', 60000, 0xFF22E3F0),
+  PlayerTier('tier_diamond', 150000, 0xFFFF2D6F),
+];
+
+PlayerTier tierFor(int earned) =>
+    playerTiers.lastWhere((t) => earned >= t.minCoins);
+
+PlayerTier? nextTier(int earned) {
+  for (final t in playerTiers) {
+    if (t.minCoins > earned) return t;
+  }
+  return null;
+}
+
+/// One row of the weekly leaderboard (coins earned since Monday).
+class LeaderRow {
+  const LeaderRow({
+    required this.rank,
+    required this.handle,
+    required this.coins,
+    required this.totalEarned,
+    this.isMe = false,
+  });
+
+  final int rank;
+  final String handle;
+  final int coins;
+  final int totalEarned;
+  final bool isMe;
+
+  factory LeaderRow.fromJson(Map<String, dynamic> m) => LeaderRow(
+    rank: (m['rank'] as num).toInt(),
+    handle: m['handle'] as String,
+    coins: (m['coins'] as num).toInt(),
+    totalEarned: (m['total_earned'] as num).toInt(),
+    isMe: m['is_me'] as bool? ?? false,
+  );
+}
+
+/// Daily check-in state: how many streak days are done and whether today's
+/// reward was taken.
+class DailyStatus {
+  const DailyStatus({required this.streak, required this.claimedToday});
+
+  /// Days of the current 7-day cycle already claimed (0..7).
+  final int streak;
+  final bool claimedToday;
+
+  /// The streak day today's claim counts as (1..7).
+  int get today => claimedToday ? streak : streak % 7 + 1;
+
+  factory DailyStatus.fromJson(Map<String, dynamic> m) => DailyStatus(
+    streak: (m['streak'] as num).toInt(),
+    claimedToday: m['claimed_today'] as bool,
+  );
+}
+
+/// One daily mission with today's progress.
+class Mission {
+  const Mission({
+    required this.id,
+    required this.goal,
+    required this.coins,
+    required this.progress,
+    required this.claimed,
+  });
+
+  final String id;
+  final int goal;
+  final int coins;
+  final int progress;
+  final bool claimed;
+
+  bool get ready => !claimed && progress >= goal;
+
+  factory Mission.fromJson(Map<String, dynamic> m) => Mission(
+    id: m['id'] as String,
+    goal: (m['goal'] as num).toInt(),
+    coins: (m['coins'] as num).toInt(),
+    progress: (m['progress'] as num).toInt(),
+    claimed: m['claimed'] as bool,
+  );
 }

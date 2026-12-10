@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vello/src/app.dart';
 import 'package:vello/src/data/auth_gateway.dart';
 import 'package:vello/src/data/rewards_repository.dart';
+import 'package:vello/src/games/coin_catch_screen.dart';
 import 'package:vello/src/games/color_match_screen.dart';
 import 'package:vello/src/games/memory_screen.dart';
 import 'package:vello/src/state/app_state.dart';
+import 'package:vello/src/theme.dart';
 
 Future<AppState> pumpApp(
   WidgetTester tester, {
@@ -69,7 +71,7 @@ void main() {
     tester,
   ) async {
     final state = await pumpApp(tester);
-    (state.repo as DemoRewardsRepository).debugCredit(1200);
+    (state.repo as DemoRewardsRepository).debugCredit(12000);
     await state.refresh();
     await tester.pumpAndSettle();
 
@@ -81,16 +83,16 @@ void main() {
     expect(find.text('Enter a valid email'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('email')), 'me@example.com');
-    await tester.tap(find.byKey(const Key('amount_5')));
+    await tester.tap(find.byKey(const Key('amount_25')));
     await tester.pumpAndSettle();
-    expect(find.text('You need 3,800 more coins'), findsOneWidget);
+    expect(find.text('You need 13,000 more coins'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('reward_amazon')));
-    await tester.tap(find.byKey(const Key('amount_1')));
+    await tester.tap(find.byKey(const Key('amount_10')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();
-    expect(state.balance, 200);
+    expect(state.balance, 2000);
     expect(state.withdrawals.single.destination, 'me@example.com');
     expect(state.withdrawals.single.brand, 'amazon');
   });
@@ -153,7 +155,8 @@ void main() {
   testWidgets('login with email code, then home', (tester) async {
     final auth = FakeAuthGateway();
     await pumpApp(tester, auth: auth);
-    expect(find.text('Continue with Apple'), findsOneWidget);
+    // Social sign-in stays hidden until its OAuth apps are configured.
+    expect(find.text('Continue with Apple'), findsNothing);
     await tester.enterText(
       find.byKey(const Key('login_email')),
       'me@example.com',
@@ -248,12 +251,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.pref('sounds'), isFalse);
 
+    await tester.ensureVisible(find.text('Terms of use'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Terms of use'));
     await tester.pumpAndSettle();
     expect(find.text('2. Who can use it'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open_security')),
+      -200,
+    );
     await tester.tap(find.byKey(const Key('open_security')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('delete_account')));
@@ -282,5 +291,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.locale.languageCode, 'ar');
     expect(find.text('الإعدادات'), findsOneWidget);
+  });
+
+  testWidgets('coin catch: catching coins scores, round pays score/5', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coin Catch'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = tester.state<CoinCatchScreenState>(
+      find.byType(CoinCatchScreen),
+    );
+    // Follow the lowest coin, dodge bombs, for the whole round.
+    for (var t = 0; t < 30 * 20 + 5; t++) {
+      final coins = game.items.where((i) => !i.bomb).toList()
+        ..sort((a, b) => b.y.compareTo(a.y));
+      final bombs = game.items.where((i) => i.bomb && i.y > 0.9);
+      var lane = coins.isEmpty ? game.basket : coins.first.lane;
+      if (bombs.any((b) => b.lane == lane)) lane = (lane + 1) % 3;
+      if (lane != game.basket) game.moveTo(lane);
+      await tester.pump(CoinCatchScreen.tick);
+    }
+    await tester.pumpAndSettle();
+    expect(game.score, greaterThan(10));
+    expect(find.text('Round over'), findsOneWidget);
+    expect(state.balance, game.score ~/ 5);
+  });
+
+  testWidgets('leaderboard lists players and highlights me', (tester) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(7000);
+    await state.refresh();
+    await tester.tap(find.byKey(const Key('story_leaders')));
+    await tester.pumpAndSettle();
+    expect(find.text('Top players this week'), findsOneWidget);
+    expect(find.byKey(const Key('leader_me')), findsOneWidget);
+    expect(find.text('@noura.k'), findsOneWidget);
+  });
+
+  testWidgets('theme switch: light mode recolours the app', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+    expect(state.themeMode, 'light');
+    expect(VelloColors.bg, VelloPalette.light.bg);
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).last);
+    expect(
+      scaffold.backgroundColor ??
+          Theme.of(tester.element(find.byType(Scaffold).last)).scaffoldBackgroundColor,
+      VelloPalette.light.bg,
+    );
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(VelloColors.bg, VelloPalette.dark.bg);
   });
 }

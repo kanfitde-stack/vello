@@ -22,8 +22,17 @@ abstract class RewardsRepository {
   /// Returns coins awarded (server decides, after its own checks).
   Future<int> finishGame(String sessionId, int score);
 
-  /// Returns coins awarded, or 0 if already claimed today.
+  /// Returns coins awarded, or 0 if already claimed today. The amount grows
+  /// with the streak ([Economy.dailyStreakCoins]).
   Future<int> claimDailyBonus();
+
+  Future<DailyStatus> dailyStatus();
+
+  /// Today's missions with progress.
+  Future<List<Mission>> missions();
+
+  /// Claims a finished mission. Returns coins (0 if not ready or taken).
+  Future<int> claimMission(String id);
 
   Future<Withdrawal> requestWithdrawal({
     required int coins,
@@ -40,6 +49,10 @@ abstract class RewardsRepository {
   /// Permanently deletes the account and all its coins (store rules require
   /// in-app account deletion).
   Future<void> deleteAccount();
+
+  /// Top 50 players by coins earned this week (Monday to now), plus the
+  /// signed-in player's own row if they are outside the top 50.
+  Future<List<LeaderRow>> weeklyLeaderboard();
 
   Future<Profile> profile();
 
@@ -70,6 +83,9 @@ class DemoRewardsRepository implements RewardsRepository {
   final List<Withdrawal> _withdrawals = [];
   final Map<String, DateTime> _sessions = {};
   DateTime? _lastDaily;
+  int _streak = 0;
+  final List<DateTime> _gameDates = [];
+  final Set<String> _missionsClaimed = {};
   int _ids = 0;
 
   int get _balance => _ledger.fold(0, (s, e) => s + e.amount);
@@ -120,6 +136,7 @@ class DemoRewardsRepository implements RewardsRepository {
       throw RewardsException('invalid_session');
     }
     _gamesPlayed++;
+    _gameDates.add(_clock());
     final left = Economy.dailyGameCap - _gameCoinsToday();
     var coins = Economy.coinsForScore(score);
     if (coins > left) coins = left < 0 ? 0 : left;
@@ -131,15 +148,71 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<int> claimDailyBonus() async {
     final now = _clock();
     final last = _lastDaily;
-    if (last != null &&
-        last.year == now.year &&
-        last.month == now.month &&
-        last.day == now.day) {
-      return 0;
-    }
+    if (last != null && _sameDay(last, now)) return 0;
+    final yesterday = now.subtract(const Duration(days: 1));
+    _streak = last != null && _sameDay(last, yesterday) ? _streak % 7 + 1 : 1;
     _lastDaily = now;
-    _add(Economy.dailyBonus, CoinSource.daily);
-    return Economy.dailyBonus;
+    final coins = Economy.dailyCoinsForDay(_streak);
+    _add(coins, CoinSource.daily);
+    return coins;
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String get _todayKey {
+    final n = _clock();
+    return '${n.year}-${n.month}-${n.day}';
+  }
+
+  @override
+  Future<DailyStatus> dailyStatus() async {
+    final now = _clock();
+    final last = _lastDaily;
+    if (last != null && _sameDay(last, now)) {
+      return DailyStatus(streak: _streak, claimedToday: true);
+    }
+    final alive =
+        last != null && _sameDay(last, now.subtract(const Duration(days: 1)));
+    return DailyStatus(streak: alive ? _streak % 7 : 0, claimedToday: false);
+  }
+
+  @override
+  Future<List<Mission>> missions() async {
+    final now = _clock();
+    final today = _ledger.where((e) => _sameDay(e.createdAt, now));
+    int progress(String id) => switch (id) {
+      'play_3' => _gameDates.where((d) => _sameDay(d, now)).length,
+      'ads_2' => today.where((e) => e.source == CoinSource.ad).length,
+      _ =>
+        today
+            .where(
+              (e) =>
+                  e.amount > 0 &&
+                  e.source != CoinSource.daily &&
+                  e.source != CoinSource.adjustment,
+            )
+            .fold(0, (a, e) => a + e.amount),
+    };
+    return [
+      for (final (id, goal, coins) in Economy.missions)
+        Mission(
+          id: id,
+          goal: goal,
+          coins: coins,
+          progress: progress(id),
+          claimed: _missionsClaimed.contains('$id:$_todayKey'),
+        ),
+    ];
+  }
+
+  @override
+  Future<int> claimMission(String id) async {
+    final m = (await missions()).where((m) => m.id == id).firstOrNull;
+    if (m == null || !m.ready) return 0;
+    _missionsClaimed.add('$id:$_todayKey');
+    _add(m.coins, CoinSource.daily, 'mission:$id');
+    return m.coins;
   }
 
   @override
@@ -269,6 +342,56 @@ class DemoRewardsRepository implements RewardsRepository {
   @override
   Future<List<GameOffer>> gameOffers() async => [
     for (final o in demoGameOffers) o.withDone(_offerProgress[o.id] ?? 0),
+  ];
+
+  @override
+  Future<List<LeaderRow>> weeklyLeaderboard() async {
+    final now = _clock();
+    final monday = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: now.weekday - 1));
+    final mine = _ledger
+        .where(
+          (e) =>
+              e.amount > 0 &&
+              e.source != CoinSource.adjustment &&
+              !e.createdAt.isBefore(monday),
+        )
+        .fold(0, (a, e) => a + e.amount);
+    final total = _ledger
+        .where((e) => e.amount > 0 && e.source != CoinSource.adjustment)
+        .fold(0, (a, e) => a + e.amount);
+    final rows = <(String, int, int, bool)>[
+      for (final (h, c, t) in _demoPlayers) (h, c, t, false),
+      if (mine > 0) ('player', mine, total, true),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    return [
+      for (final (i, r) in rows.indexed)
+        LeaderRow(
+          rank: i + 1,
+          handle: r.$1,
+          coins: r.$2,
+          totalEarned: r.$3,
+          isMe: r.$4,
+        ),
+    ];
+  }
+
+  static const _demoPlayers = [
+    ('noura.k', 18450, 162000),
+    ('abu_fahad', 15200, 71000),
+    ('mira22', 12980, 64000),
+    ('saeed.plays', 9800, 31000),
+    ('lulu', 8120, 22500),
+    ('khaled_x', 6400, 19000),
+    ('dana.m', 5200, 12800),
+    ('yousef7', 4100, 9400),
+    ('reem', 3300, 6100),
+    ('omar.r', 2500, 4800),
+    ('hamad', 1900, 2600),
+    ('sara_q', 1200, 1900),
   ];
 
   @override
@@ -413,6 +536,24 @@ class SupabaseRewardsRepository implements RewardsRepository {
   Future<int> claimDailyBonus() => _rpc<int>('claim_daily_bonus');
 
   @override
+  Future<DailyStatus> dailyStatus() async => DailyStatus.fromJson(
+    Map<String, dynamic>.from(await _rpc<Map>('daily_status')),
+  );
+
+  @override
+  Future<List<Mission>> missions() async {
+    final rows = await _rpc<List<dynamic>>('daily_missions');
+    return [
+      for (final r in rows)
+        Mission.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
+
+  @override
+  Future<int> claimMission(String id) =>
+      _rpc<int>('claim_mission', {'p_id': id});
+
+  @override
   Future<Withdrawal> requestWithdrawal({
     required int coins,
     required PayoutMethod method,
@@ -466,4 +607,13 @@ class SupabaseRewardsRepository implements RewardsRepository {
 
   @override
   Future<void> deleteAccount() => _rpc<void>('delete_my_account');
+
+  @override
+  Future<List<LeaderRow>> weeklyLeaderboard() async {
+    final rows = await _rpc<List<dynamic>>('weekly_leaderboard');
+    return [
+      for (final r in rows)
+        LeaderRow.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
 }

@@ -1,0 +1,310 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../icons.dart';
+
+import '../data/models.dart';
+import '../l10n/strings.dart';
+import '../state/app_state.dart';
+import '../theme.dart';
+
+/// Small coloured pill with the player's level name.
+class TierBadge extends StatelessWidget {
+  const TierBadge(this.tier, {super.key, this.small = false});
+  final PlayerTier tier;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Color(tier.color);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: small ? 6 : 10,
+        vertical: small ? 1 : 3,
+      ),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.withValues(alpha: 0.6)),
+      ),
+      child: Text(
+        S.of(context).t(tier.key),
+        style: TextStyle(
+          color: c,
+          fontSize: small ? 10 : 12,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+/// Level card for the profile: badge, progress bar, coins to the next level.
+class TierCard extends StatelessWidget {
+  const TierCard({super.key, required this.earned});
+  final int earned;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final tier = tierFor(earned);
+    final next = nextTier(earned);
+    final progress = next == null
+        ? 1.0
+        : (earned - tier.minCoins) / (next.minCoins - tier.minCoins);
+    return Container(
+      key: const Key('tier_card'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: VelloColors.card,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(VIcons.crownFill, color: Color(tier.color), size: 26),
+              const SizedBox(width: 8),
+              Text(
+                s.t('level'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(width: 8),
+              TierBadge(tier),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: progress.clamp(0.0, 1.0),
+              minHeight: 6,
+              color: Color(tier.color),
+              backgroundColor: VelloColors.cardHigh,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            next == null
+                ? s.t('maxTier')
+                : s
+                      .t('toNextTier')
+                      .replaceAll('{n}', formatCoins(next.minCoins - earned))
+                      .replaceAll('{tier}', s.t(next.key)),
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class LeaderboardScreen extends StatelessWidget {
+  const LeaderboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('leaderboardTitle'))),
+      body: FutureBuilder<List<LeaderRow>>(
+        future: app.repo.weeklyLeaderboard(),
+        builder: (context, snap) {
+          if (snap.hasError) return Center(child: Text(s.error(snap.error!)));
+          if (!snap.hasData) {
+            return const Center(
+              child: CircularProgressIndicator(color: VelloColors.pink),
+            );
+          }
+          final rows = snap.data!;
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Text(
+                  s.t('leaderboardSub'),
+                  style: TextStyle(color: VelloColors.muted, fontSize: 13),
+                ),
+              ),
+              if (rows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(s.t('noLeaders'), textAlign: TextAlign.center),
+                )
+              else ...[
+                _Podium(rows.take(3).toList()),
+                const SizedBox(height: 8),
+                for (final r in rows.skip(3)) _RowTile(r),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Podium extends StatelessWidget {
+  const _Podium(this.top);
+  final List<LeaderRow> top;
+
+  @override
+  Widget build(BuildContext context) {
+    // Visual order: 2nd, 1st, 3rd.
+    final order = [
+      if (top.length > 1) top[1],
+      top[0],
+      if (top.length > 2) top[2],
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [for (final r in order) Expanded(child: _PodiumSpot(r))],
+        ),
+      ),
+    );
+  }
+}
+
+class _PodiumSpot extends StatelessWidget {
+  const _PodiumSpot(this.r);
+  final LeaderRow r;
+
+  static const _medal = {1: 0xFFFFC83D, 2: 0xFFB8C2CC, 3: 0xFFC0773A};
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final first = r.rank == 1;
+    final size = first ? 84.0 : 66.0;
+    final c = Color(_medal[r.rank] ?? 0xFF8E8E93);
+    return Column(
+      children: [
+        if (first) Icon(VIcons.trophyFill, color: c, size: 28),
+        Container(
+          width: size,
+          height: size,
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: c, width: 3),
+          ),
+          child: Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: VelloColors.cardHigh,
+            ),
+            child: Text(
+              r.handle.characters.first.toUpperCase(),
+              style: TextStyle(
+                fontSize: size * 0.36,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          r.isMe ? s.t('you') : '@${r.handle}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: r.isMe ? VelloColors.pink : null,
+          ),
+        ),
+        const SizedBox(height: 2),
+        CoinAmount(r.coins, size: 13),
+        const SizedBox(height: 8),
+        Container(
+          height: first ? 64 : (r.rank == 2 ? 44 : 30),
+          margin: const EdgeInsets.symmetric(horizontal: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: VelloColors.card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+            border: Border(top: BorderSide(color: c, width: 3)),
+          ),
+          child: Text(
+            '${r.rank}',
+            style: TextStyle(
+              color: c,
+              fontWeight: FontWeight.w900,
+              fontSize: 20,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RowTile extends StatelessWidget {
+  const _RowTile(this.r);
+  final LeaderRow r;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Container(
+      key: r.isMe ? const Key('leader_me') : null,
+      color: r.isMe ? VelloColors.pink.withValues(alpha: 0.10) : null,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 32,
+            child: Text(
+              '${r.rank}',
+              style: TextStyle(
+                color: VelloColors.muted,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: VelloColors.cardHigh,
+            child: Text(
+              r.handle.characters.first.toUpperCase(),
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: VelloColors.text,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    r.isMe ? s.t('you') : '‎@${r.handle}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: r.isMe ? VelloColors.pink : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                TierBadge(tierFor(r.totalEarned), small: true),
+              ],
+            ),
+          ),
+          CoinAmount(r.coins, size: 14),
+        ],
+      ),
+    );
+  }
+}

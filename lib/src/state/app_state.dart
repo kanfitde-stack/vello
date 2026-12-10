@@ -41,6 +41,16 @@ class AppState extends ChangeNotifier {
 
   static const _kOnboarding = 'seen_onboarding';
   static const _kLang = 'lang';
+  static const _kTheme = 'theme_mode';
+
+  /// 'system', 'light' or 'dark'.
+  late String themeMode = _prefs?.getString(_kTheme) ?? 'system';
+
+  void setThemeMode(String mode) {
+    themeMode = mode;
+    _prefs?.setString(_kTheme, mode);
+    notifyListeners();
+  }
 
   final RewardsRepository repo;
   final AdService ads;

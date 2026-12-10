@@ -21,7 +21,7 @@ class GamesScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
             child: Text(
               s.t('gamesIntro'),
-              style: const TextStyle(color: VelloColors.muted, fontSize: 13),
+              style: TextStyle(color: VelloColors.muted, fontSize: 13),
             ),
           ),
           GridView.count(

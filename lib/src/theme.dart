@@ -2,17 +2,63 @@ import 'package:material_ui/material_ui.dart';
 
 /// Vello look: true black, white type, flat surfaces, hairline dividers,
 /// one hot accent (pink) and one cool accent (cyan). Gold is only for coins.
+class VelloPalette {
+  const VelloPalette({
+    required this.bg,
+    required this.card,
+    required this.cardHigh,
+    required this.line,
+    required this.text,
+    required this.muted,
+    required this.cyan,
+    required this.green,
+  });
+  final Color bg, card, cardHigh, line, text, muted, cyan, green;
+
+  /// True black, white type.
+  static const dark = VelloPalette(
+    bg: Color(0xFF000000),
+    card: Color(0xFF121212),
+    cardHigh: Color(0xFF1F1F1F),
+    line: Color(0xFF262626),
+    text: Color(0xFFFFFFFF),
+    muted: Color(0xFF8E8E93),
+    cyan: Color(0xFF22E3F0),
+    green: Color(0xFF34C759),
+  );
+
+  /// Paper white, black type. Accents darkened a touch for contrast.
+  static const light = VelloPalette(
+    bg: Color(0xFFFFFFFF),
+    card: Color(0xFFF2F2F5),
+    cardHigh: Color(0xFFE6E6EB),
+    line: Color(0xFFE1E1E6),
+    text: Color(0xFF0A0A0A),
+    muted: Color(0xFF6E6E73),
+    cyan: Color(0xFF0397A8),
+    green: Color(0xFF1E9E4A),
+  );
+}
+
 class VelloColors {
-  static const bg = Color(0xFF000000);
-  static const card = Color(0xFF121212);
-  static const cardHigh = Color(0xFF1F1F1F);
-  static const line = Color(0xFF262626);
+  static VelloPalette _p = VelloPalette.dark;
+
+  /// Switches every colour below. Called by the app when the theme changes.
+  static void use(Brightness b) =>
+      _p = b == Brightness.light ? VelloPalette.light : VelloPalette.dark;
+
+  static bool get isLight => identical(_p, VelloPalette.light);
+
+  static Color get bg => _p.bg;
+  static Color get card => _p.card;
+  static Color get cardHigh => _p.cardHigh;
+  static Color get line => _p.line;
+  static Color get text => _p.text;
+  static Color get muted => _p.muted;
+  static Color get cyan => _p.cyan;
+  static Color get green => _p.green;
   static const pink = Color(0xFFFF2D6F);
-  static const cyan = Color(0xFF22E3F0);
   static const gold = Color(0xFFFFC83D);
-  static const text = Color(0xFFFFFFFF);
-  static const muted = Color(0xFF8E8E93);
-  static const green = Color(0xFF34C759);
 
   /// Story ring (warm sunset sweep).
   static const ring = SweepGradient(
@@ -26,8 +72,10 @@ class VelloColors {
   );
 }
 
-ThemeData velloTheme() {
-  const scheme = ColorScheme.dark(
+ThemeData velloTheme([Brightness brightness = Brightness.dark]) {
+  VelloColors.use(brightness);
+  final light = brightness == Brightness.light;
+  final scheme = (light ? ColorScheme.light : ColorScheme.dark)(
     primary: VelloColors.pink,
     secondary: VelloColors.cyan,
     surface: VelloColors.bg,
@@ -37,23 +85,23 @@ ThemeData velloTheme() {
   );
   final base = ThemeData(
     colorScheme: scheme,
-    brightness: Brightness.dark,
+    brightness: brightness,
     fontFamily: 'Cairo',
     scaffoldBackgroundColor: VelloColors.bg,
     splashFactory: NoSplash.splashFactory,
-    highlightColor: Colors.white10,
+    highlightColor: light ? Colors.black12 : Colors.white10,
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(
       bodyColor: VelloColors.text,
       displayColor: VelloColors.text,
     ),
-    dividerTheme: const DividerThemeData(
+    dividerTheme: DividerThemeData(
       color: VelloColors.line,
       thickness: 0.5,
       space: 0,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: VelloColors.bg,
       surfaceTintColor: Colors.transparent,
       foregroundColor: VelloColors.text,
@@ -87,7 +135,7 @@ ThemeData velloTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: VelloColors.text,
-        side: const BorderSide(color: VelloColors.line),
+        side: BorderSide(color: VelloColors.line),
         textStyle: const TextStyle(
           fontFamily: 'Cairo',
           fontWeight: FontWeight.w700,
@@ -101,7 +149,7 @@ ThemeData velloTheme() {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
-    tabBarTheme: const TabBarThemeData(
+    tabBarTheme: TabBarThemeData(
       labelColor: VelloColors.text,
       unselectedLabelColor: VelloColors.muted,
       indicatorColor: VelloColors.text,
@@ -125,8 +173,8 @@ ThemeData velloTheme() {
         borderRadius: BorderRadius.circular(8),
         borderSide: BorderSide.none,
       ),
-      hintStyle: const TextStyle(color: VelloColors.muted),
-      labelStyle: const TextStyle(color: VelloColors.muted),
+      hintStyle: TextStyle(color: VelloColors.muted),
+      labelStyle: TextStyle(color: VelloColors.muted),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: Colors.white,
@@ -289,7 +337,7 @@ class SectionHeader extends StatelessWidget {
               onTap: onAction,
               child: Text(
                 action!,
-                style: const TextStyle(
+                style: TextStyle(
                   color: VelloColors.muted,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -360,7 +408,7 @@ class StoryCircle extends StatelessWidget {
               ),
               child: Container(
                 padding: const EdgeInsets.all(2.5),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: VelloColors.bg,
                 ),
@@ -439,7 +487,7 @@ class _MarkPainter extends CustomPainter {
     canvas.drawLine(
       Offset(724 * k, 330 * k),
       Offset(512 * k, 730 * k),
-      line(Colors.white),
+      line(tile ? Colors.white : VelloColors.text),
     );
     canvas.drawCircle(
       Offset(812 * k, 200 * k),
@@ -449,5 +497,5 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarkPainter old) => old.tile != tile;
+  bool shouldRepaint(_MarkPainter old) => true;
 }

@@ -2,7 +2,7 @@
 
 Play-and-earn mobile app for Android and iOS. Users collect coins from mini-games,
 paid surveys and offers, then cash out by PayPal or gift card (1,000 coins = \$1,
-minimum \$1). Free to play: no deposits, no wagering.
+minimum \$10). Free to play: no deposits, no wagering.
 
 ## Stack
 
@@ -45,7 +45,7 @@ supabase/
 Onboarding (3 pages) · Login (email code, Google, Apple) · Home (stories row, balance, 7-day check-in, top offers,
 game posters) · Games (Tap Rush, Memory Cards, Color Match) · Earn ("Play & earn" game offers with
 per-step rewards like "reach level 15: +900", surveys, rewarded ads) · Wallet (history, cash-out status) · Rewards store (PayPal, Amazon,
-Google Play, App Store, Steam, Visa; \$1-\$25) · Profile (stats, invite code,
+Google Play, App Store, Steam, Visa; \$10-\$100) · Profile (stats, invite code,
 help/FAQ) · Notifications.
 
 ## Game offers ("Play & earn")
@@ -63,7 +63,7 @@ preview catalog (`demoGameOffers`) with no logos.
 | Rule | Value |
 |---|---|
 | Conversion | 1,000 coins = \$1 |
-| Minimum withdrawal | 1,000 coins |
+| Minimum withdrawal | 10,000 coins (\$10) |
 | Game round | 1 coin per 5 points, max 20 |
 | Games per day | max 300 coins |
 | Daily bonus | 10 coins |

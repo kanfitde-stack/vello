@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/economy.dart';
 import '../data/games_catalog.dart';
 import '../data/models.dart';
@@ -34,10 +36,17 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   children: [
                     StoryCircle(
-                      icon: Icons.card_giftcard_rounded,
+                      icon: VIcons.giftFill,
                       color: VelloColors.pink,
                       label: s.t('dailyBonus'),
                       onTap: () => _claimDaily(context),
+                    ),
+                    StoryCircle(
+                      key: const Key('story_leaders'),
+                      icon: VIcons.trophyFill,
+                      color: const Color(0xFFFF9500),
+                      label: s.t('leaderboard'),
+                      onTap: () => context.push('/leaderboard'),
                     ),
                     for (final g in gamesCatalog)
                       StoryCircle(
@@ -60,14 +69,12 @@ class HomeScreen extends StatelessWidget {
                   child: Text(
                     s.t('demoMode'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: VelloColors.muted,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 11),
                   ),
                 ),
               const Divider(),
               const _DailyCheckIn(),
+              const _Missions(),
               const Divider(),
               SectionHeader(
                 s.t('playEarn'),
@@ -153,7 +160,7 @@ class _TopBar extends StatelessWidget {
           ),
           IconButton(
             onPressed: () => context.push('/notifications'),
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: const Icon(VIcons.bell),
           ),
         ],
       ),
@@ -179,7 +186,7 @@ class _BalanceBlock extends StatelessWidget {
         children: [
           Text(
             s.t('balance'),
-            style: const TextStyle(color: VelloColors.muted, fontSize: 13),
+            style: TextStyle(color: VelloColors.muted, fontSize: 13),
           ),
           const SizedBox(height: 2),
           Wrap(
@@ -191,10 +198,7 @@ class _BalanceBlock extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
                   '≈ \$${Economy.coinsToUsd(coins).toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    color: VelloColors.muted,
-                    fontSize: 15,
-                  ),
+                  style: TextStyle(color: VelloColors.muted, fontSize: 15),
                 ),
               ),
             ],
@@ -206,7 +210,7 @@ class _BalanceBlock extends StatelessWidget {
               value: progress,
               minHeight: 4,
               backgroundColor: VelloColors.cardHigh,
-              valueColor: const AlwaysStoppedAnimation(VelloColors.cyan),
+              valueColor: AlwaysStoppedAnimation(VelloColors.cyan),
             ),
           ),
           const SizedBox(height: 6),
@@ -214,7 +218,7 @@ class _BalanceBlock extends StatelessWidget {
             toNext == 0
                 ? s.t('canWithdraw')
                 : s.t('toFirstWithdraw').replaceAll('{n}', formatCoins(toNext)),
-            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
           ),
           const SizedBox(height: 14),
           Row(
@@ -243,109 +247,257 @@ class _BalanceBlock extends StatelessWidget {
   }
 }
 
-class _DailyCheckIn extends StatefulWidget {
+class _DailyCheckIn extends StatelessWidget {
   const _DailyCheckIn();
+
   @override
-  State<_DailyCheckIn> createState() => _DailyCheckInState();
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<DailyStatus>(
+      key: ValueKey(app.balance),
+      future: app.repo.dailyStatus(),
+      builder: (context, snap) {
+        final st =
+            snap.data ?? const DailyStatus(streak: 0, claimedToday: false);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.t('dailyBonus'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          st.streak > 0
+                              ? s
+                                    .t('streakDays')
+                                    .replaceAll('{n}', '${st.streak}')
+                              : s.t('dailyHint'),
+                          style: TextStyle(
+                            color: VelloColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton(
+                    key: const Key('daily_claim'),
+                    onPressed: st.claimedToday
+                        ? null
+                        : () => HomeScreen._claimDaily(context),
+                    child: Text(st.claimedToday ? s.t('done') : s.t('claim')),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: List.generate(7, (i) {
+                  final day = i + 1;
+                  final done = day <= st.streak;
+                  final isToday = day == st.today && !st.claimedToday;
+                  return Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: done
+                            ? VelloColors.pink.withValues(alpha: 0.15)
+                            : VelloColors.card,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isToday
+                              ? VelloColors.pink
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          FittedBox(
+                            child: Text(
+                              '${s.t('day')} $day',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: VelloColors.muted,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          done
+                              ? const Icon(
+                                  VIcons.checkBold,
+                                  size: 18,
+                                  color: VelloColors.pink,
+                                )
+                              : const CoinIcon(size: 18),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${Economy.dailyCoinsForDay(day)}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: done
+                                  ? VelloColors.muted
+                                  : VelloColors.text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
-class _DailyCheckInState extends State<_DailyCheckIn> {
-  bool _claimed = false;
+class _Missions extends StatelessWidget {
+  const _Missions();
 
-  Future<void> _claim() async {
-    await HomeScreen._claimDaily(context);
-    if (mounted) setState(() => _claimed = true);
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<List<Mission>>(
+      key: ValueKey(app.balance),
+      future: app.repo.missions(),
+      builder: (context, snap) {
+        final list = snap.data ?? const <Mission>[];
+        if (list.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.t('missions'),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                s.t('missionsSub'),
+                style: TextStyle(color: VelloColors.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              for (final m in list) _MissionRow(m),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MissionRow extends StatelessWidget {
+  const _MissionRow(this.m);
+  final Mission m;
+
+  static const _icons = {
+    'play_3': VIcons.gameControllerFill,
+    'ads_2': VIcons.playCircle,
+    'earn_100': VIcons.trendUpBold,
+  };
+
+  Future<void> _claim(BuildContext context) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final got = await AppScope.of(context).run((r) => r.claimMission(m.id));
+    if (got > 0)
+      messenger.showSnackBar(SnackBar(content: Text('+$got ${s.t('coins')}')));
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final today = DateTime.now().weekday % 7; // 0 = Sunday
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final shown = m.progress > m.goal ? m.goal : m.progress;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: VelloColors.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Icon(
+            _icons[m.id] ?? VIcons.flagFill,
+            color: m.claimed ? VelloColors.muted : VelloColors.cyan,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.t('mission_${m.id}'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: m.claimed ? VelloColors.muted : null,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
                   children: [
-                    Text(
-                      s.t('dailyBonus'),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: shown / m.goal,
+                          minHeight: 5,
+                          color: VelloColors.cyan,
+                          backgroundColor: VelloColors.cardHigh,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
-                      s.t('dailyHint'),
-                      style: const TextStyle(
-                        color: VelloColors.muted,
-                        fontSize: 12,
-                      ),
+                      '$shown/${m.goal}',
+                      style: TextStyle(color: VelloColors.muted, fontSize: 11),
                     ),
                   ],
                 ),
-              ),
-              FilledButton(
-                onPressed: _claimed ? null : _claim,
-                child: Text(_claimed ? s.t('done') : s.t('claim')),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: List.generate(7, (i) {
-              final isToday = i == today;
-              final done = i < today || (isToday && _claimed);
-              return Expanded(
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: done
-                        ? VelloColors.pink.withValues(alpha: 0.15)
-                        : VelloColors.card,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: isToday ? VelloColors.pink : Colors.transparent,
-                      width: 1,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      FittedBox(
-                        child: Text(
-                          '${s.t('day')} ${i + 1}',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: VelloColors.muted,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      done
-                          ? const Icon(
-                              Icons.check_rounded,
-                              size: 18,
-                              color: VelloColors.pink,
-                            )
-                          : const CoinIcon(size: 18),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          ),
+          const SizedBox(width: 10),
+          if (m.claimed)
+            Icon(VIcons.checkCircleFill, color: VelloColors.green)
+          else if (m.ready)
+            FilledButton(
+              key: Key('mission_${m.id}'),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                backgroundColor: VelloColors.pink,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => _claim(context),
+              child: Text('+${m.coins}'),
+            )
+          else
+            CoinAmount(m.coins, size: 13),
         ],
       ),
     );
   }
 }
 
-/// Tall colored game card (like a reel thumbnail).
 class GamePoster extends StatelessWidget {
   const GamePoster({super.key, required this.game, this.width = 140});
   final GameInfo game;
@@ -364,68 +516,72 @@ class GamePoster extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            Positioned(
-              right: -24,
-              top: -10,
-              child: Icon(
-                game.icon,
-                size: 130,
-                color: Colors.white.withValues(alpha: 0.18),
+        // Posters are always on a saturated colour: white type in both themes.
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(color: Colors.white),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -24,
+                top: -10,
+                child: Icon(
+                  game.icon,
+                  size: 130,
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (!playable)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black38,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        s.t('comingSoon'),
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!playable)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black38,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          s.t('comingSoon'),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                  const Spacer(),
-                  Text(
-                    s.t(game.titleKey),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  if (playable)
-                    FittedBox(
-                      child: Row(
-                        children: [
-                          Text(
-                            '${s.t('upTo')} ',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          CoinAmount(Economy.maxCoinsPerRound, size: 12),
-                        ],
+                    const Spacer(),
+                    Text(
+                      s.t(game.titleKey),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
                       ),
                     ),
-                ],
+                    const SizedBox(height: 2),
+                    if (playable)
+                      FittedBox(
+                        child: Row(
+                          children: [
+                            Text(
+                              '${s.t('upTo')} ',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            CoinAmount(Economy.maxCoinsPerRound, size: 12),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -449,7 +605,7 @@ class _TopOffers extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Text(
               S.of(context).t('noOffers'),
-              style: const TextStyle(color: VelloColors.muted),
+              style: TextStyle(color: VelloColors.muted),
             ),
           );
         }
@@ -499,8 +655,8 @@ class TaskRow extends StatelessWidget {
           children: [
             AppIcon(
               task.isSurvey
-                  ? Icons.ballot_rounded
-                  : Icons.sports_esports_rounded,
+                  ? VIcons.clipboardTextFill
+                  : VIcons.gameControllerFill,
               color: color,
               size: 52,
             ),
@@ -520,10 +676,7 @@ class TaskRow extends StatelessWidget {
                   ),
                   Text(
                     '${task.isSurvey ? s.t('survey') : s.t('offer')} · ${task.minutes} ${s.t('minutes')}',
-                    style: const TextStyle(
-                      color: VelloColors.muted,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 12),
                   ),
                 ],
               ),

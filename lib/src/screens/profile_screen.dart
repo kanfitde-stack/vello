@@ -2,10 +2,13 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'leaderboard_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -45,7 +48,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           IconButton(
             key: const Key('open_settings'),
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(VIcons.gearSix),
             onPressed: () => context.push('/settings'),
           ),
         ],
@@ -69,12 +72,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     gradient: VelloColors.ring,
                   ),
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: VelloColors.cardHigh,
                     ),
-                    child: const Icon(
-                      Icons.person_rounded,
+                    child: Icon(
+                      VIcons.userFill,
                       size: 44,
                       color: VelloColors.muted,
                     ),
@@ -106,7 +109,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TierCard(earned: p.totalEarned),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: OutlinedButton.icon(
+                  key: const Key('open_leaders'),
+                  onPressed: () => context.push('/leaderboard'),
+                  icon: const Icon(VIcons.trophy),
+                  label: Text(s.t('leaderboardTitle')),
+                ),
+              ),
+              const SizedBox(height: 16),
               const Divider(),
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -123,10 +140,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 4),
                     Text(
                       s.t('inviteDesc'),
-                      style: const TextStyle(
-                        color: VelloColors.muted,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: VelloColors.muted, fontSize: 13),
                     ),
                     const SizedBox(height: 12),
                     Container(
@@ -145,9 +159,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 children: [
                                   Text(
                                     '${s.t('yourCode')}  ',
-                                    style: const TextStyle(
-                                      color: VelloColors.muted,
-                                    ),
+                                    style: TextStyle(color: VelloColors.muted),
                                   ),
                                   Text(
                                     p.referralCode,
@@ -210,10 +222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 8),
                       Text(
                         _codeMsg!,
-                        style: const TextStyle(
-                          color: VelloColors.cyan,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: VelloColors.cyan, fontSize: 13),
                       ),
                     ],
                   ],
@@ -221,33 +230,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Divider(),
               _Row(
-                icon: Icons.settings_outlined,
+                icon: VIcons.gearSix,
                 title: s.t('settings'),
                 onTap: () => context.push('/settings'),
               ),
               _Row(
-                icon: Icons.shield_outlined,
+                icon: VIcons.shieldCheck,
                 title: s.t('security'),
                 onTap: () => context.push('/security'),
               ),
               _Row(
-                icon: Icons.help_outline_rounded,
+                icon: VIcons.question,
                 title: s.t('help'),
                 onTap: () => context.push('/help'),
               ),
               _Row(
-                icon: Icons.description_outlined,
+                icon: VIcons.fileText,
                 title: s.t('terms'),
                 onTap: () => context.push('/legal/terms'),
               ),
               _Row(
-                icon: Icons.lock_outline_rounded,
+                icon: VIcons.lockSimple,
                 title: s.t('privacy'),
                 onTap: () => context.push('/legal/privacy'),
               ),
               if (app.auth != null)
                 _Row(
-                  icon: Icons.logout_rounded,
+                  icon: VIcons.signOut,
                   title: s.t('signOut'),
                   onTap: () => app.auth!.signOut(),
                 ),
@@ -255,10 +264,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Center(
                 child: Text(
                   '${s.t('version')} 0.1.0',
-                  style: const TextStyle(
-                    color: VelloColors.muted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: VelloColors.muted, fontSize: 12),
                 ),
               ),
               const SizedBox(height: 24),
@@ -284,10 +290,7 @@ class _Stat extends StatelessWidget {
             value,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
           ),
-          Text(
-            label,
-            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
-          ),
+          Text(label, style: TextStyle(color: VelloColors.muted, fontSize: 12)),
         ],
       ),
     );
@@ -305,9 +308,12 @@ class _Row extends StatelessWidget {
     return ListTile(
       leading: Icon(icon, color: VelloColors.text),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: const Icon(
-        Icons.chevron_right_rounded,
+      trailing: Icon(
+        Directionality.of(context) == TextDirection.rtl
+            ? VIcons.caretLeftBold
+            : VIcons.caretRightBold,
         color: VelloColors.muted,
+        size: 18,
       ),
       onTap: onTap,
     );

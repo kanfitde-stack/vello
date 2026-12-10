@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 class GameInfo {
   const GameInfo({
     required this.id,
@@ -25,7 +27,7 @@ const gamesCatalog = <GameInfo>[
     id: 'tap_rush',
     titleKey: 'tapRush',
     descKey: 'tapRushDesc',
-    icon: Icons.touch_app_rounded,
+    icon: VIcons.handTapFill,
     color: Color(0xFFFF5A36),
     route: '/play/tap-rush',
   ),
@@ -33,7 +35,7 @@ const gamesCatalog = <GameInfo>[
     id: 'memory',
     titleKey: 'memoryGame',
     descKey: 'memoryDesc',
-    icon: Icons.grid_view_rounded,
+    icon: VIcons.squaresFourFill,
     color: Color(0xFF6C3BFF),
     route: '/play/memory',
   ),
@@ -41,8 +43,16 @@ const gamesCatalog = <GameInfo>[
     id: 'color_match',
     titleKey: 'colorGame',
     descKey: 'colorDesc',
-    icon: Icons.palette_rounded,
+    icon: VIcons.paletteFill,
     color: Color(0xFF0FB5C9),
     route: '/play/color-match',
+  ),
+  GameInfo(
+    id: 'coin_catch',
+    titleKey: 'coinCatch',
+    descKey: 'coinCatchDesc',
+    icon: VIcons.coinsFill,
+    color: Color(0xFF00B37E),
+    route: '/play/coin-catch',
   ),
 ];
