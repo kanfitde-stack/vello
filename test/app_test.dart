@@ -34,7 +34,7 @@ Future<AppState> pumpApp(
   addTearDown(tester.view.reset);
   final state =
       AppState(
-          repo ?? DemoRewardsRepository(),
+          repo ?? (DemoRewardsRepository()..gameOfDayOn = false),
           seenOnboarding: onboarded,
           auth: auth,
         )
@@ -159,6 +159,8 @@ void main() {
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('VELLO7K2'), findsOneWidget);
+    await tester.ensureVisible(find.text('Apply'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('ref_input')), 'VELLO7K2');
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
@@ -395,6 +397,8 @@ void main() {
     final state = await pumpApp(tester);
     await tester.tap(find.text('Games'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Stack'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Stack'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -438,12 +442,16 @@ void main() {
     expect(find.text('Owner panel'), findsOneWidget);
     expect(find.byKey(const Key('adm_row')), findsNWidgets(2));
 
+    await tester.ensureVisible(find.byKey(const Key('adm_paid')).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('adm_paid')).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('adm_paid_confirm')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('adm_row')), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('adm_reject')).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('adm_reject')).first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('adm_reason')), 'same person');
@@ -1005,6 +1013,107 @@ void main() {
     await tester.tap(find.text('Withdraw'));
     await tester.pumpAndSettle();
     expect(find.text('me@example.com'), findsOneWidget);
+  });
+  test('game of the day rotates daily and matches the server order', () {
+    expect(gameOfDay(DateTime.utc(2026, 1, 1)), 'tap_rush');
+    expect(gameOfDay(DateTime.utc(2026, 1, 2)), 'memory');
+    expect(gameOfDay(DateTime.utc(2026, 12, 10, 23)), 'pattern');
+    expect(gameOfDay(DateTime.utc(2026, 1, 9)), 'tap_rush');
+  });
+
+  test('game of the day pays +10 once a day; stats count rounds', () async {
+    final now = DateTime.utc(2026, 12, 10, 12);
+    final repo = DemoRewardsRepository(clock: () => now);
+    final id = await repo.startGame('pattern');
+    expect(await repo.finishGame(id, 50), 10 + gameOfDayBonus);
+    final id2 = await repo.startGame('pattern');
+    expect(await repo.finishGame(id2, 50), 10);
+    final id3 = await repo.startGame('memory');
+    expect(await repo.finishGame(id3, 30), 6);
+    final stats = await repo.gameStats();
+    expect(stats.first.game, 'pattern');
+    expect(stats.first.rounds, 2);
+    expect(stats.first.best, 50);
+    final h = await repo.history();
+    expect(h.any((e) => e.labelKey == 'gameOfDay'), isTrue);
+  });
+
+  test('cash out requests copy as tab-separated rows', () {
+    final w = AdminWithdrawal.fromJson({
+      'id': '1',
+      'user_id': 'u',
+      'handle': 'sa\tra',
+      'coins': 10000,
+      'usd_cents': 1000,
+      'method': 'gift_card',
+      'destination': 'me@example.com',
+      'status': 'pending',
+      'created_at': '2026-12-10T10:00:00Z',
+      'reward_brand': 'amazon',
+    });
+    final tsv = withdrawalsTsv([w]).trim().split('\n');
+    expect(tsv.length, 2);
+    expect(tsv[1].split('\t'), [
+      '2026-12-10',
+      'sa ra',
+      '10.00',
+      w.method.name,
+      'amazon',
+      'me@example.com',
+      'pending',
+    ]);
+  });
+
+  testWidgets('games tab shows the game of the day; profile shows stats', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final id = await state.repo.startGame('memory');
+    await state.repo.finishGame(id, 40);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('gotd_card')), findsOneWidget);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('stat_memory')), findsOneWidget);
+    expect(find.text('1 rounds  ·  Best 40'), findsOneWidget);
+  });
+
+  testWidgets('owner panel shows the 7-day chart and copies requests', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(12000);
+    await state.repo.requestWithdrawal(
+      coins: 10000,
+      method: PayoutMethod.giftCard,
+      destination: 'me@example.com',
+      brand: 'amazon',
+    );
+    await state.refresh();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('open_admin')), 200);
+    await tester.tap(find.byKey(const Key('open_admin')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('adm_chart')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('adm_copy_tsv')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_copy_tsv')));
+    await tester.pumpAndSettle();
+    expect(copied, contains('me@example.com'));
   });
 }
 

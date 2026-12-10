@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
 
+import '../data/games_catalog.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
@@ -166,6 +167,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
+              const _GameStats(),
               const SizedBox(height: 16),
               const Divider(),
               Padding(
@@ -642,6 +644,87 @@ class _EditProfileState extends State<_EditProfile> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Rounds and best score per game, most played first.
+class _GameStats extends StatelessWidget {
+  const _GameStats();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<List<GameStat>>(
+      future: app.repo.gameStats().catchError((_) => const <GameStat>[]),
+      builder: (context, snap) {
+        final list = snap.data;
+        if (list == null) return const SizedBox.shrink();
+        return Padding(
+          key: const Key('game_stats'),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.t('yourGames'),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (list.isEmpty)
+                Text(
+                  s.t('noGameStats'),
+                  style: TextStyle(color: VelloColors.muted, fontSize: 13),
+                ),
+              for (final st in list.take(5))
+                () {
+                  final g = gamesCatalog
+                      .where((x) => x.id == st.game)
+                      .firstOrNull;
+                  return Padding(
+                    key: Key('stat_${st.game}'),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        AppIcon(
+                          g?.icon ?? VIcons.gameControllerFill,
+                          color: g?.color ?? VelloColors.pink,
+                          size: 38,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                g == null ? st.game : s.t(g.titleKey),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                '${s.t('statRounds').replaceAll('{n}', '${st.rounds}')}  ·  ${s.t('statBest').replaceAll('{n}', '${st.best}')}',
+                                style: TextStyle(
+                                  color: VelloColors.muted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        CoinAmount(st.coins, size: 14),
+                      ],
+                    ),
+                  );
+                }(),
+            ],
+          ),
+        );
+      },
     );
   }
 }

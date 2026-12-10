@@ -27,6 +27,7 @@ class LedgerEntry {
   String get labelKey {
     final n = note ?? '';
     if (source == CoinSource.daily) {
+      if (n.startsWith('gotd:')) return 'gameOfDay';
       if (n.startsWith('spin')) return 'luckySpin';
       if (n.startsWith('ach:')) return 'achievements';
       if (n.startsWith('mission')) return 'missions';
@@ -668,4 +669,94 @@ DateTime? boostUntil(Map<String, String> config) {
 bool boostActive(Map<String, String> config, DateTime now) {
   final until = boostUntil(config);
   return until != null && until.isAfter(now);
+}
+
+/// Same order and start date as the server's _game_of_day().
+const gameOfDayOrder = [
+  'tap_rush',
+  'memory',
+  'color_match',
+  'coin_catch',
+  'stack',
+  'quick_math',
+  'reaction',
+  'pattern',
+];
+
+/// Today's featured game (UTC day, like the server). Its first real round
+/// each day pays [gameOfDayBonus] extra coins.
+String gameOfDay(DateTime now) {
+  final u = now.toUtc();
+  final days = DateTime.utc(
+    u.year,
+    u.month,
+    u.day,
+  ).difference(DateTime.utc(2026, 1, 1)).inDays;
+  return gameOfDayOrder[days % gameOfDayOrder.length];
+}
+
+const gameOfDayBonus = 10;
+
+/// One game in the player's stats.
+class GameStat {
+  const GameStat({
+    required this.game,
+    required this.rounds,
+    required this.best,
+    required this.coins,
+  });
+  final String game;
+  final int rounds;
+  final int best;
+  final int coins;
+
+  factory GameStat.fromJson(Map<String, dynamic> m) => GameStat(
+    game: m['game'] as String,
+    rounds: (m['rounds'] as num).toInt(),
+    best: (m['best'] as num).toInt(),
+    coins: (m['coins'] as num).toInt(),
+  );
+}
+
+/// One day in the owner's chart.
+class DailyPoint {
+  const DailyPoint({
+    required this.day,
+    required this.coinsIn,
+    required this.requestedCents,
+    required this.newUsers,
+  });
+  final DateTime day;
+  final int coinsIn;
+  final int requestedCents;
+  final int newUsers;
+
+  factory DailyPoint.fromJson(Map<String, dynamic> m) => DailyPoint(
+    day: DateTime.parse(m['day'] as String),
+    coinsIn: (m['coins_in'] as num).toInt(),
+    requestedCents: (m['requested_cents'] as num).toInt(),
+    newUsers: (m['new_users'] as num).toInt(),
+  );
+}
+
+/// Open cash out requests as tab-separated text (pastes into a sheet).
+String withdrawalsTsv(List<AdminWithdrawal> list) {
+  final b = StringBuffer(
+    'date\tplayer\tusd\tmethod\tbrand\tdestination\tstatus\n',
+  );
+  for (final w in list) {
+    String clean(String v) => v.replaceAll(RegExp(r'[\t\n\r]'), ' ');
+    b.writeln(
+      [
+        w.createdAt.toUtc().toIso8601String().substring(0, 10),
+        clean(w.handle),
+        (w.usdCents / 100).toStringAsFixed(2),
+        w.method.name,
+        clean(w.brand ?? ''),
+        clean(w.destination),
+        w.status.name,
+      ].join('\t'),
+    );
+  }
+  return b.toString();
 }

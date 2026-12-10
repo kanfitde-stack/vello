@@ -733,6 +733,26 @@ class S {
     'admBoostStarted': ['اشتغلت المضاعفة', 'Double coins is on'],
     'admBoostStopped': ['توقفت المضاعفة', 'Double coins is off'],
     'continueOffer': ['كمّل من حيث وقفت', 'Pick up where you left off'],
+    'gameOfDay': ['لعبة اليوم', 'Game of the day'],
+    'gameOfDaySub': [
+      'أول جولة فيها اليوم تعطيك +{n} عملة زيادة',
+      'Your first round today pays +{n} extra coins',
+    ],
+    'yourGames': ['ألعابك', 'Your games'],
+    'statRounds': ['{n} جولة', '{n} rounds'],
+    'statBest': ['أفضل نتيجة {n}', 'Best {n}'],
+    'noGameStats': [
+      'ما لعبت للحين. أول جولة تبين هنا.',
+      'No rounds yet. Your first round shows up here.',
+    ],
+    'admLast7': ['آخر 7 أيام', 'Last 7 days'],
+    'admCoinsIn': ['عملات طلعت', 'Coins earned'],
+    'admRequested': ['طلبات سحب', 'Cash out requests'],
+    'admCopyTsv': ['انسخ الطلبات كجدول', 'Copy requests as a table'],
+    'admCopied': [
+      'انسخت. الصقها في Google Sheets أو Excel.',
+      'Copied. Paste into Google Sheets or Excel.',
+    ],
   };
 
   String t(String key) {

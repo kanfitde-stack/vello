@@ -207,6 +207,7 @@ class _AdminScreenState extends State<AdminScreen> {
             padding: const EdgeInsets.only(bottom: 32),
             children: [
               _StatsBlock(stats),
+              const _DailyChart(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: SegmentedButton<String>(
@@ -234,6 +235,27 @@ class _AdminScreenState extends State<AdminScreen> {
                     s.t(_filter == 'open' ? 'admEmptyOpen' : 'admEmpty'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: VelloColors.muted),
+                  ),
+                ),
+              if (list.isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: TextButton.icon(
+                      key: const Key('adm_copy_tsv'),
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        await Clipboard.setData(
+                          ClipboardData(text: withdrawalsTsv(list)),
+                        );
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(s.t('admCopied'))),
+                        );
+                      },
+                      icon: const Icon(VIcons.copyFill, size: 16),
+                      label: Text(s.t('admCopyTsv')),
+                    ),
                   ),
                 ),
               for (final w in list)
@@ -1230,6 +1252,117 @@ class _ReplyDialogState extends State<_ReplyDialog> {
           child: Text(s.t('send')),
         ),
       ],
+    );
+  }
+}
+
+/// Owner chart: coins players earned per day (bars) for the last 7 days,
+/// with cash out requests in dollars under each bar.
+class _DailyChart extends StatelessWidget {
+  const _DailyChart();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<List<DailyPoint>>(
+      future: app.repo.adminDaily(),
+      builder: (context, snap) {
+        final days = snap.data;
+        if (days == null || days.isEmpty) return const SizedBox.shrink();
+        final top = days.fold(1, (a, d) => d.coinsIn > a ? d.coinsIn : a);
+        final wd = DateFormat.E(s.lang);
+        return Container(
+          key: const Key('adm_chart'),
+          margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: VelloColors.card,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.t('admLast7'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(width: 10, height: 10, color: VelloColors.pink),
+                  const SizedBox(width: 6),
+                  Text(
+                    s.t('admCoinsIn'),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                  ),
+                  const SizedBox(width: 14),
+                  Text(
+                    '\u0024  ${s.t('admRequested')}',
+                    style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 132,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final d in days)
+                      Expanded(
+                        child: Tooltip(
+                          message:
+                              '${_num(d.coinsIn)} · ${_usd(d.requestedCents)}',
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(
+                                _num(d.coinsIn),
+                                style: TextStyle(
+                                  color: VelloColors.muted,
+                                  fontSize: 9,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Container(
+                                height: 4 + 56 * d.coinsIn / top,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                ),
+                                decoration: const BoxDecoration(
+                                  color: VelloColors.pink,
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(4),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                wd.format(d.day),
+                                style: const TextStyle(fontSize: 10),
+                              ),
+                              Text(
+                                d.requestedCents == 0
+                                    ? '–'
+                                    : _usd(d.requestedCents),
+                                style: TextStyle(
+                                  color: VelloColors.muted,
+                                  fontSize: 9,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -795,6 +795,27 @@ class GamePoster extends StatelessWidget {
                           ),
                         ),
                       ),
+                    if (playable && game.id == gameOfDay(DateTime.now()))
+                      Container(
+                        key: Key('gotd_${game.id}'),
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '${s.t('gameOfDay')} +$gameOfDayBonus',
+                          style: const TextStyle(
+                            color: Colors.black,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
                     if (best != null)
                       Container(
                         key: Key('best_${game.id}'),

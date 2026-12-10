@@ -1,6 +1,8 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/games_catalog.dart';
+import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -28,6 +30,7 @@ class GamesScreen extends StatelessWidget {
             ),
           ),
           const BoostBanner(margin: EdgeInsets.fromLTRB(0, 0, 0, 12)),
+          const _GameOfDayCard(),
           FutureBuilder<Map<String, int>>(
             key: ValueKey(app.balance),
             future: app.repo.bestScores().catchError((_) => <String, int>{}),
@@ -68,4 +71,65 @@ class GamesScreen extends StatelessWidget {
         ),
     ],
   );
+}
+
+/// Wide card for today's featured game and its extra coins.
+class _GameOfDayCard extends StatelessWidget {
+  const _GameOfDayCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final id = gameOfDay(DateTime.now());
+    final g = gamesCatalog.where((x) => x.id == id).firstOrNull;
+    if (g == null || g.route == null) return const SizedBox.shrink();
+    return GestureDetector(
+      key: const Key('gotd_card'),
+      onTap: () => context.push(g.route!),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: g.color,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              end: -12,
+              top: -14,
+              child: Icon(
+                g.icon,
+                size: 124,
+                color: Colors.white.withValues(alpha: 0.2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${s.t('gameOfDay')}: ${s.t(g.titleKey)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    s.t('gameOfDaySub').replaceAll('{n}', '$gameOfDayBonus'),
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

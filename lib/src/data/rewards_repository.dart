@@ -82,6 +82,12 @@ abstract class RewardsRepository {
   /// Best score per game id, from rounds that ran their course.
   Future<Map<String, int>> bestScores();
 
+  /// Rounds, best score and coins per game, most played first.
+  Future<List<GameStat>> gameStats();
+
+  /// Owner only: last [days] days, oldest first.
+  Future<List<DailyPoint>> adminDaily({int days = 7});
+
   /// True when today's free lucky spin has not been used.
   Future<bool> spinAvailable();
 
@@ -227,7 +233,62 @@ class DemoRewardsRepository implements RewardsRepository {
     if (boostActive(_config, _clock())) coins *= 2;
     if (coins > left) coins = left < 0 ? 0 : left;
     if (coins > 0) _add(coins, CoinSource.game);
+    final st =
+        _stats[game] ?? const GameStat(game: '', rounds: 0, best: 0, coins: 0);
+    _stats[game] = GameStat(
+      game: game,
+      rounds: st.rounds + 1,
+      best: score > st.best ? score : st.best,
+      coins: st.coins + coins,
+    );
+    final now = _clock();
+    if (gameOfDayOn && score > 0 && game == gameOfDay(now)) {
+      final ref = 'gotd:${now.toUtc().toIso8601String().substring(0, 10)}';
+      if (!_ledger.any((e) => e.note == ref)) {
+        _add(gameOfDayBonus, CoinSource.daily, ref);
+        coins += gameOfDayBonus;
+      }
+    }
     return coins;
+  }
+
+  final Map<String, GameStat> _stats = {};
+
+  /// Off in widget tests so round payouts don't depend on the date.
+  bool gameOfDayOn = true;
+
+  @override
+  Future<List<GameStat>> gameStats() async =>
+      _stats.values.toList()..sort((a, b) => b.rounds.compareTo(a.rounds));
+
+  @override
+  Future<List<DailyPoint>> adminDaily({int days = 7}) async {
+    final now = _clock();
+    final today = DateTime(now.year, now.month, now.day);
+    return [
+      for (var i = days - 1; i >= 0; i--)
+        () {
+          final d = today.subtract(Duration(days: i));
+          final e = d.add(const Duration(days: 1));
+          bool inDay(DateTime t) => !t.isBefore(d) && t.isBefore(e);
+          return DailyPoint(
+            day: d,
+            coinsIn: _ledger
+                .where(
+                  (x) =>
+                      inDay(x.createdAt) &&
+                      x.amount > 0 &&
+                      x.source != CoinSource.withdrawal &&
+                      x.source != CoinSource.adjustment,
+                )
+                .fold(0, (a, x) => a + x.amount),
+            requestedCents: _withdrawals
+                .where((w) => inDay(w.createdAt))
+                .fold(0, (a, w) => a + w.coins ~/ 10),
+            newUsers: i == 0 ? 1 : 0,
+          );
+        }(),
+    ];
   }
 
   @override
@@ -1312,6 +1373,18 @@ class SupabaseRewardsRepository implements RewardsRepository {
   Future<AdminStats> adminStats() async => AdminStats.fromJson(
     Map<String, dynamic>.from(await _rpc<Map>('admin_stats')),
   );
+
+  @override
+  Future<List<GameStat>> gameStats() async => [
+    for (final m in await _rpc<List>('my_game_stats'))
+      GameStat.fromJson(Map<String, dynamic>.from(m as Map)),
+  ];
+
+  @override
+  Future<List<DailyPoint>> adminDaily({int days = 7}) async => [
+    for (final m in await _rpc<List>('admin_daily', {'p_days': days}))
+      DailyPoint.fromJson(Map<String, dynamic>.from(m as Map)),
+  ];
 
   @override
   Future<List<AdminWithdrawal>> adminWithdrawals({
