@@ -830,6 +830,7 @@ class S {
     'admActivityNone': ['ما في شي للحين', 'Nothing yet'],
     'hideBalance': ['إخفاء الرصيد', 'Hide balance'],
     'showBalance': ['إظهار الرصيد', 'Show balance'],
+    'patternLen': ['{n} مربعات', '{n} tiles'],
   };
 
   String t(String key) {

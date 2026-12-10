@@ -1362,6 +1362,15 @@ void main() {
     expect(list.firstWhere((a) => a.id == 'games_100').progress, 30);
     expect(await repo.claimAchievement('weekly_1'), 50);
   });
+  testWidgets('daily bonus story loses its ring once claimed', (tester) async {
+    await pumpApp(tester);
+    StoryCircle story() =>
+        tester.widget<StoryCircle>(find.byKey(const Key('story_daily')));
+    expect(story().active, isTrue);
+    await tester.tap(find.text('Claim'));
+    await tester.pumpAndSettle();
+    expect(story().active, isFalse);
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {

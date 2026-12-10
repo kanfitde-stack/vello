@@ -70,11 +70,18 @@ class HomeScreen extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   children: [
-                    StoryCircle(
-                      icon: VIcons.giftFill,
-                      color: VelloColors.pink,
-                      label: s.t('dailyBonus'),
-                      onTap: () => _claimDaily(context),
+                    FutureBuilder<DailyStatus>(
+                      key: ValueKey(app.balance),
+                      future: app.repo.dailyStatus(),
+                      builder: (context, snap) => StoryCircle(
+                        key: const Key('story_daily'),
+                        icon: VIcons.giftFill,
+                        color: VelloColors.pink,
+                        label: s.t('dailyBonus'),
+                        // Ring only while today's bonus is waiting.
+                        active: !(snap.data?.claimedToday ?? false),
+                        onTap: () => _claimDaily(context),
+                      ),
                     ),
                     const _SpinStory(),
                     StoryCircle(
@@ -1255,7 +1262,7 @@ class _Greeting extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
           child: Text(
-            name == null ? hello : '$hello \u200E@$name',
+            name == null ? hello : '$hello \u200E@${name.toLowerCase()}',
             key: const Key('greeting'),
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),

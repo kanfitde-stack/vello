@@ -153,7 +153,7 @@ class PatternScreenState extends State<PatternScreen>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${logic.seq.length}',
+                  s.t('patternLen').replaceAll('{n}', '${logic.seq.length}'),
                   key: const Key('pattern_len'),
                   style: const TextStyle(
                     color: VelloColors.pink,
