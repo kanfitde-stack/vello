@@ -14,6 +14,7 @@ import 'package:vello/src/games/stack_screen.dart';
 import 'package:vello/src/games/quick_math_screen.dart';
 import 'package:vello/src/games/reaction_screen.dart';
 import 'package:vello/src/games/pattern_screen.dart';
+import 'package:vello/src/games/number_rush_screen.dart';
 import 'package:vello/src/data/economy.dart';
 import 'package:vello/src/data/models.dart';
 import 'package:vello/src/screens/home_screen.dart' show greetingKey;
@@ -684,6 +685,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(await repo.balance(), before);
     expect(find.textContaining('Cancelled by you'), findsWidgets);
+  });
+
+  test('number rush: in order scores, wrong taps do not, 16 clears', () {
+    final l = NumberRushLogic(Random(5));
+    expect(l.grid.toSet(), {for (var i = 1; i <= 16; i++) i});
+    expect(l.tap(2), RushTap.wrong);
+    expect(l.next, 1);
+    var pts = 0;
+    for (var n = 1; n <= 16; n++) {
+      pts += l.points(l.tap(n));
+    }
+    expect(pts, 16 + NumberRushLogic.clearBonus);
+    expect(l.cleared, 1);
+    expect(l.next, 1);
+  });
+
+  testWidgets('number rush pays like other games; games tab shows the cap', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('games_cap')), findsOneWidget);
+    expect(find.text('0 / ${Economy.dailyGameCap}'), findsOneWidget);
+    await tester.ensureVisible(find.text('Number Rush'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Number Rush'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = tester.state<NumberRushScreenState>(
+      find.byType(NumberRushScreen),
+    );
+    for (var n = 1; n <= 16; n++) {
+      game.tapNumber(n);
+      await tester.pump();
+    }
+    game.tapNumber(5);
+    await tester.pump();
+    expect(game.score, 18);
+    expect(find.byKey(const Key('rush_cleared')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 41));
+    await tester.pumpAndSettle();
+    expect(find.text('Round over'), findsOneWidget);
+    expect(state.balance, Economy.coinsForScore(18));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.fling(
+      find.byType(Scrollable).first,
+      const Offset(0, 2000),
+      3000,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('${Economy.coinsForScore(18)} / ${Economy.dailyGameCap}'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {

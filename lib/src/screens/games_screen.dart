@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/economy.dart';
 import '../data/games_catalog.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
@@ -31,6 +32,7 @@ class GamesScreen extends StatelessWidget {
           ),
           const BoostBanner(margin: EdgeInsets.fromLTRB(0, 0, 0, 12)),
           const _GameOfDayCard(),
+          const _DailyCapMeter(),
           FutureBuilder<Map<String, int>>(
             key: ValueKey(app.balance),
             future: app.repo.bestScores().catchError((_) => <String, int>{}),
@@ -71,6 +73,77 @@ class GamesScreen extends StatelessWidget {
         ),
     ],
   );
+}
+
+/// How many of today's game coins are used, so the daily cap never
+/// surprises anyone.
+class _DailyCapMeter extends StatelessWidget {
+  const _DailyCapMeter();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    const cap = Economy.dailyGameCap;
+    final used = gameCoinsToday(app.history, DateTime.now()).clamp(0, cap);
+    final full = used >= cap;
+    return Container(
+      key: const Key('games_cap'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: VelloColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: VelloColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  s.t('gameCoinsToday'),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                '$used / $cap',
+                key: const Key('games_cap_value'),
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(
+                  color: VelloColors.gold,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: used / cap,
+              minHeight: 6,
+              backgroundColor: VelloColors.line,
+              color: full ? VelloColors.pink : VelloColors.gold,
+            ),
+          ),
+          if (full) ...[
+            const SizedBox(height: 8),
+            Text(
+              s.t('gameCapFull'),
+              key: const Key('games_cap_full'),
+              style: TextStyle(color: VelloColors.muted, fontSize: 12),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Wide card for today's featured game and its extra coins.

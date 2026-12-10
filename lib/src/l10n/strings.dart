@@ -847,6 +847,18 @@ class S {
       'عندك 3 طلبات مفتوحة. انتظر لين يخلص واحد منها.',
       'You have 3 open requests. Wait for one to finish.',
     ],
+    'numberRush': ['سباق الأرقام', 'Number Rush'],
+    'numberRushDesc': [
+      'اضغط من 1 إلى 16 بالترتيب بأسرع ما تقدر',
+      'Tap 1 to 16 in order, as fast as you can',
+    ],
+    'rushFind': ['دوّر على', 'Find'],
+    'rushCleared': ['خلّصت {n} لوحة', '{n} boards cleared'],
+    'gameCoinsToday': ['عملات الألعاب اليوم', 'Game coins today'],
+    'gameCapFull': [
+      'وصلت حد الألعاب اليوم. ارجع بكرة، والاستبيانات والعروض لسا تعطيك عملات.',
+      'You hit today\'s game limit. Come back tomorrow; surveys and offers still pay.',
+    ],
   };
 
   String t(String key) {

@@ -171,6 +171,25 @@ void main() {
     });
   });
 
+  test('gameCoinsToday counts only today\'s game coins (UTC)', () {
+    final now = DateTime.utc(2026, 12, 10, 12);
+    final h = [
+      LedgerEntry(amount: 20, source: CoinSource.game, createdAt: now),
+      LedgerEntry(
+        amount: 15,
+        source: CoinSource.game,
+        createdAt: DateTime.utc(2026, 12, 10, 0, 1),
+      ),
+      LedgerEntry(
+        amount: 20,
+        source: CoinSource.game,
+        createdAt: DateTime.utc(2026, 12, 9, 23, 59),
+      ),
+      LedgerEntry(amount: 50, source: CoinSource.ad, createdAt: now),
+    ];
+    expect(gameCoinsToday(h, now), 35);
+  });
+
   group('Cancel cash out (demo)', () {
     test('cancel pending refunds once; 4th open request is refused', () async {
       final repo = DemoRewardsRepository()..debugCredit(40000);

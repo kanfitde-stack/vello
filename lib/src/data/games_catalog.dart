@@ -87,4 +87,12 @@ const gamesCatalog = <GameInfo>[
     color: Color(0xFF00B37E),
     route: '/play/pattern',
   ),
+  GameInfo(
+    id: 'number_rush',
+    titleKey: 'numberRush',
+    descKey: 'numberRushDesc',
+    icon: VIcons.listNumbersFill,
+    color: Color(0xFF2F6FD6),
+    route: '/play/number-rush',
+  ),
 ];

@@ -698,6 +698,21 @@ String gameOfDay(DateTime now) {
 
 const gameOfDayBonus = 10;
 
+/// Coins from games since midnight UTC, the day the server's daily game
+/// cap counts in.
+int gameCoinsToday(List<LedgerEntry> history, DateTime now) {
+  final u = now.toUtc();
+  final start = DateTime.utc(u.year, u.month, u.day);
+  return history
+      .where(
+        (e) =>
+            e.source == CoinSource.game &&
+            e.amount > 0 &&
+            !e.createdAt.toUtc().isBefore(start),
+      )
+      .fold(0, (sum, e) => sum + e.amount);
+}
+
 /// One game in the player's stats.
 class GameStat {
   const GameStat({

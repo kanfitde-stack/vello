@@ -17,6 +17,7 @@ import 'games/coin_catch_screen.dart';
 import 'games/stack_screen.dart';
 import 'games/quick_math_screen.dart';
 import 'games/reaction_screen.dart';
+import 'games/number_rush_screen.dart';
 import 'games/pattern_screen.dart';
 import 'screens/achievements_screen.dart';
 import 'screens/admin_screen.dart';
@@ -120,6 +121,10 @@ class _VelloAppState extends State<VelloApp> {
       ),
       GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
       GoRoute(path: '/play/pattern', builder: (_, _) => const PatternScreen()),
+      GoRoute(
+        path: '/play/number-rush',
+        builder: (_, _) => const NumberRushScreen(),
+      ),
       GoRoute(path: '/withdraw', builder: (_, _) => const WithdrawScreen()),
       GoRoute(
         path: '/notifications',
