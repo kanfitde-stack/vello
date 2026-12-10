@@ -178,3 +178,55 @@ class Profile {
   final int totalEarned;
   final int gamesPlayed;
 }
+
+/// Player level from lifetime coins earned. Cosmetic: a badge and ring
+/// colour on the profile and leaderboard; it does not change payouts.
+class PlayerTier {
+  const PlayerTier(this.key, this.minCoins, this.color);
+  final String key;
+  final int minCoins;
+  final int color;
+}
+
+const playerTiers = <PlayerTier>[
+  PlayerTier('tier_bronze', 0, 0xFFC0773A),
+  PlayerTier('tier_silver', 5000, 0xFFB8C2CC),
+  PlayerTier('tier_gold', 20000, 0xFFFFC83D),
+  PlayerTier('tier_platinum', 60000, 0xFF22E3F0),
+  PlayerTier('tier_diamond', 150000, 0xFFFF2D6F),
+];
+
+PlayerTier tierFor(int earned) =>
+    playerTiers.lastWhere((t) => earned >= t.minCoins);
+
+PlayerTier? nextTier(int earned) {
+  for (final t in playerTiers) {
+    if (t.minCoins > earned) return t;
+  }
+  return null;
+}
+
+/// One row of the weekly leaderboard (coins earned since Monday).
+class LeaderRow {
+  const LeaderRow({
+    required this.rank,
+    required this.handle,
+    required this.coins,
+    required this.totalEarned,
+    this.isMe = false,
+  });
+
+  final int rank;
+  final String handle;
+  final int coins;
+  final int totalEarned;
+  final bool isMe;
+
+  factory LeaderRow.fromJson(Map<String, dynamic> m) => LeaderRow(
+    rank: (m['rank'] as num).toInt(),
+    handle: m['handle'] as String,
+    coins: (m['coins'] as num).toInt(),
+    totalEarned: (m['total_earned'] as num).toInt(),
+    isMe: m['is_me'] as bool? ?? false,
+  );
+}

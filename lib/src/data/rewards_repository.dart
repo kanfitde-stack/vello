@@ -41,6 +41,10 @@ abstract class RewardsRepository {
   /// in-app account deletion).
   Future<void> deleteAccount();
 
+  /// Top 50 players by coins earned this week (Monday to now), plus the
+  /// signed-in player's own row if they are outside the top 50.
+  Future<List<LeaderRow>> weeklyLeaderboard();
+
   Future<Profile> profile();
 
   /// Links this account to a friend's invite code (once). Both get a bonus
@@ -272,6 +276,56 @@ class DemoRewardsRepository implements RewardsRepository {
   ];
 
   @override
+  Future<List<LeaderRow>> weeklyLeaderboard() async {
+    final now = _clock();
+    final monday = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: now.weekday - 1));
+    final mine = _ledger
+        .where(
+          (e) =>
+              e.amount > 0 &&
+              e.source != CoinSource.adjustment &&
+              !e.createdAt.isBefore(monday),
+        )
+        .fold(0, (a, e) => a + e.amount);
+    final total = _ledger
+        .where((e) => e.amount > 0 && e.source != CoinSource.adjustment)
+        .fold(0, (a, e) => a + e.amount);
+    final rows = <(String, int, int, bool)>[
+      for (final (h, c, t) in _demoPlayers) (h, c, t, false),
+      if (mine > 0) ('player', mine, total, true),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    return [
+      for (final (i, r) in rows.indexed)
+        LeaderRow(
+          rank: i + 1,
+          handle: r.$1,
+          coins: r.$2,
+          totalEarned: r.$3,
+          isMe: r.$4,
+        ),
+    ];
+  }
+
+  static const _demoPlayers = [
+    ('noura.k', 18450, 162000),
+    ('abu_fahad', 15200, 71000),
+    ('mira22', 12980, 64000),
+    ('saeed.plays', 9800, 31000),
+    ('lulu', 8120, 22500),
+    ('khaled_x', 6400, 19000),
+    ('dana.m', 5200, 12800),
+    ('yousef7', 4100, 9400),
+    ('reem', 3300, 6100),
+    ('omar.r', 2500, 4800),
+    ('hamad', 1900, 2600),
+    ('sara_q', 1200, 1900),
+  ];
+
+  @override
   Future<void> deleteAccount() async {
     _ledger.clear();
     _withdrawals.clear();
@@ -466,4 +520,13 @@ class SupabaseRewardsRepository implements RewardsRepository {
 
   @override
   Future<void> deleteAccount() => _rpc<void>('delete_my_account');
+
+  @override
+  Future<List<LeaderRow>> weeklyLeaderboard() async {
+    final rows = await _rpc<List<dynamic>>('weekly_leaderboard');
+    return [
+      for (final r in rows)
+        LeaderRow.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
 }

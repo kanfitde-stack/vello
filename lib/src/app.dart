@@ -13,6 +13,8 @@ import 'screens/onboarding_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/shell.dart';
 import 'screens/wallet_screen.dart';
+import 'games/coin_catch_screen.dart';
+import 'screens/leaderboard_screen.dart';
 import 'screens/offers_screen.dart';
 import 'screens/settings_screens.dart';
 import 'screens/withdraw_screen.dart';
@@ -85,6 +87,14 @@ class _VelloAppState extends State<VelloApp> {
         path: '/offer/:id',
         builder: (_, st) =>
             OfferDetailScreen(offerId: st.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/play/coin-catch',
+        builder: (_, _) => const CoinCatchScreen(),
+      ),
+      GoRoute(
+        path: '/leaderboard',
+        builder: (_, _) => const LeaderboardScreen(),
       ),
       GoRoute(path: '/withdraw', builder: (_, _) => const WithdrawScreen()),
       GoRoute(

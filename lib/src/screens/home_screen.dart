@@ -39,6 +39,13 @@ class HomeScreen extends StatelessWidget {
                       label: s.t('dailyBonus'),
                       onTap: () => _claimDaily(context),
                     ),
+                    StoryCircle(
+                      key: const Key('story_leaders'),
+                      icon: Icons.emoji_events_rounded,
+                      color: const Color(0xFFFF9500),
+                      label: s.t('leaderboard'),
+                      onTap: () => context.push('/leaderboard'),
+                    ),
                     for (final g in gamesCatalog)
                       StoryCircle(
                         icon: g.icon,

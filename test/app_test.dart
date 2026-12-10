@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vello/src/app.dart';
 import 'package:vello/src/data/auth_gateway.dart';
 import 'package:vello/src/data/rewards_repository.dart';
+import 'package:vello/src/games/coin_catch_screen.dart';
 import 'package:vello/src/games/color_match_screen.dart';
 import 'package:vello/src/games/memory_screen.dart';
 import 'package:vello/src/state/app_state.dart';
@@ -282,5 +283,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.locale.languageCode, 'ar');
     expect(find.text('الإعدادات'), findsOneWidget);
+  });
+
+  testWidgets('coin catch: catching coins scores, round pays score/5', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Coin Catch'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = tester.state<CoinCatchScreenState>(
+      find.byType(CoinCatchScreen),
+    );
+    // Follow the lowest coin, dodge bombs, for the whole round.
+    for (var t = 0; t < 30 * 20 + 5; t++) {
+      final coins = game.items.where((i) => !i.bomb).toList()
+        ..sort((a, b) => b.y.compareTo(a.y));
+      final bombs = game.items.where((i) => i.bomb && i.y > 0.9);
+      var lane = coins.isEmpty ? game.basket : coins.first.lane;
+      if (bombs.any((b) => b.lane == lane)) lane = (lane + 1) % 3;
+      if (lane != game.basket) game.moveTo(lane);
+      await tester.pump(CoinCatchScreen.tick);
+    }
+    await tester.pumpAndSettle();
+    expect(game.score, greaterThan(10));
+    expect(find.text('Round over'), findsOneWidget);
+    expect(state.balance, game.score ~/ 5);
+  });
+
+  testWidgets('leaderboard lists players and highlights me', (tester) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(7000);
+    await state.refresh();
+    await tester.tap(find.byKey(const Key('story_leaders')));
+    await tester.pumpAndSettle();
+    expect(find.text('Top players this week'), findsOneWidget);
+    expect(find.byKey(const Key('leader_me')), findsOneWidget);
+    expect(find.text('@noura.k'), findsOneWidget);
   });
 }

@@ -45,4 +45,12 @@ const gamesCatalog = <GameInfo>[
     color: Color(0xFF0FB5C9),
     route: '/play/color-match',
   ),
+  GameInfo(
+    id: 'coin_catch',
+    titleKey: 'coinCatch',
+    descKey: 'coinCatchDesc',
+    icon: Icons.savings_rounded,
+    color: Color(0xFF00B37E),
+    route: '/play/coin-catch',
+  ),
 ];

@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'leaderboard_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -106,7 +107,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TierCard(earned: p.totalEarned),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: OutlinedButton.icon(
+                  key: const Key('open_leaders'),
+                  onPressed: () => context.push('/leaderboard'),
+                  icon: const Icon(Icons.emoji_events_outlined),
+                  label: Text(s.t('leaderboardTitle')),
+                ),
+              ),
+              const SizedBox(height: 16),
               const Divider(),
               Padding(
                 padding: const EdgeInsets.all(16),

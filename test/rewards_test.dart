@@ -100,4 +100,13 @@ void main() {
     expect(await repo.adsLeftToday(), 0);
     expect(repo.afterAdWatched, throwsA(isA<RewardsException>()));
   });
+
+  test('player levels follow lifetime coins', () {
+    expect(tierFor(0).key, 'tier_bronze');
+    expect(tierFor(4999).key, 'tier_bronze');
+    expect(tierFor(5000).key, 'tier_silver');
+    expect(nextTier(5000)!.key, 'tier_gold');
+    expect(tierFor(200000).key, 'tier_diamond');
+    expect(nextTier(200000), isNull);
+  });
 }
