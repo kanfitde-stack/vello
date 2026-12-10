@@ -350,4 +350,80 @@ void main() {
       expect(days.reduce((a, b) => a + b), 35);
     });
   });
+  group('Batch 2 (demo)', () {
+    test('promo code: once per player, unknown codes fail', () async {
+      final repo = DemoRewardsRepository();
+      expect(await repo.redeemPromo('welcome50'), 50);
+      expect(
+        () => repo.redeemPromo('WELCOME50'),
+        throwsA(isA<RewardsException>()),
+      );
+      expect(() => repo.redeemPromo('NOPE'), throwsA(isA<RewardsException>()));
+      await repo.adminCreatePromo('EID2026', 300, maxUses: 10, days: 3);
+      expect(await repo.redeemPromo('eid2026'), 300);
+      expect((await repo.adminPromos()).first.uses, 1);
+      expect((await repo.history()).first.labelKey, 'promoCode');
+    });
+
+    test('paying a cash out and a broadcast notify the player', () async {
+      final repo = DemoRewardsRepository()..debugCredit(10000);
+      final w = await repo.requestWithdrawal(
+        coins: 10000,
+        method: PayoutMethod.paypal,
+        destination: 'a@b.co',
+      );
+      await repo.adminUpdateWithdrawal(w.id, WithdrawalStatus.paid);
+      await repo.adminBroadcast('Eid bonus', 'Double coins today');
+      final feed = await repo.notifications();
+      expect(feed.unread, 2);
+      expect(feed.items.map((n) => n.kind), ['broadcast', 'cashout_paid']);
+      await repo.markNotificationsRead();
+      expect((await repo.notifications()).unread, 0);
+    });
+
+    test('extra spin needs the free spin and an ad after it', () async {
+      final repo = DemoRewardsRepository();
+      expect(await repo.extraSpinAvailable(), isFalse);
+      await repo.spinWheel();
+      expect(await repo.extraSpinAvailable(), isFalse);
+      await repo.afterAdWatched();
+      expect(await repo.extraSpinAvailable(), isTrue);
+      await repo.spinWheelExtra();
+      expect(await repo.extraSpinAvailable(), isFalse);
+      expect(repo.spinWheelExtra, throwsA(isA<RewardsException>()));
+    });
+
+    test('profile name rules and avatar', () async {
+      final repo = DemoRewardsRepository();
+      await repo.updateProfile(name: 'noura_7', avatar: 'cat');
+      final p = await repo.profile();
+      expect(p.displayName, 'noura_7');
+      expect(p.avatar, 'cat');
+      expect(
+        () => repo.updateProfile(name: 'a b'),
+        throwsA(isA<RewardsException>()),
+      );
+    });
+
+    test('owner tools: find, adjust (never below zero)', () async {
+      final repo = DemoRewardsRepository()..debugCredit(100);
+      final found = await repo.adminFindPlayers('play');
+      expect(found, hasLength(1));
+      await repo.adminAdjustCoins(found.first.userId, 50, 'bonus');
+      expect(await repo.balance(), 150);
+      expect(
+        () => repo.adminAdjustCoins(found.first.userId, -500, 'x'),
+        throwsA(isA<RewardsException>()),
+      );
+      final detail = await repo.adminPlayer(found.first.userId);
+      expect(detail.balance, 150);
+      expect(detail.ledger, isNotEmpty);
+    });
+
+    test('version compare', () {
+      expect(isOlderVersion('0.3.0', '0.4.0'), isTrue);
+      expect(isOlderVersion('0.10.0', '0.9.9'), isFalse);
+      expect(isOlderVersion('1.0.0', '1.0.0'), isFalse);
+    });
+  });
 }

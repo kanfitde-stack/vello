@@ -89,6 +89,26 @@ abstract class RewardsRepository {
   /// the coins; throws `already_spun` if used today.
   Future<SpinResult> spinWheel();
 
+  /// Messages for the player (owner broadcasts and account events).
+  Future<NotificationFeed> notifications();
+  Future<void> markNotificationsRead();
+
+  /// Redeems a promo code. Returns the coins added.
+  Future<int> redeemPromo(String code);
+
+  /// One more spin today after watching an ad (after the free spin).
+  Future<bool> extraSpinAvailable();
+  Future<SpinResult> spinWheelExtra();
+
+  /// Server settings such as min_version and latest_version.
+  Future<Map<String, String>> appConfig();
+
+  /// Changes the display name and/or avatar (null keeps the current one).
+  Future<void> updateProfile({String? name, String? avatar});
+
+  /// Friends who joined with this player's code.
+  Future<List<Invite>> invites();
+
   // ---------------------------------------------------------- owner tools
   /// True for accounts listed in the server's `admins` table.
   Future<bool> isAdmin();
@@ -108,6 +128,19 @@ abstract class RewardsRepository {
   });
 
   Future<void> adminSetBanned(String userId, bool banned, {String? reason});
+
+  Future<void> adminBroadcast(String title, String body);
+  Future<void> adminCreatePromo(
+    String code,
+    int coins, {
+    required int maxUses,
+    int? days,
+  });
+  Future<List<PromoCode>> adminPromos();
+  Future<List<AdminPlayer>> adminFindPlayers(String query);
+  Future<AdminPlayer> adminPlayer(String userId);
+  Future<void> adminAdjustCoins(String userId, int amount, String reason);
+  Future<void> adminSetConfig(String key, String value);
 }
 
 /// In-memory backend so the app runs with no server (development, tests,
@@ -309,12 +342,14 @@ class DemoRewardsRepository implements RewardsRepository {
     if (_adsToday() >= Economy.adsPerDay)
       throw RewardsException('daily_ad_limit');
     _add(Economy.coinsPerAd, CoinSource.ad);
+    if (_lastSpin != null && _sameDay(_lastSpin!, _clock())) _adsAfterSpin++;
   }
 
   @override
   Future<Profile> profile() async => Profile(
     referralCode: 'VELLO7K2',
-    displayName: 'Player',
+    displayName: _name ?? 'Player',
+    avatar: _avatar,
     referredBy: _referredBy,
     totalEarned: _ledger
         .where((e) => e.amount > 0 && e.source != CoinSource.adjustment)
@@ -490,6 +525,207 @@ class DemoRewardsRepository implements RewardsRepository {
   @override
   Future<Map<String, int>> bestScores() async => Map.unmodifiable(_best);
 
+  // ---------------------------------------------------------- batch 2
+  final List<AppNotification> _notifs = [];
+  DateTime _seenAt = DateTime.fromMillisecondsSinceEpoch(0);
+  final Map<String, PromoCode> _promos = {
+    'WELCOME50': const PromoCode(
+      code: 'WELCOME50',
+      coins: 50,
+      maxUses: 1000,
+      uses: 0,
+    ),
+  };
+  final Set<String> _redeemed = {};
+  DateTime? _extraSpin;
+  String? _avatar;
+  String? _name;
+  final Map<String, String> _config = {
+    'min_version': '0.0.0',
+    'latest_version': '0.4.0',
+  };
+
+  void _notify(
+    String kind, {
+    String? title,
+    String? body,
+    Map<String, dynamic> data = const {},
+  }) {
+    _notifs.insert(
+      0,
+      AppNotification(
+        id: 'n${_ids++}',
+        kind: kind,
+        title: title,
+        body: body,
+        data: data,
+        createdAt: _clock().add(Duration(microseconds: _ids)),
+      ),
+    );
+  }
+
+  @override
+  Future<NotificationFeed> notifications() async {
+    final items = [
+      for (final n in _notifs)
+        AppNotification(
+          id: n.id,
+          kind: n.kind,
+          title: n.title,
+          body: n.body,
+          data: n.data,
+          createdAt: n.createdAt,
+          unread: n.createdAt.isAfter(_seenAt),
+        ),
+    ];
+    return NotificationFeed(
+      unread: items.where((n) => n.unread).length,
+      items: items,
+    );
+  }
+
+  @override
+  Future<void> markNotificationsRead() async =>
+      _seenAt = _clock().add(const Duration(days: 1));
+
+  @override
+  Future<int> redeemPromo(String code) async {
+    final c = code.trim().toUpperCase();
+    final p = _promos[c];
+    if (p == null || (p.expiresAt != null && p.expiresAt!.isBefore(_clock()))) {
+      throw RewardsException('bad_promo');
+    }
+    if (p.uses >= p.maxUses) throw RewardsException('promo_used_up');
+    if (!_redeemed.add(c)) throw RewardsException('promo_already_used');
+    _promos[c] = PromoCode(
+      code: c,
+      coins: p.coins,
+      maxUses: p.maxUses,
+      uses: p.uses + 1,
+      expiresAt: p.expiresAt,
+    );
+    _add(p.coins, CoinSource.adjustment, 'promo:$c');
+    return p.coins;
+  }
+
+  DateTime? _lastAdAt() => _ledger
+      .where((e) => e.source == CoinSource.ad)
+      .map((e) => e.createdAt)
+      .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+
+  @override
+  Future<bool> extraSpinAvailable() async {
+    final spin = _lastSpin, now = _clock();
+    if (spin == null || !_sameDay(spin, now)) return false;
+    if (_extraSpin != null && _sameDay(_extraSpin!, now)) return false;
+    final ad = _lastAdAt();
+    return ad != null && !ad.isBefore(spin) && _adsAfterSpin > 0;
+  }
+
+  int _adsAfterSpin = 0;
+
+  @override
+  Future<SpinResult> spinWheelExtra() async {
+    if (!await extraSpinAvailable()) throw RewardsException('no_extra_spin');
+    _extraSpin = _clock();
+    final slot = Economy.pickSpinSlot(_rng.nextDouble() * 100);
+    final coins = Economy.spinCoins[slot];
+    _add(coins, CoinSource.daily, 'spin2');
+    return SpinResult(slot: slot, coins: coins);
+  }
+
+  @override
+  Future<Map<String, String>> appConfig() async => Map.unmodifiable(_config);
+
+  static final _nameRule = RegExp(r'^[\p{L}\p{N}._]{3,20}$', unicode: true);
+
+  @override
+  Future<void> updateProfile({String? name, String? avatar}) async {
+    final n = name?.trim();
+    if (n != null && n.isNotEmpty && !_nameRule.hasMatch(n)) {
+      throw RewardsException('bad_name');
+    }
+    if (avatar != null && !avatarIds.contains(avatar)) {
+      throw RewardsException('bad_avatar');
+    }
+    if (n != null && n.isNotEmpty) _name = n;
+    if (avatar != null) _avatar = avatar;
+  }
+
+  @override
+  Future<List<Invite>> invites() async => const [];
+
+  @override
+  Future<void> adminBroadcast(String title, String body) async {
+    if (title.trim().isEmpty) throw RewardsException('bad_message');
+    _notify('broadcast', title: title.trim(), body: body.trim());
+  }
+
+  @override
+  Future<void> adminCreatePromo(
+    String code,
+    int coins, {
+    required int maxUses,
+    int? days,
+  }) async {
+    final c = code.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z0-9]{4,16}$').hasMatch(c) ||
+        coins < 1 ||
+        coins > 5000 ||
+        maxUses < 1) {
+      throw RewardsException('bad_promo');
+    }
+    if (_promos.containsKey(c)) throw RewardsException('promo_exists');
+    _promos[c] = PromoCode(
+      code: c,
+      coins: coins,
+      maxUses: maxUses,
+      uses: 0,
+      expiresAt: days == null ? null : _clock().add(Duration(days: days)),
+    );
+  }
+
+  @override
+  Future<List<PromoCode>> adminPromos() async =>
+      _promos.values.toList().reversed.toList();
+
+  AdminPlayer _me({bool withLedger = false}) => AdminPlayer(
+    userId: userId,
+    handle: _name ?? 'player',
+    email: 'demo@vello.app',
+    isBanned: _banned,
+    balance: _balance,
+    games: _gamesPlayed,
+    ledger: withLedger ? List.unmodifiable(_ledger) : const [],
+  );
+
+  @override
+  Future<List<AdminPlayer>> adminFindPlayers(String query) async {
+    final q = query.trim().toLowerCase();
+    if (q.length < 2) return const [];
+    final me = _me();
+    return me.handle.contains(q) || me.email!.contains(q) ? [me] : const [];
+  }
+
+  @override
+  Future<AdminPlayer> adminPlayer(String id) async {
+    if (id != userId) throw RewardsException('not_found');
+    return _me(withLedger: true);
+  }
+
+  @override
+  Future<void> adminAdjustCoins(String id, int amount, String reason) async {
+    if (amount == 0 || reason.trim().isEmpty) {
+      throw RewardsException('bad_adjustment');
+    }
+    if (_balance + amount < 0) throw RewardsException('insufficient_balance');
+    _add(amount, CoinSource.adjustment, 'admin');
+  }
+
+  @override
+  Future<void> adminSetConfig(String key, String value) async =>
+      _config[key] = value;
+
   // ---------------------------------------------------------- lucky spin
   DateTime? _lastSpin;
   final Random _rng = Random();
@@ -502,6 +738,7 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<SpinResult> spinWheel() async {
     if (!await spinAvailable()) throw RewardsException('already_spun');
     _lastSpin = _clock();
+    _adsAfterSpin = 0;
     _spins++;
     final slot = Economy.pickSpinSlot(_rng.nextDouble() * 100);
     final coins = Economy.spinCoins[slot];
@@ -614,6 +851,13 @@ class DemoRewardsRepository implements RewardsRepository {
     );
     if (status == WithdrawalStatus.rejected) {
       _add(w.coins, CoinSource.adjustment, 'refund:${w.id}');
+    }
+    if (status == WithdrawalStatus.paid ||
+        status == WithdrawalStatus.rejected) {
+      _notify(
+        'cashout_${status.name}',
+        data: {'usd_cents': w.coins ~/ 10, 'brand': w.brand, 'reason': reason},
+      );
     }
   }
 
@@ -816,6 +1060,7 @@ class SupabaseRewardsRepository implements RewardsRepository {
     return Profile(
       referralCode: row['referral_code'] as String,
       displayName: row['display_name'] as String?,
+      avatar: row['avatar'] as String?,
       referredBy: row['referred_by_code'] as String?,
       totalEarned: (row['total_earned'] as int?) ?? 0,
       gamesPlayed: (row['games_played'] as int?) ?? 0,
@@ -858,6 +1103,108 @@ class SupabaseRewardsRepository implements RewardsRepository {
       for (final e in m.entries) e.key as String: (e.value as num).toInt(),
     };
   }
+
+  @override
+  Future<NotificationFeed> notifications() async {
+    final m = Map<String, dynamic>.from(await _rpc<Map>('my_notifications'));
+    return NotificationFeed(
+      unread: (m['unread'] as num?)?.toInt() ?? 0,
+      items: [
+        for (final r in (m['items'] as List?) ?? const [])
+          AppNotification.fromJson(Map<String, dynamic>.from(r as Map)),
+      ],
+    );
+  }
+
+  @override
+  Future<void> markNotificationsRead() => _rpc<void>('mark_notifications_read');
+
+  @override
+  Future<int> redeemPromo(String code) =>
+      _rpc<int>('redeem_promo', {'p_code': code.trim().toUpperCase()});
+
+  @override
+  Future<bool> extraSpinAvailable() => _rpc<bool>('extra_spin_available');
+
+  @override
+  Future<SpinResult> spinWheelExtra() async => SpinResult.fromJson(
+    Map<String, dynamic>.from(await _rpc<Map>('spin_wheel_extra')),
+  );
+
+  @override
+  Future<Map<String, String>> appConfig() async {
+    final m = await _rpc<Map>('get_app_config');
+    return {for (final e in m.entries) e.key as String: '${e.value}'};
+  }
+
+  @override
+  Future<void> updateProfile({String? name, String? avatar}) =>
+      _rpc<void>('update_profile', {'p_name': name, 'p_avatar': avatar});
+
+  @override
+  Future<List<Invite>> invites() async {
+    final rows = await _rpc<List<dynamic>>('my_invites');
+    return [
+      for (final r in rows)
+        Invite.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
+
+  @override
+  Future<void> adminBroadcast(String title, String body) =>
+      _rpc<void>('admin_broadcast', {'p_title': title, 'p_body': body});
+
+  @override
+  Future<void> adminCreatePromo(
+    String code,
+    int coins, {
+    required int maxUses,
+    int? days,
+  }) => _rpc<void>('admin_create_promo', {
+    'p_code': code,
+    'p_coins': coins,
+    'p_max_uses': maxUses,
+    'p_days': days,
+  });
+
+  @override
+  Future<List<PromoCode>> adminPromos() async {
+    final rows = await _rpc<List<dynamic>>('admin_promos');
+    return [
+      for (final r in rows)
+        PromoCode.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
+
+  @override
+  Future<List<AdminPlayer>> adminFindPlayers(String query) async {
+    final rows = await _rpc<List<dynamic>>('admin_find_players', {
+      'p_query': query,
+    });
+    return [
+      for (final r in rows)
+        AdminPlayer.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
+
+  @override
+  Future<AdminPlayer> adminPlayer(String userId) async => AdminPlayer.fromJson(
+    Map<String, dynamic>.from(
+      await _rpc<Map>('admin_player', {'p_user': userId}),
+    ),
+  );
+
+  @override
+  Future<void> adminAdjustCoins(String userId, int amount, String reason) =>
+      _rpc<void>('admin_adjust_coins', {
+        'p_user': userId,
+        'p_amount': amount,
+        'p_reason': reason,
+      });
+
+  @override
+  Future<void> adminSetConfig(String key, String value) =>
+      _rpc<void>('admin_set_config', {'p_key': key, 'p_value': value});
 
   @override
   Future<bool> spinAvailable() => _rpc<bool>('spin_available');

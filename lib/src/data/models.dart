@@ -31,6 +31,9 @@ class LedgerEntry {
       if (n.startsWith('ach:')) return 'achievements';
       if (n.startsWith('mission')) return 'missions';
     }
+    if (source == CoinSource.adjustment && n.startsWith('promo:')) {
+      return 'promoCode';
+    }
     return 'src_${source.name}';
   }
 
@@ -182,6 +185,7 @@ class Profile {
     this.referredBy,
     this.totalEarned = 0,
     this.gamesPlayed = 0,
+    this.avatar,
   });
 
   final String referralCode;
@@ -189,7 +193,22 @@ class Profile {
   final String? referredBy;
   final int totalEarned;
   final int gamesPlayed;
+
+  /// Avatar id from [avatars], or null for the default.
+  final String? avatar;
 }
+
+/// Built-in avatar ids (icons and colours in theme.dart, [avatarStyle]).
+const avatarIds = <String>[
+  'paw',
+  'cat',
+  'ghost',
+  'alien',
+  'robot',
+  'crown',
+  'rocket',
+  'lightning',
+];
 
 /// Player level from lifetime coins earned. Cosmetic: a badge and ring
 /// colour on the profile and leaderboard; it does not change payouts.
@@ -456,5 +475,142 @@ class Achievement {
     coins: (m['coins'] as num).toInt(),
     progress: (m['progress'] as num).toInt(),
     claimed: m['claimed'] as bool,
+  );
+}
+
+/// Compares dotted versions ("0.10.0" > "0.9.9").
+bool isOlderVersion(String a, String b) {
+  List<int> parts(String v) =>
+      v.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+  final x = parts(a), y = parts(b);
+  for (var i = 0; i < 3; i++) {
+    final xi = i < x.length ? x[i] : 0, yi = i < y.length ? y[i] : 0;
+    if (xi != yi) return xi < yi;
+  }
+  return false;
+}
+
+/// A message for the player: a broadcast from the owner (title/body) or an
+/// event the app words itself from [kind] and [data].
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.kind,
+    required this.createdAt,
+    this.title,
+    this.body,
+    this.data = const {},
+    this.unread = false,
+  });
+
+  final String id;
+  final String kind;
+  final String? title;
+  final String? body;
+  final Map<String, dynamic> data;
+  final DateTime createdAt;
+  final bool unread;
+
+  factory AppNotification.fromJson(Map<String, dynamic> m) => AppNotification(
+    id: '${m['id']}',
+    kind: m['kind'] as String,
+    title: m['title'] as String?,
+    body: m['body'] as String?,
+    data: Map<String, dynamic>.from((m['data'] as Map?) ?? const {}),
+    createdAt: DateTime.parse(m['created_at'] as String),
+    unread: m['unread'] as bool? ?? false,
+  );
+}
+
+class NotificationFeed {
+  const NotificationFeed({this.unread = 0, this.items = const []});
+  final int unread;
+  final List<AppNotification> items;
+}
+
+class PromoCode {
+  const PromoCode({
+    required this.code,
+    required this.coins,
+    required this.maxUses,
+    required this.uses,
+    this.expiresAt,
+  });
+  final String code;
+  final int coins;
+  final int maxUses;
+  final int uses;
+  final DateTime? expiresAt;
+
+  factory PromoCode.fromJson(Map<String, dynamic> m) => PromoCode(
+    code: m['code'] as String,
+    coins: (m['coins'] as num).toInt(),
+    maxUses: (m['max_uses'] as num).toInt(),
+    uses: (m['uses'] as num).toInt(),
+    expiresAt: m['expires_at'] == null
+        ? null
+        : DateTime.parse(m['expires_at'] as String),
+  );
+}
+
+/// A player as the owner sees them in search results and the detail view.
+class AdminPlayer {
+  const AdminPlayer({
+    required this.userId,
+    required this.handle,
+    this.email,
+    this.isBanned = false,
+    this.accountDays = 0,
+    this.balance = 0,
+    this.games = 0,
+    this.ledger = const [],
+  });
+  final String userId;
+  final String handle;
+  final String? email;
+  final bool isBanned;
+  final int accountDays;
+  final int balance;
+  final int games;
+  final List<LedgerEntry> ledger;
+
+  factory AdminPlayer.fromJson(Map<String, dynamic> m) => AdminPlayer(
+    userId: m['user_id'] as String,
+    handle: m['handle'] as String,
+    email: m['email'] as String?,
+    isBanned: m['is_banned'] as bool? ?? false,
+    accountDays: (m['account_days'] as num?)?.toInt() ?? 0,
+    balance: (m['balance'] as num?)?.toInt() ?? 0,
+    games: (m['games'] as num?)?.toInt() ?? 0,
+    ledger: [
+      for (final r in (m['ledger'] as List?) ?? const [])
+        LedgerEntry.fromMap(Map<String, dynamic>.from(r as Map)),
+    ],
+  );
+}
+
+/// A friend who joined with the player's code.
+class Invite {
+  const Invite({
+    required this.handle,
+    required this.joined,
+    required this.progress,
+    required this.rewarded,
+    this.avatar,
+  });
+  final String handle;
+  final DateTime joined;
+
+  /// Coins earned toward the 1,000 that unlock the bonus.
+  final int progress;
+  final bool rewarded;
+  final String? avatar;
+
+  factory Invite.fromJson(Map<String, dynamic> m) => Invite(
+    handle: m['handle'] as String,
+    joined: DateTime.parse(m['joined'] as String),
+    progress: (m['progress'] as num).toInt(),
+    rewarded: m['rewarded'] as bool,
+    avatar: m['avatar'] as String?,
   );
 }

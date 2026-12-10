@@ -130,6 +130,8 @@ class _WalletScreenState extends State<WalletScreen> {
                 s,
                 app.withdrawals.map(
                   (w) => ListTile(
+                    key: Key('wd_${w.id}'),
+                    onTap: () => showWithdrawalDetail(context, w),
                     leading: const AppIcon(
                       VIcons.giftFill,
                       color: VelloColors.pink,
@@ -357,4 +359,112 @@ class _EarningsChartState extends State<EarningsChart> {
       ],
     );
   }
+}
+
+/// Bottom sheet with where a cash out is: requested, in review, approved,
+/// sent (or rejected with the reason).
+Future<void> showWithdrawalDetail(BuildContext context, Withdrawal w) {
+  final s = S.of(context);
+  final date = DateFormat.yMMMd(s.lang).add_Hm();
+  final rejected = w.status == WithdrawalStatus.rejected;
+  final order = [
+    WithdrawalStatus.pending,
+    WithdrawalStatus.reviewing,
+    WithdrawalStatus.approved,
+    WithdrawalStatus.paid,
+  ];
+  final reached = rejected ? 0 : order.indexOf(w.status);
+  final steps = [
+    for (var i = 0; i < order.length; i++)
+      (s.t('step_${order[i].name}'), i <= reached),
+    if (rejected) (s.t('step_rejected'), true),
+  ];
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: VelloColors.card,
+    builder: (c) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: Column(
+          key: const Key('wd_detail'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '\u0024${Economy.coinsToUsd(w.coins).toStringAsFixed(2)}',
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                WithdrawalStatusChip(w.status),
+              ],
+            ),
+            Text(
+              '${w.destination}, ${date.format(w.createdAt)}',
+              style: TextStyle(color: VelloColors.muted, fontSize: 13),
+            ),
+            const SizedBox(height: 18),
+            for (var i = 0; i < steps.length; i++)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Column(
+                    children: [
+                      Container(
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: steps[i].$2
+                              ? (rejected && i == steps.length - 1
+                                    ? VelloColors.pink
+                                    : VelloColors.green)
+                              : VelloColors.cardHigh,
+                        ),
+                      ),
+                      if (i < steps.length - 1)
+                        Container(
+                          width: 2,
+                          height: 26,
+                          color: steps[i + 1].$2
+                              ? VelloColors.green
+                              : VelloColors.cardHigh,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      steps[i].$1,
+                      style: TextStyle(
+                        fontWeight: steps[i].$2
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                        color: steps[i].$2
+                            ? VelloColors.text
+                            : VelloColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            if (w.rejectReason != null) ...[
+              const SizedBox(height: 8),
+              Text(w.rejectReason!, style: TextStyle(color: VelloColors.muted)),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              s.t(rejected ? 'wdRefunded' : 'wdEta'),
+              style: TextStyle(color: VelloColors.muted, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

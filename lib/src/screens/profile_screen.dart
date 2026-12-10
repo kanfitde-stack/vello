@@ -8,7 +8,7 @@ import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
-import 'settings_screens.dart' show appVersion;
+import '../version.dart';
 import 'leaderboard_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -19,12 +19,28 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _code = TextEditingController();
+  final _promo = TextEditingController();
   String? _codeMsg;
+  String? _promoMsg;
 
   @override
   void dispose() {
     _code.dispose();
+    _promo.dispose();
     super.dispose();
+  }
+
+  Future<void> _redeem() async {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    if (_promo.text.trim().isEmpty) return;
+    try {
+      final got = await app.run((r) => r.redeemPromo(_promo.text));
+      _promo.clear();
+      setState(() => _promoMsg = '+$got ${s.t('coins')}');
+    } catch (e) {
+      setState(() => _promoMsg = s.error(e));
+    }
   }
 
   Future<void> _apply() async {
@@ -238,6 +254,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 8),
                       Text(
                         _codeMsg!,
+                        style: TextStyle(color: VelloColors.cyan, fontSize: 13),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.t('promoCode'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('promo_input'),
+                            controller: _promo,
+                            textCapitalization: TextCapitalization.characters,
+                            decoration: InputDecoration(
+                              hintText: s.t('promoHint'),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          key: const Key('promo_redeem'),
+                          onPressed: _redeem,
+                          child: Text(s.t('redeem')),
+                        ),
+                      ],
+                    ),
+                    if (_promoMsg != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _promoMsg!,
+                        key: const Key('promo_msg'),
                         style: TextStyle(color: VelloColors.cyan, fontSize: 13),
                       ),
                     ],

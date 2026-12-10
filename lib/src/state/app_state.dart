@@ -7,6 +7,7 @@ import '../data/ads.dart';
 import '../data/auth_gateway.dart';
 import '../data/models.dart';
 import '../data/rewards_repository.dart';
+import '../version.dart';
 
 /// App-wide state: balance, history and withdrawals, refreshed from the
 /// repository after every action, plus small device settings.
@@ -57,6 +58,29 @@ class AppState extends ChangeNotifier {
   final SharedPreferences? _prefs;
 
   int balance = 0;
+
+  /// Unread messages for the bell badge.
+  int unreadNotifs = 0;
+
+  /// Server settings (min_version, latest_version).
+  Map<String, String> config = const {};
+
+  /// This build is older than the server's minimum: block and ask to update.
+  bool get updateRequired =>
+      isOlderVersion(appVersion, config['min_version'] ?? '0.0.0');
+
+  /// A newer version exists (soft banner).
+  bool get updateAvailable =>
+      isOlderVersion(appVersion, config['latest_version'] ?? '0.0.0');
+
+  Future<void> loadConfig() async {
+    try {
+      config = await repo.appConfig();
+      notifyListeners();
+    } catch (_) {
+      // Offline or older server: keep going.
+    }
+  }
 
   /// Lifetime coins earned (drives the player level).
   int lifetimeEarned = 0;
@@ -111,7 +135,13 @@ class AppState extends ChangeNotifier {
       repo.history(),
       repo.withdrawals(),
       repo.profile().then<Profile?>((p) => p).catchError((_) => null),
+      repo
+          .notifications()
+          .then<NotificationFeed?>((f) => f)
+          .catchError((_) => null),
     ]);
+    final feed = results[4] as NotificationFeed?;
+    if (feed != null) unreadNotifs = feed.unread;
     balance = results[0] as int;
     history = results[1] as List<LedgerEntry>;
     withdrawals = results[2] as List<Withdrawal>;

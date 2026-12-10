@@ -30,6 +30,35 @@ class HomeScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 24),
             children: [
               const _TopBar(),
+              if (app.updateAvailable)
+                Container(
+                  key: const Key('update_banner'),
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: VelloColors.cyan.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        VIcons.rocketFill,
+                        color: VelloColors.cyan,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          s.t('updateAvailable'),
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               // Stories row: daily bonus + games.
               SizedBox(
                 height: 98,
@@ -169,8 +198,14 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           IconButton(
+            key: const Key('open_notifications'),
             onPressed: () => context.push('/notifications'),
-            icon: const Icon(VIcons.bell),
+            icon: Badge(
+              isLabelVisible: app.unreadNotifs > 0,
+              backgroundColor: VelloColors.pink,
+              label: Text('${app.unreadNotifs}'),
+              child: const Icon(VIcons.bell),
+            ),
           ),
         ],
       ),

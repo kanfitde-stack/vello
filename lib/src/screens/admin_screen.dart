@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
@@ -151,71 +152,92 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('admTitle'))),
-      body: FutureBuilder<(AdminStats, List<AdminWithdrawal>)>(
-        future: _data,
-        builder: (context, snap) {
-          if (snap.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(s.error(snap.error!), textAlign: TextAlign.center),
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(s.t('admTitle')),
+          bottom: TabBar(
+            tabs: [
+              Tab(key: const Key('adm_tab_cash'), text: s.t('admTabCash')),
+              Tab(
+                key: const Key('adm_tab_players'),
+                text: s.t('admTabPlayers'),
               ),
-            );
-          }
-          if (!snap.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final (stats, list) = snap.data!;
-          return RefreshIndicator(
-            color: VelloColors.pink,
-            onRefresh: () async => _reload(),
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 32),
-              children: [
-                _StatsBlock(stats),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: SegmentedButton<String>(
-                    key: const Key('adm_filter'),
-                    showSelectedIcon: false,
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: VelloColors.pink,
-                      selectedForegroundColor: Colors.white,
-                    ),
-                    segments: [
-                      for (final f in const ['open', 'paid', 'rejected'])
-                        ButtonSegment(value: f, label: Text(s.t('admF_$f'))),
-                    ],
-                    selected: {_filter},
-                    onSelectionChanged: (v) {
-                      _filter = v.first;
-                      _reload();
-                    },
-                  ),
-                ),
-                if (list.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(40),
-                    child: Text(
-                      s.t(_filter == 'open' ? 'admEmptyOpen' : 'admEmpty'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: VelloColors.muted),
-                    ),
-                  ),
-                for (final w in list)
-                  _RequestCard(
-                    w,
-                    onPaid: () => _markPaid(w),
-                    onReject: () => _reject(w),
-                    onMore: (c) => _more(w, c),
-                  ),
-              ],
+              Tab(key: const Key('adm_tab_tools'), text: s.t('admTabTools')),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [_cashouts(s), const _PlayersTab(), const _ToolsTab()],
+        ),
+      ),
+    );
+  }
+
+  Widget _cashouts(S s) {
+    return FutureBuilder<(AdminStats, List<AdminWithdrawal>)>(
+      future: _data,
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(s.error(snap.error!), textAlign: TextAlign.center),
             ),
           );
-        },
-      ),
+        }
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final (stats, list) = snap.data!;
+        return RefreshIndicator(
+          color: VelloColors.pink,
+          onRefresh: () async => _reload(),
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              _StatsBlock(stats),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: SegmentedButton<String>(
+                  key: const Key('adm_filter'),
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: VelloColors.pink,
+                    selectedForegroundColor: Colors.white,
+                  ),
+                  segments: [
+                    for (final f in const ['open', 'paid', 'rejected'])
+                      ButtonSegment(value: f, label: Text(s.t('admF_$f'))),
+                  ],
+                  selected: {_filter},
+                  onSelectionChanged: (v) {
+                    _filter = v.first;
+                    _reload();
+                  },
+                ),
+              ),
+              if (list.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(40),
+                  child: Text(
+                    s.t(_filter == 'open' ? 'admEmptyOpen' : 'admEmpty'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: VelloColors.muted),
+                  ),
+                ),
+              for (final w in list)
+                _RequestCard(
+                  w,
+                  onPaid: () => _markPaid(w),
+                  onReject: () => _reject(w),
+                  onMore: (c) => _more(w, c),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -488,6 +510,498 @@ class _RequestCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ players
+
+class _PlayersTab extends StatefulWidget {
+  const _PlayersTab();
+
+  @override
+  State<_PlayersTab> createState() => _PlayersTabState();
+}
+
+class _PlayersTabState extends State<_PlayersTab>
+    with AutomaticKeepAliveClientMixin {
+  final _q = TextEditingController();
+  Future<List<AdminPlayer>>? _results;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  void _search() {
+    final repo = AppScope.of(context).repo;
+    setState(() {
+      _results = repo.adminFindPlayers(_q.text);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final s = S.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        TextField(
+          key: const Key('adm_search'),
+          controller: _q,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _search(),
+          decoration: InputDecoration(
+            hintText: s.t('admSearchHint'),
+            prefixIcon: const Icon(VIcons.magnifyingGlass),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_results != null)
+          FutureBuilder<List<AdminPlayer>>(
+            future: _results,
+            builder: (context, snap) {
+              if (snap.hasError) return Text(s.error(snap.error!));
+              final list = snap.data;
+              if (list == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (list.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    s.t('admNoPlayers'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: VelloColors.muted),
+                  ),
+                );
+              }
+              return Column(
+                children: [
+                  for (final p in list)
+                    ListTile(
+                      key: const Key('adm_player'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Avatar(null),
+                      title: Text(
+                        '@${p.handle}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '${p.email ?? ''}\n${s.t('admDays').replaceAll('{n}', '${p.accountDays}')}',
+                        style: TextStyle(
+                          color: VelloColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                      isThreeLine: true,
+                      trailing: CoinAmount(p.balance, size: 14),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => AdminPlayerScreen(userId: p.userId),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// One player: balance, recent coins, and owner actions.
+class AdminPlayerScreen extends StatefulWidget {
+  const AdminPlayerScreen({super.key, required this.userId});
+  final String userId;
+
+  @override
+  State<AdminPlayerScreen> createState() => _AdminPlayerScreenState();
+}
+
+class _AdminPlayerScreenState extends State<AdminPlayerScreen> {
+  late Future<AdminPlayer> _p;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _p = AppScope.of(context).repo.adminPlayer(widget.userId);
+  }
+
+  void _reload() {
+    final repo = AppScope.of(context).repo;
+    setState(() {
+      _p = repo.adminPlayer(widget.userId);
+    });
+  }
+
+  Future<void> _adjust() async {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final amount = TextEditingController();
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(s.t('admAdjust')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('adm_adj_amount'),
+              controller: amount,
+              keyboardType: const TextInputType.numberWithOptions(signed: true),
+              decoration: InputDecoration(hintText: s.t('admAdjustHint')),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('adm_adj_reason'),
+              controller: reason,
+              decoration: InputDecoration(hintText: s.t('admReasonPrivate')),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(s.t('cancel')),
+          ),
+          FilledButton(
+            key: const Key('adm_adj_save'),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(s.t('save')),
+          ),
+        ],
+      ),
+    );
+    final n = int.tryParse(amount.text.trim());
+    if (ok != true || n == null) return;
+    try {
+      await app.run((r) => r.adminAdjustCoins(widget.userId, n, reason.text));
+      messenger.showSnackBar(SnackBar(content: Text(s.t('admDoneSaved'))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(s.error(e))));
+    }
+    if (mounted) _reload();
+  }
+
+  Future<void> _ban(AdminPlayer p) async {
+    final s = S.of(context);
+    final repo = AppScope.of(context).repo;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await repo.adminSetBanned(p.userId, !p.isBanned);
+      messenger.showSnackBar(SnackBar(content: Text(s.t('admDoneSaved'))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(s.error(e))));
+    }
+    if (mounted) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final date = DateFormat.MMMd(s.lang).add_Hm();
+    return Scaffold(
+      appBar: AppBar(title: Text(s.t('admPlayer'))),
+      body: FutureBuilder<AdminPlayer>(
+        future: _p,
+        builder: (context, snap) {
+          if (snap.hasError) return Center(child: Text(s.error(snap.error!)));
+          final p = snap.data;
+          if (p == null)
+            return const Center(child: CircularProgressIndicator());
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                '@${p.handle}',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              if (p.email != null)
+                Text(p.email!, style: TextStyle(color: VelloColors.muted)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  CoinAmount(p.balance, size: 26, weight: FontWeight.w900),
+                  const Spacer(),
+                  Text(
+                    '${s.t('gamesPlayed')}: ${p.games}',
+                    style: TextStyle(color: VelloColors.muted),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('adm_adjust'),
+                      onPressed: _adjust,
+                      child: Text(s.t('admAdjust')),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _ban(p),
+                      child: Text(s.t(p.isBanned ? 'admUnban' : 'admBan')),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              for (final e in p.ledger)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(s.t(e.labelKey)),
+                  subtitle: Text(
+                    date.format(e.createdAt.toLocal()),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 11),
+                  ),
+                  trailing: Text(
+                    '${e.amount > 0 ? '+' : ''}${formatCoins(e.amount)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: e.amount > 0
+                          ? VelloColors.green
+                          : VelloColors.text,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ tools
+
+class _ToolsTab extends StatefulWidget {
+  const _ToolsTab();
+
+  @override
+  State<_ToolsTab> createState() => _ToolsTabState();
+}
+
+class _ToolsTabState extends State<_ToolsTab>
+    with AutomaticKeepAliveClientMixin {
+  final _title = TextEditingController();
+  final _body = TextEditingController();
+  final _code = TextEditingController();
+  final _coins = TextEditingController(text: '100');
+  final _uses = TextEditingController(text: '100');
+  final _days = TextEditingController(text: '7');
+  final _minV = TextEditingController();
+  final _latestV = TextEditingController();
+  Future<List<PromoCode>>? _promos;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = AppScope.of(context);
+    _promos ??= app.repo.adminPromos();
+    if (_minV.text.isEmpty) {
+      _minV.text = app.config['min_version'] ?? '0.0.0';
+      _latestV.text = app.config['latest_version'] ?? '0.0.0';
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      _title,
+      _body,
+      _code,
+      _coins,
+      _uses,
+      _days,
+      _minV,
+      _latestV,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _do(Future<void> Function() f, String doneKey) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await f();
+      messenger.showSnackBar(SnackBar(content: Text(s.t(doneKey))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(s.error(e))));
+    }
+  }
+
+  Widget _section(String title, List<Widget> children) => Padding(
+    padding: const EdgeInsets.only(bottom: 22),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 10),
+        ...children,
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final repo = app.repo;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _section(s.t('admBroadcast'), [
+          TextField(
+            key: const Key('adm_bc_title'),
+            controller: _title,
+            maxLength: 80,
+            decoration: InputDecoration(hintText: s.t('admBcTitle')),
+          ),
+          TextField(
+            key: const Key('adm_bc_body'),
+            controller: _body,
+            maxLines: 3,
+            maxLength: 500,
+            decoration: InputDecoration(hintText: s.t('admBcBody')),
+          ),
+          FilledButton(
+            key: const Key('adm_bc_send'),
+            onPressed: () => _do(() async {
+              await repo.adminBroadcast(_title.text, _body.text);
+              _title.clear();
+              _body.clear();
+              await app.refresh();
+            }, 'admBcSent'),
+            child: Text(s.t('admBcSend')),
+          ),
+        ]),
+        _section(s.t('admPromos'), [
+          TextField(
+            key: const Key('adm_promo_code'),
+            controller: _code,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(hintText: s.t('admPromoCode')),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final (c, label) in [
+                (_coins, s.t('coins')),
+                (_uses, s.t('admPromoUses')),
+                (_days, s.t('admPromoDays')),
+              ]) ...[
+                Expanded(
+                  child: TextField(
+                    controller: c,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: label),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            key: const Key('adm_promo_create'),
+            onPressed: () => _do(() async {
+              await repo.adminCreatePromo(
+                _code.text,
+                int.tryParse(_coins.text) ?? 0,
+                maxUses: int.tryParse(_uses.text) ?? 0,
+                days: int.tryParse(_days.text),
+              );
+              _code.clear();
+              setState(() {
+                _promos = repo.adminPromos();
+              });
+            }, 'admDoneSaved'),
+            child: Text(s.t('admPromoCreate')),
+          ),
+          FutureBuilder<List<PromoCode>>(
+            future: _promos,
+            builder: (context, snap) => Column(
+              children: [
+                for (final p in snap.data ?? const <PromoCode>[])
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text(
+                      p.code,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Text(
+                      '${p.uses}/${p.maxUses}',
+                      style: TextStyle(color: VelloColors.muted),
+                    ),
+                    trailing: CoinAmount(p.coins, size: 13),
+                    onTap: () => Clipboard.setData(ClipboardData(text: p.code)),
+                  ),
+              ],
+            ),
+          ),
+        ]),
+        _section(s.t('admVersions'), [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _minV,
+                  decoration: InputDecoration(labelText: s.t('admMinVersion')),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _latestV,
+                  decoration: InputDecoration(
+                    labelText: s.t('admLatestVersion'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            s.t('admVersionHint'),
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () => _do(() async {
+              await repo.adminSetConfig('min_version', _minV.text.trim());
+              await repo.adminSetConfig('latest_version', _latestV.text.trim());
+              await app.loadConfig();
+            }, 'admDoneSaved'),
+            child: Text(s.t('save')),
+          ),
+        ]),
+      ],
     );
   }
 }

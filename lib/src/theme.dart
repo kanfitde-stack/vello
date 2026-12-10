@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'icons.dart';
+
 /// Vello look: true black, white type, flat surfaces, hairline dividers,
 /// one hot accent (pink) and one cool accent (cyan). Gold is only for coins.
 class VelloPalette {
@@ -498,4 +500,35 @@ class _MarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MarkPainter old) => true;
+}
+
+/// Icon and colour for an avatar id (see avatarIds). Unknown or null ids
+/// get the default.
+(IconData, Color) avatarStyle(String? id) => switch (id) {
+  'cat' => (VIcons.catFill, const Color(0xFFFF2D6F)),
+  'ghost' => (VIcons.ghostFill, const Color(0xFF6C3BFF)),
+  'alien' => (VIcons.alienFill, const Color(0xFF00B37E)),
+  'robot' => (VIcons.robotFill, const Color(0xFF2F6FD6)),
+  'crown' => (VIcons.crownFill, const Color(0xFFC98A00)),
+  'rocket' => (VIcons.rocketFill, const Color(0xFF0FB5C9)),
+  'lightning' => (VIcons.lightningFill, const Color(0xFFFF9500)),
+  _ => (VIcons.pawPrintFill, const Color(0xFFFF5A36)),
+};
+
+/// Round avatar: white icon on its colour.
+class Avatar extends StatelessWidget {
+  const Avatar(this.id, {super.key, this.size = 40});
+  final String? id;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color) = avatarStyle(id);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: Icon(icon, color: Colors.white, size: size * 0.5),
+    );
+  }
 }

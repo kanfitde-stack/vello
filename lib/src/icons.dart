@@ -93,4 +93,13 @@ abstract final class VIcons {
   static const medalFill = IconData(0xe320, fontFamily: 'PhosphorFill');
   static const timerFill = IconData(0xe492, fontFamily: 'PhosphorFill');
   static const targetFill = IconData(0xe47c, fontFamily: 'PhosphorFill');
+  static const catFill = IconData(0xe748, fontFamily: 'PhosphorFill');
+  static const ghostFill = IconData(0xe62a, fontFamily: 'PhosphorFill');
+  static const alienFill = IconData(0xe8a6, fontFamily: 'PhosphorFill');
+  static const robotFill = IconData(0xe762, fontFamily: 'PhosphorFill');
+  static const rocketFill = IconData(0xe3fc, fontFamily: 'PhosphorFill');
+  static const magnifyingGlass = IconData(
+    0xe30c,
+    fontFamily: 'PhosphorRegular',
+  );
 }

@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/economy.dart';
 import '../data/models.dart';
+import '../data/rewards_repository.dart';
+import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -29,6 +31,7 @@ class SpinScreenState extends State<SpinScreen>
   late Animation<double> _angle = const AlwaysStoppedAnimation(0);
 
   bool? _available;
+  bool _extraUsed = false;
   bool _busy = false;
   bool _done = false;
   SpinResult? result;
@@ -62,13 +65,46 @@ class SpinScreenState extends State<SpinScreen>
     }
   }
 
-  Future<void> _spin() async {
+  /// Watch a rewarded ad, then spin once more (once a day).
+  Future<void> _extra() async {
     final s = S.of(context);
     final app = AppScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
-      final r = await app.repo.spinWheel();
+      final watched = await app.ads.showRewarded(userId: app.repo.userId);
+      if (!watched) return;
+      await app.run((r) => r.afterAdWatched());
+      // The server credits the ad first; wait for it before spinning.
+      var ok = false;
+      for (var i = 0; i < 5 && !ok; i++) {
+        ok = await app.repo.extraSpinAvailable();
+        if (!ok) await Future<void>.delayed(const Duration(seconds: 1));
+      }
+      if (!ok) throw RewardsException('no_extra_spin');
+      setState(() {
+        _extraUsed = true;
+        _done = false;
+        result = null;
+      });
+      _ctrl.reset();
+      await _spin(extra: true);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(s.error(e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _spin({bool extra = false}) async {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final r = extra
+          ? await app.repo.spinWheelExtra()
+          : await app.repo.spinWheel();
       // Land the middle of the drawn slot under the pointer (top), after
       // six full turns.
       final target = 6 * 2 * pi - (r.slot + 0.5) * _seg;
@@ -185,7 +221,7 @@ class SpinScreenState extends State<SpinScreen>
                 height: 54,
                 child: FilledButton(
                   key: const Key('spin_go'),
-                  onPressed: canSpin ? _spin : null,
+                  onPressed: canSpin ? () => _spin() : null,
                   child: Text(
                     _available == false || _done
                         ? s.t('spinTomorrow')
@@ -197,7 +233,19 @@ class SpinScreenState extends State<SpinScreen>
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 44,
+                child: _done && !_extraUsed
+                    ? TextButton.icon(
+                        key: const Key('spin_extra'),
+                        onPressed: _busy ? null : _extra,
+                        icon: const Icon(VIcons.playCircleFill),
+                        label: Text(s.t('spinExtra')),
+                      )
+                    : null,
+              ),
+              const SizedBox(height: 14),
             ],
           ),
         ),

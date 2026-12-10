@@ -568,4 +568,121 @@ void main() {
     expect(find.byKey(const Key('level_up')), findsOneWidget);
     expect(find.text('You are now Silver'), findsOneWidget);
   });
+  testWidgets('promo code in profile adds coins once', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.byKey(const Key('promo_input')),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
+    await tester.enterText(find.byKey(const Key('promo_input')), 'welcome50');
+    await tester.tap(find.byKey(const Key('promo_redeem')));
+    await tester.pumpAndSettle();
+    expect(state.balance, 50);
+    await tester.enterText(find.byKey(const Key('promo_input')), 'welcome50');
+    await tester.tap(find.byKey(const Key('promo_redeem')));
+    await tester.pumpAndSettle();
+    expect(find.text('You already used this code'), findsOneWidget);
+    expect(state.balance, 50);
+  });
+
+  testWidgets('owner message shows a badge and appears in notifications', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await state.repo.adminBroadcast('Eid bonus', 'Double coins today');
+    await state.refresh();
+    await tester.pumpAndSettle();
+    expect(state.unreadNotifs, 1);
+    await tester.tap(find.byKey(const Key('open_notifications')));
+    await tester.pumpAndSettle();
+    expect(find.text('Eid bonus'), findsOneWidget);
+    expect(find.text('Double coins today'), findsOneWidget);
+    expect(state.unreadNotifs, 0);
+  });
+
+  testWidgets('spin again after watching an ad', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('story_spin')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('spin_go')));
+    await tester.pumpAndSettle();
+    final first = state.balance;
+    await tester.tap(find.byKey(const Key('spin_extra')));
+    await tester.pumpAndSettle();
+    // Ad coins + a second prize.
+    expect(state.balance, greaterThan(first + Economy.coinsPerAd));
+    expect(find.byKey(const Key('spin_extra')), findsNothing);
+  });
+
+  testWidgets('cash out detail shows the status timeline', (tester) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    repo.debugCredit(10000);
+    final w = await repo.requestWithdrawal(
+      coins: 10000,
+      method: PayoutMethod.paypal,
+      destination: 'me@x.co',
+    );
+    await state.refresh();
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Withdrawals').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('wd_${w.id}')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('wd_detail')), findsOneWidget);
+    expect(find.text('Requested'), findsOneWidget);
+    expect(find.text('Sent'), findsOneWidget);
+  });
+
+  testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_admin')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('adm_tab_tools')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('adm_bc_title')), 'Hello');
+    await tester.tap(find.byKey(const Key('adm_bc_send')));
+    await tester.pumpAndSettle();
+    expect((await state.repo.notifications()).items.first.title, 'Hello');
+
+    await tester.enterText(find.byKey(const Key('adm_promo_code')), 'EID2026');
+    await tester.ensureVisible(find.byKey(const Key('adm_promo_create')));
+    await tester.tap(find.byKey(const Key('adm_promo_create')));
+    await tester.pumpAndSettle();
+    expect(find.text('EID2026'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('adm_tab_players')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('adm_search')), 'play');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_player')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_adjust')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('adm_adj_amount')), '250');
+    await tester.enterText(find.byKey(const Key('adm_adj_reason')), 'gift');
+    await tester.tap(find.byKey(const Key('adm_adj_save')));
+    await tester.pumpAndSettle();
+    expect(state.balance, 250);
+  });
+
+  testWidgets('too old a version blocks the app with an update screen', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await state.repo.adminSetConfig('min_version', '99.0.0');
+    await state.loadConfig();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('update_required')), findsOneWidget);
+  });
 }

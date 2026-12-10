@@ -8,8 +8,8 @@ import '../l10n/legal.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../version.dart';
 
-const appVersion = '0.3.0';
 const supportEmail = 'support@vello.app';
 
 class _Group extends StatelessWidget {

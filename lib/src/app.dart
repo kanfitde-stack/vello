@@ -24,6 +24,7 @@ import 'screens/leaderboard_screen.dart';
 import 'screens/offers_screen.dart';
 import 'screens/settings_screens.dart';
 import 'screens/withdraw_screen.dart';
+import 'l10n/strings.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 
@@ -178,5 +179,53 @@ class _VelloAppState extends State<VelloApp> {
     supportedLocales: const [Locale('ar'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     routerConfig: _router,
+    builder: (context, child) =>
+        widget.state.updateRequired ? const UpdateRequiredScreen() : child!,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    widget.state.loadConfig();
+  }
+}
+
+/// Shown instead of the app when the server says this version is too old
+/// (for example after a change to how coins are paid).
+class UpdateRequiredScreen extends StatelessWidget {
+  const UpdateRequiredScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            key: const Key('update_required'),
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const VelloMark(size: 64, tile: true),
+              const SizedBox(height: 24),
+              Text(
+                s.t('updateTitle'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                s.t('updateBody'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: VelloColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
