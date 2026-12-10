@@ -1328,6 +1328,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('game of the day'), findsOneWidget);
   });
+  testWidgets('hide balance on home; owner activity log lists actions', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    expect(find.byKey(const Key('balance_hidden')), findsNothing);
+    await tester.tap(find.byKey(const Key('hide_balance')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('balance_hidden')), findsOneWidget);
+    expect(state.hideBalance, isTrue);
+    await tester.tap(find.byKey(const Key('hide_balance')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('balance_hidden')), findsNothing);
+
+    await state.repo.adminStartBoost(3);
+    await state.repo.adminSetNotice('Eid');
+    final log = await state.repo.adminActivity();
+    expect(log.map((a) => a.action), ['notice', 'boost']);
+    expect(log.last.summary, 'hours: 3');
+  });
+
+  test('new achievements: weekly challenge and 100 rounds count', () async {
+    final now = DateTime.utc(2026, 12, 10, 12);
+    final repo = DemoRewardsRepository(clock: () => now)..gameOfDayOn = false;
+    for (var i = 0; i < 30; i++) {
+      final id = await repo.startGame('memory');
+      await repo.finishGame(id, 20);
+    }
+    await repo.claimWeeklyChallenge();
+    final list = await repo.achievements();
+    final weekly = list.firstWhere((a) => a.id == 'weekly_1');
+    expect(weekly.ready, isTrue);
+    expect(list.firstWhere((a) => a.id == 'games_100').progress, 30);
+    expect(await repo.claimAchievement('weekly_1'), 50);
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {

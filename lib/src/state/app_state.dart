@@ -155,6 +155,10 @@ class AppState extends ChangeNotifier {
   bool get shouldAskRating => prompts && !pref('asked_rating', def: false);
   Future<void> markAskedRating() => setPref('asked_rating', true);
 
+  /// Balance hidden on home (privacy in public).
+  bool get hideBalance => pref('hide_balance', def: false);
+  void toggleHideBalance() => setPref('hide_balance', !hideBalance);
+
   static const _kEmail = 'last_payout_email';
   String? _memEmail;
 

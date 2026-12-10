@@ -941,6 +941,19 @@ class _ToolsTabState extends State<_ToolsTab>
               ],
             ),
         ]),
+        _section(s.t('admActivity'), [
+          OutlinedButton.icon(
+            key: const Key('adm_activity'),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: VelloColors.bg,
+              builder: (_) => const _ActivitySheet(),
+            ),
+            icon: const Icon(VIcons.fileText, size: 18),
+            label: Text(s.t('admActivityOpen')),
+          ),
+        ]),
         _section(s.t('admNotice'), [
           Text(
             (app.config['notice'] ?? '').isEmpty
@@ -1404,6 +1417,68 @@ class _DailyChart extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Everything the owner did, newest first.
+class _ActivitySheet extends StatelessWidget {
+  const _ActivitySheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final fmt = DateFormat.MMMd(s.lang).add_Hm();
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.95,
+      builder: (context, scroll) => FutureBuilder<List<AdminAction>>(
+        future: AppScope.of(context).repo.adminActivity(),
+        builder: (context, snap) {
+          final list = snap.data;
+          if (list == null) return const Skeleton(blocks: [56, 56, 56]);
+          return ListView(
+            key: const Key('adm_activity_list'),
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              Text(
+                s.t('admActivity'),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (list.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    s.t('admActivityNone'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: VelloColors.muted),
+                  ),
+                ),
+              for (final a in list)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '${a.action} · ${a.target}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    [
+                      fmt.format(a.createdAt.toLocal()),
+                      if (a.summary.isNotEmpty) a.summary,
+                    ].join('\n'),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

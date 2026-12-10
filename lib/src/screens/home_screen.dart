@@ -200,7 +200,12 @@ class _TopBar extends StatelessWidget {
                 color: VelloColors.cardHigh,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: CoinAmount(app.balance, size: 14, weight: FontWeight.w800),
+              child: app.hideBalance
+                  ? const Text(
+                      '•••',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    )
+                  : CoinAmount(app.balance, size: 14, weight: FontWeight.w800),
             ),
           ),
           IconButton(
@@ -242,32 +247,64 @@ class _BalanceBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            s.t('balance'),
-            style: TextStyle(color: VelloColors.muted, fontSize: 13),
-          ),
-          const SizedBox(height: 2),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 10,
+          Row(
             children: [
-              // Counts up (or down) to the new balance.
-              TweenAnimationBuilder<int>(
-                tween: IntTween(end: coins),
-                duration: const Duration(milliseconds: 700),
-                curve: Curves.easeOutCubic,
-                builder: (_, v, _) =>
-                    CoinAmount(v, size: 34, weight: FontWeight.w900),
+              Text(
+                s.t('balance'),
+                style: TextStyle(color: VelloColors.muted, fontSize: 13),
               ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(
-                  '≈ \$${Economy.coinsToUsd(coins).toStringAsFixed(2)}',
-                  style: TextStyle(color: VelloColors.muted, fontSize: 15),
+              const SizedBox(width: 4),
+              InkResponse(
+                key: const Key('hide_balance'),
+                radius: 18,
+                onTap: app.toggleHideBalance,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    app.hideBalance ? VIcons.eyeSlash : VIcons.eye,
+                    size: 16,
+                    color: VelloColors.muted,
+                    semanticLabel: s.t(
+                      app.hideBalance ? 'showBalance' : 'hideBalance',
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 2),
+          if (app.hideBalance)
+            const Text(
+              '••••••',
+              key: Key('balance_hidden'),
+              style: TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
+              ),
+            )
+          else
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 10,
+              children: [
+                // Counts up (or down) to the new balance.
+                TweenAnimationBuilder<int>(
+                  tween: IntTween(end: coins),
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) =>
+                      CoinAmount(v, size: 34, weight: FontWeight.w900),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    '≈ \$${Economy.coinsToUsd(coins).toStringAsFixed(2)}',
+                    style: TextStyle(color: VelloColors.muted, fontSize: 15),
+                  ),
+                ),
+              ],
+            ),
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(2),

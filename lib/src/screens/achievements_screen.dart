@@ -123,7 +123,7 @@ class _Row extends StatelessWidget {
                   : VelloColors.cardHigh,
             ),
             child: Icon(
-              VIcons.medalFill,
+              achievementIcon(a.id),
               color: a.unlocked ? VelloColors.gold : VelloColors.muted,
               size: 24,
             ),
@@ -178,3 +178,15 @@ class _Row extends StatelessWidget {
     );
   }
 }
+
+IconData achievementIcon(String id) => switch (id) {
+  'first_game' || 'games_50' || 'games_100' => VIcons.gameControllerFill,
+  'streak_7' => VIcons.fireFill,
+  'earn_1k' || 'earn_10k' => VIcons.coinsFill,
+  'first_cashout' => VIcons.giftFill,
+  'invite_1' || 'invite_5' => VIcons.usersThreeFill,
+  'spin_7' => VIcons.pokerChipFill,
+  'weekly_1' => VIcons.trophyFill,
+  'gotd_7' => VIcons.lightningFill,
+  _ => VIcons.medalFill,
+};

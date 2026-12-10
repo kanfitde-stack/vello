@@ -67,6 +67,9 @@ class Economy {
     ('spin_7', 7, 30),
     ('ads_25', 25, 30),
     ('offer_1', 1, 50),
+    ('games_100', 100, 150),
+    ('weekly_1', 1, 50),
+    ('gotd_7', 7, 40),
   ];
 
   static double coinsToUsd(int coins) => coins / coinsPerUsd;

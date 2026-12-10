@@ -807,3 +807,33 @@ int? daysToCashout({
   if (perDay <= 0) return null;
   return ((target - balance) / perDay).ceil();
 }
+
+/// One line of the owner's activity log.
+class AdminAction {
+  const AdminAction({
+    required this.action,
+    required this.target,
+    required this.detail,
+    required this.createdAt,
+    required this.admin,
+  });
+  final String action;
+  final String target;
+  final Map<String, dynamic> detail;
+  final DateTime createdAt;
+  final String admin;
+
+  factory AdminAction.fromJson(Map<String, dynamic> m) => AdminAction(
+    action: m['action'] as String,
+    target: (m['target'] as String?) ?? '',
+    detail: Map<String, dynamic>.from((m['detail'] as Map?) ?? const {}),
+    createdAt: DateTime.parse(m['created_at'] as String),
+    admin: (m['admin'] as String?) ?? 'owner',
+  );
+
+  /// Short readable detail, e.g. "amount: 50, reason: bug".
+  String get summary => detail.entries
+      .where((e) => '${e.value}'.isNotEmpty)
+      .map((e) => '${e.key}: ${e.value}')
+      .join(', ');
+}

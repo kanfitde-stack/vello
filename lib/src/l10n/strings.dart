@@ -816,6 +816,20 @@ class S {
       'ادعُ ربعك: لما يجمعون 1,000 عملة تاخذون 200 أنت وهم.',
       'Invite friends: when they reach 1,000 coins you both get 200.',
     ],
+    'ach_games_100': ['لاعب محترف', 'Pro player'],
+    'ach_games_100_d': ['العب 100 جولة', 'Play 100 rounds'],
+    'ach_weekly_1': ['بطل الأسبوع', 'Week champion'],
+    'ach_weekly_1_d': ['خلّص تحدي الأسبوع', 'Finish a weekly challenge'],
+    'ach_gotd_7': ['وفي للعبة اليوم', 'Daily pick fan'],
+    'ach_gotd_7_d': [
+      'العب لعبة اليوم 7 أيام',
+      'Play the game of the day on 7 days',
+    ],
+    'admActivity': ['سجل نشاطك', 'Your activity'],
+    'admActivityOpen': ['افتح السجل', 'Open the log'],
+    'admActivityNone': ['ما في شي للحين', 'Nothing yet'],
+    'hideBalance': ['إخفاء الرصيد', 'Hide balance'],
+    'showBalance': ['إظهار الرصيد', 'Show balance'],
   };
 
   String t(String key) {

@@ -166,6 +166,9 @@ abstract class RewardsRepository {
   /// Notice on every player's home; empty hides it.
   Future<void> adminSetNotice(String text);
 
+  /// Owner actions, newest first (last 100).
+  Future<List<AdminAction>> adminActivity();
+
   /// Double coins from games for [hours] (1-24). Returns the end time.
   Future<DateTime> adminStartBoost(int hours);
   Future<void> adminStopBoost();
@@ -623,7 +626,9 @@ class DemoRewardsRepository implements RewardsRepository {
         )
         .fold(0, (a, e) => a + e.amount);
     return switch (id) {
-      'first_game' || 'games_50' => _gamesPlayed,
+      'first_game' || 'games_50' || 'games_100' => _gamesPlayed,
+      'weekly_1' => count((e) => (e.note ?? '').startsWith('weekly:')),
+      'gotd_7' => count((e) => (e.note ?? '').startsWith('gotd:')),
       'streak_7' => _streak >= 7 ? 1 : 0,
       'earn_1k' || 'earn_10k' => earned,
       'first_cashout' =>
@@ -855,6 +860,7 @@ class DemoRewardsRepository implements RewardsRepository {
     }
     if (_balance + amount < 0) throw RewardsException('insufficient_balance');
     _add(amount, CoinSource.adjustment, 'admin');
+    _log('adjust', id, {'amount': amount, 'reason': reason.trim()});
   }
 
   @override
@@ -864,6 +870,7 @@ class DemoRewardsRepository implements RewardsRepository {
   @override
   Future<DateTime> adminStartBoost(int hours) async {
     if (hours < 1 || hours > 24) throw RewardsException('bad_config');
+    _log('boost', 'start', {'hours': hours});
     final until = _clock().add(Duration(hours: hours));
     _config['boost_until'] = until.toUtc().toIso8601String();
     return until;
@@ -877,7 +884,26 @@ class DemoRewardsRepository implements RewardsRepository {
     final t = text.trim();
     if (t.length > 200) throw RewardsException('bad_message');
     _config['notice'] = t;
+    _log('notice', 'all', {'text': t});
   }
+
+  final List<AdminAction> _actions = [];
+
+  void _log(String action, String target, Map<String, dynamic> detail) =>
+      _actions.insert(
+        0,
+        AdminAction(
+          action: action,
+          target: target,
+          detail: detail,
+          createdAt: _clock(),
+          admin: _name ?? 'owner',
+        ),
+      );
+
+  @override
+  Future<List<AdminAction>> adminActivity() async =>
+      List.unmodifiable(_actions);
 
   final List<SupportTicket> _tickets = [];
 
@@ -1406,6 +1432,12 @@ class SupabaseRewardsRepository implements RewardsRepository {
   @override
   Future<void> adminSetNotice(String text) =>
       _rpc<void>('admin_set_notice', {'p_text': text});
+
+  @override
+  Future<List<AdminAction>> adminActivity() async => [
+    for (final m in await _rpc<List>('admin_activity'))
+      AdminAction.fromJson(Map<String, dynamic>.from(m as Map)),
+  ];
 
   @override
   Future<void> submitTicket(String topic, String message) =>

@@ -282,7 +282,7 @@ void main() {
   });
   group('Achievements and bests', () {
     test('table matches the server', () {
-      expect(Economy.achievements.length, 11);
+      expect(Economy.achievements.length, 14);
       expect(Economy.achievements.first, ('first_game', 1, 10));
     });
 
