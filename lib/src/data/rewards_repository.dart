@@ -73,6 +73,15 @@ abstract class RewardsRepository {
   /// waits briefly for it.
   Future<void> afterAdWatched();
 
+  /// One-time achievements with progress.
+  Future<List<Achievement>> achievements();
+
+  /// Claims an unlocked achievement. Returns coins (0 if not ready or taken).
+  Future<int> claimAchievement(String id);
+
+  /// Best score per game id, from rounds that ran their course.
+  Future<Map<String, int>> bestScores();
+
   /// True when today's free lucky spin has not been used.
   Future<bool> spinAvailable();
 
@@ -156,6 +165,7 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<String> startGame(String game) async {
     final id = 'demo-${_ids++}';
     _sessions[id] = _clock();
+    _sessionGames[id] = game;
     return id;
   }
 
@@ -166,6 +176,8 @@ class DemoRewardsRepository implements RewardsRepository {
     }
     _gamesPlayed++;
     _gameDates.add(_clock());
+    final game = _sessionGames.remove(sessionId) ?? '';
+    if (score > (_best[game] ?? -1)) _best[game] = score;
     final left = Economy.dailyGameCap - _gameCoinsToday();
     var coins = Economy.coinsForScore(score);
     if (coins > left) coins = left < 0 ? 0 : left;
@@ -423,6 +435,61 @@ class DemoRewardsRepository implements RewardsRepository {
     ('sara_q', 1200, 1900),
   ];
 
+  // ---------------------------------------------------------- achievements
+  final Map<String, String> _sessionGames = {};
+  final Map<String, int> _best = {};
+  final Set<String> _achClaimed = {};
+  int _spins = 0;
+
+  int _achProgress(String id) {
+    int count(bool Function(LedgerEntry) f) => _ledger.where(f).length;
+    final earned = _ledger
+        .where(
+          (e) =>
+              e.amount > 0 &&
+              e.source != CoinSource.adjustment &&
+              e.source != CoinSource.withdrawal &&
+              !(e.note ?? '').startsWith('ach:'),
+        )
+        .fold(0, (a, e) => a + e.amount);
+    return switch (id) {
+      'first_game' || 'games_50' => _gamesPlayed,
+      'streak_7' => _streak >= 7 ? 1 : 0,
+      'earn_1k' || 'earn_10k' => earned,
+      'first_cashout' =>
+        _withdrawals.where((w) => w.status != WithdrawalStatus.rejected).length,
+      'invite_1' || 'invite_5' => 0,
+      'spin_7' => _spins,
+      'ads_25' => count((e) => e.source == CoinSource.ad),
+      'offer_1' => count((e) => e.source == CoinSource.offer),
+      _ => 0,
+    };
+  }
+
+  @override
+  Future<List<Achievement>> achievements() async => [
+    for (final (id, goal, coins) in Economy.achievements)
+      Achievement(
+        id: id,
+        goal: goal,
+        coins: coins,
+        progress: _achProgress(id),
+        claimed: _achClaimed.contains(id),
+      ),
+  ];
+
+  @override
+  Future<int> claimAchievement(String id) async {
+    final a = (await achievements()).where((a) => a.id == id).firstOrNull;
+    if (a == null || !a.ready) return 0;
+    _achClaimed.add(id);
+    _add(a.coins, CoinSource.daily, 'ach:$id');
+    return a.coins;
+  }
+
+  @override
+  Future<Map<String, int>> bestScores() async => Map.unmodifiable(_best);
+
   // ---------------------------------------------------------- lucky spin
   DateTime? _lastSpin;
   final Random _rng = Random();
@@ -435,6 +502,7 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<SpinResult> spinWheel() async {
     if (!await spinAvailable()) throw RewardsException('already_spun');
     _lastSpin = _clock();
+    _spins++;
     final slot = Economy.pickSpinSlot(_rng.nextDouble() * 100);
     final coins = Economy.spinCoins[slot];
     _add(coins, CoinSource.daily, 'spin');
@@ -769,6 +837,27 @@ class SupabaseRewardsRepository implements RewardsRepository {
 
   @override
   Future<void> deleteAccount() => _rpc<void>('delete_my_account');
+
+  @override
+  Future<List<Achievement>> achievements() async {
+    final rows = await _rpc<List<dynamic>>('achievements');
+    return [
+      for (final r in rows)
+        Achievement.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
+
+  @override
+  Future<int> claimAchievement(String id) =>
+      _rpc<int>('claim_achievement', {'p_id': id});
+
+  @override
+  Future<Map<String, int>> bestScores() async {
+    final m = await _rpc<Map>('my_best_scores');
+    return {
+      for (final e in m.entries) e.key as String: (e.value as num).toInt(),
+    };
+  }
 
   @override
   Future<bool> spinAvailable() => _rpc<bool>('spin_available');

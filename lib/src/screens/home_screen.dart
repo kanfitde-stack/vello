@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,6 +44,13 @@ class HomeScreen extends StatelessWidget {
                       onTap: () => _claimDaily(context),
                     ),
                     const _SpinStory(),
+                    StoryCircle(
+                      key: const Key('story_achievements'),
+                      icon: VIcons.medalFill,
+                      color: const Color(0xFFC98A00),
+                      label: s.t('achievements'),
+                      onTap: () => context.push('/achievements'),
+                    ),
                     StoryCircle(
                       key: const Key('story_leaders'),
                       icon: VIcons.trophyFill,
@@ -176,10 +185,17 @@ class _BalanceBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final toNext = coins >= Economy.minWithdrawCoins
-        ? 0
-        : Economy.minWithdrawCoins - coins;
-    final progress = (coins / Economy.minWithdrawCoins).clamp(0.0, 1.0);
+    final app = AppScope.of(context);
+    final brand = app.goalBrand;
+    final usd = app.goalUsd;
+    final goalLabel = brand == null || usd == null
+        ? null
+        : '${rewardOptions.firstWhere((o) => o.brand == brand, orElse: () => rewardOptions.first).label} \$$usd';
+    final target = usd == null
+        ? Economy.minWithdrawCoins
+        : usd * Economy.coinsPerUsd;
+    final toNext = coins >= target ? 0 : target - coins;
+    final progress = (coins / target).clamp(0.0, 1.0);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
       child: Column(
@@ -194,7 +210,14 @@ class _BalanceBlock extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.end,
             spacing: 10,
             children: [
-              CoinAmount(coins, size: 34, weight: FontWeight.w900),
+              // Counts up (or down) to the new balance.
+              TweenAnimationBuilder<int>(
+                tween: IntTween(end: coins),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) =>
+                    CoinAmount(v, size: 34, weight: FontWeight.w900),
+              ),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
@@ -207,19 +230,52 @@ class _BalanceBlock extends StatelessWidget {
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 4,
-              backgroundColor: VelloColors.cardHigh,
-              valueColor: AlwaysStoppedAnimation(VelloColors.cyan),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: progress),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, _) => LinearProgressIndicator(
+                value: v,
+                minHeight: 4,
+                backgroundColor: VelloColors.cardHigh,
+                valueColor: AlwaysStoppedAnimation(VelloColors.cyan),
+              ),
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            toNext == 0
-                ? s.t('canWithdraw')
-                : s.t('toFirstWithdraw').replaceAll('{n}', formatCoins(toNext)),
-            style: TextStyle(color: VelloColors.muted, fontSize: 12),
+          InkWell(
+            key: const Key('goal_pick'),
+            onTap: () => _pickGoal(context),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    goalLabel == null
+                        ? (toNext == 0
+                              ? s.t('canWithdraw')
+                              : s
+                                    .t('toFirstWithdraw')
+                                    .replaceAll('{n}', formatCoins(toNext)))
+                        : (toNext == 0
+                              ? s.t('goalReady')
+                              : s
+                                    .t('goalLeft')
+                                    .replaceAll('{n}', formatCoins(toNext))
+                                    .replaceAll('{goal}', goalLabel)),
+                    key: const Key('goal_text'),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                  ),
+                ),
+                Text(
+                  goalLabel == null ? s.t('pickGoal') : s.t('goal'),
+                  style: const TextStyle(
+                    color: VelloColors.pink,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           Row(
@@ -243,6 +299,140 @@ class _BalanceBlock extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  static Future<void> _pickGoal(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = S.of(context);
+    var brand = app.goalBrand ?? rewardOptions.first.brand;
+    var usd = app.goalUsd ?? rewardAmountsUsd.first;
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: VelloColors.card,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.t('pickGoal'),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final o in rewardOptions)
+                      ChoiceChip(
+                        key: Key('goal_brand_${o.brand}'),
+                        label: Text(o.label),
+                        selected: brand == o.brand,
+                        selectedColor: VelloColors.pink,
+                        labelStyle: TextStyle(
+                          color: brand == o.brand
+                              ? Colors.white
+                              : VelloColors.text,
+                        ),
+                        onSelected: (_) => set(() => brand = o.brand),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    for (final a in rewardAmountsUsd)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: ChoiceChip(
+                            key: Key('goal_usd_$a'),
+                            label: SizedBox(
+                              width: double.infinity,
+                              child: Text('\$$a', textAlign: TextAlign.center),
+                            ),
+                            selected: usd == a,
+                            selectedColor: VelloColors.pink,
+                            labelStyle: TextStyle(
+                              color: usd == a ? Colors.white : VelloColors.text,
+                            ),
+                            onSelected: (_) => set(() => usd = a),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const Key('goal_save'),
+                    onPressed: () {
+                      app.setGoal(brand, usd);
+                      Navigator.pop(c);
+                    },
+                    child: Text(s.t('save')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Next bonus in 05:12:33", counting down to the daily reset (midnight
+/// UTC on the server; local midnight in demo mode).
+class ResetCountdown extends StatefulWidget {
+  const ResetCountdown({super.key, this.localDay = false});
+  final bool localDay;
+
+  @override
+  State<ResetCountdown> createState() => _ResetCountdownState();
+}
+
+class _ResetCountdownState extends State<ResetCountdown> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = widget.localDay ? DateTime.now() : DateTime.now().toUtc();
+    final next = widget.localDay
+        ? DateTime(now.year, now.month, now.day + 1)
+        : DateTime.utc(now.year, now.month, now.day + 1);
+    final left = next.difference(now);
+    String two(int n) => n.toString().padLeft(2, '0');
+    final t =
+        '${two(left.inHours)}:${two(left.inMinutes % 60)}:${two(left.inSeconds % 60)}';
+    return Text(
+      S.of(context).t('nextBonusIn').replaceAll('{t}', t),
+      key: const Key('reset_countdown'),
+      style: TextStyle(
+        color: VelloColors.muted,
+        fontSize: 12,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
   }
@@ -279,17 +469,22 @@ class _DailyCheckIn extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        Text(
-                          st.streak > 0
-                              ? s
-                                    .t('streakDays')
-                                    .replaceAll('{n}', '${st.streak}')
-                              : s.t('dailyHint'),
-                          style: TextStyle(
-                            color: VelloColors.muted,
-                            fontSize: 12,
+                        if (st.claimedToday)
+                          ResetCountdown(
+                            localDay: app.repo is DemoRewardsRepository,
+                          )
+                        else
+                          Text(
+                            st.streak > 0
+                                ? s
+                                      .t('streakDays')
+                                      .replaceAll('{n}', '${st.streak}')
+                                : s.t('dailyHint'),
+                            style: TextStyle(
+                              color: VelloColors.muted,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -500,9 +695,17 @@ class _MissionRow extends StatelessWidget {
 }
 
 class GamePoster extends StatelessWidget {
-  const GamePoster({super.key, required this.game, this.width = 140});
+  const GamePoster({
+    super.key,
+    required this.game,
+    this.width = 140,
+    this.best,
+  });
   final GameInfo game;
   final double width;
+
+  /// The player's best score, shown as a small tag when known.
+  final int? best;
 
   @override
   Widget build(BuildContext context) {
@@ -551,6 +754,25 @@ class GamePoster extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    if (best != null)
+                      Container(
+                        key: Key('best_${game.id}'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black38,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '${s.t('best')} $best',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),

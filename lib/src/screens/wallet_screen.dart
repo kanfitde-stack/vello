@@ -1,5 +1,5 @@
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
@@ -10,10 +10,18 @@ import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 
-class WalletScreen extends StatelessWidget {
+class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
 
-  static const _sourceIcons = {
+  @override
+  State<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends State<WalletScreen> {
+  /// History filter: null = all sources.
+  CoinSource? _filter;
+
+  static const sourceIcons = {
     CoinSource.game: (VIcons.gameControllerFill, Color(0xFFFF5A36)),
     CoinSource.survey: (VIcons.clipboardTextFill, Color(0xFF0FB5C9)),
     CoinSource.offer: (VIcons.rocketLaunchFill, Color(0xFF6C3BFF)),
@@ -58,6 +66,10 @@ class WalletScreen extends StatelessWidget {
                         child: Text(s.t('withdraw')),
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    EarningsChart(
+                      days: earningsByDay(app.history, DateTime.now()),
+                    ),
                   ],
                 ),
               ),
@@ -73,32 +85,46 @@ class WalletScreen extends StatelessWidget {
           ],
           body: TabBarView(
             children: [
-              _list(
-                s,
-                app.history.map((e) {
-                  final (icon, color) = _sourceIcons[e.source]!;
-                  return ListTile(
-                    leading: AppIcon(icon, color: color, size: 40),
-                    title: Text(
-                      s.t('src_${e.source.name}'),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+              Column(
+                children: [
+                  _filters(s, app.history),
+                  Expanded(
+                    child: _list(
+                      s,
+                      app.history
+                          .where((e) => _filter == null || e.source == _filter)
+                          .map((e) {
+                            final (icon, color) = sourceIcons[e.source]!;
+                            return ListTile(
+                              leading: AppIcon(icon, color: color, size: 40),
+                              title: Text(
+                                s.t(e.labelKey),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                date.format(e.createdAt),
+                                style: TextStyle(
+                                  color: VelloColors.muted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              trailing: Text(
+                                '${e.amount > 0 ? '+' : ''}${formatCoins(e.amount)}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                  color: e.amount >= 0
+                                      ? VelloColors.green
+                                      : VelloColors.text,
+                                ),
+                              ),
+                            );
+                          }),
                     ),
-                    subtitle: Text(
-                      date.format(e.createdAt),
-                      style: TextStyle(color: VelloColors.muted, fontSize: 12),
-                    ),
-                    trailing: Text(
-                      '${e.amount > 0 ? '+' : ''}${formatCoins(e.amount)}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                        color: e.amount >= 0
-                            ? VelloColors.green
-                            : VelloColors.text,
-                      ),
-                    ),
-                  );
-                }),
+                  ),
+                ],
               ),
               _list(
                 s,
@@ -126,6 +152,39 @@ class WalletScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// One chip per source that appears in the history, plus "All".
+  Widget _filters(S s, List<LedgerEntry> history) {
+    final present = {for (final e in history) e.source};
+    if (present.length < 2) return const SizedBox.shrink();
+    Widget chip(CoinSource? src, String label) => Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        key: Key('filter_${src?.name ?? 'all'}'),
+        label: Text(label),
+        selected: _filter == src,
+        showCheckmark: false,
+        selectedColor: VelloColors.text,
+        labelStyle: TextStyle(
+          color: _filter == src ? VelloColors.bg : VelloColors.text,
+          fontWeight: FontWeight.w700,
+        ),
+        onSelected: (_) => setState(() => _filter = src),
+      ),
+    );
+    return SizedBox(
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        children: [
+          chip(null, s.t('all')),
+          for (final src in CoinSource.values)
+            if (present.contains(src)) chip(src, s.t('src_${src.name}')),
+        ],
       ),
     );
   }
@@ -174,6 +233,128 @@ class WithdrawalStatusChip extends StatelessWidget {
           fontSize: 12,
         ),
       ),
+    );
+  }
+}
+
+/// Coins earned per day for the last week: one pink bar per day, today on
+/// the end. Tap a bar to read its value; today's is shown by default.
+class EarningsChart extends StatefulWidget {
+  const EarningsChart({super.key, required this.days});
+
+  /// 7 values, oldest first.
+  final List<int> days;
+
+  @override
+  State<EarningsChart> createState() => _EarningsChartState();
+}
+
+class _EarningsChartState extends State<EarningsChart> {
+  int _selected = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final days = widget.days;
+    final top = days.fold(0, (a, b) => a > b ? a : b);
+    final total = days.fold(0, (a, b) => a + b);
+    final today = DateTime.now();
+    final dayName = DateFormat.E(s.lang);
+    const chartH = 72.0;
+    return Column(
+      key: const Key('earnings_chart'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              s.t('last7'),
+              style: TextStyle(color: VelloColors.muted, fontSize: 13),
+            ),
+            const Spacer(),
+            CoinAmount(total, size: 14, weight: FontWeight.w800),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Directionality(
+          // Time runs left to right in both languages.
+          textDirection: TextDirection.ltr,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < 7; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _selected = i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 16,
+                            child: i == _selected && days[i] > 0
+                                ? FittedBox(
+                                    child: Text(
+                                      formatCoins(days[i]),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: VelloColors.text,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          Container(
+                            height: chartH,
+                            alignment: Alignment.bottomCenter,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 400),
+                              curve: Curves.easeOutCubic,
+                              height: top == 0
+                                  ? 2
+                                  : (days[i] / top * chartH).clamp(2, chartH),
+                              decoration: BoxDecoration(
+                                color: days[i] == 0
+                                    ? VelloColors.line
+                                    : (i == _selected
+                                          ? VelloColors.pink
+                                          : VelloColors.pink.withValues(
+                                              alpha: 0.45,
+                                            )),
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(4),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            dayName.format(
+                              today.subtract(Duration(days: 6 - i)),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: i == 6
+                                  ? VelloColors.text
+                                  : VelloColors.muted,
+                              fontWeight: i == 6
+                                  ? FontWeight.w800
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

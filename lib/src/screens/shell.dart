@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
 
+import '../data/models.dart';
 import '../l10n/strings.dart';
+import '../state/app_state.dart';
 import '../theme.dart';
 
 /// Bottom bar: flat, hairline on top, full-strength icon when selected.
@@ -15,6 +17,14 @@ class Shell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final app = AppScope.of(context);
+    final tier = app.levelUp;
+    if (tier != null) {
+      app.levelUp = null;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => showLevelUp(context, tier),
+      );
+    }
     void go(int i) =>
         shell.goBranch(i, initialLocation: i == shell.currentIndex);
     final items = [
@@ -153,4 +163,60 @@ class _PlayButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A short celebration when the player reaches a new level: the badge
+/// pops in with a bounce in the level's colour.
+Future<void> showLevelUp(BuildContext context, PlayerTier tier) {
+  final s = S.of(context);
+  final color = Color(tier.color);
+  return showDialog<void>(
+    context: context,
+    builder: (c) => Dialog(
+      backgroundColor: VelloColors.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+        child: Column(
+          key: const Key('level_up'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.3, end: 1),
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.elasticOut,
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: color, width: 5),
+                ),
+                child: Icon(VIcons.crownFill, color: color, size: 46),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              s.t('levelUpTitle'),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              s.t('levelUpBody').replaceAll('{tier}', s.t(tier.key)),
+              style: TextStyle(color: VelloColors.muted, fontSize: 15),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(c),
+                child: Text(s.t('nice')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

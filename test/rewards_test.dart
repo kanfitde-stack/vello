@@ -280,4 +280,74 @@ void main() {
       expect(d.points, 0);
     });
   });
+  group('Achievements and bests', () {
+    test('table matches the server', () {
+      expect(Economy.achievements.length, 11);
+      expect(Economy.achievements.first, ('first_game', 1, 10));
+    });
+
+    test('unlock after the goal, claim once, bests per game', () async {
+      final now = DateTime(2026, 12, 9, 12);
+      final repo = DemoRewardsRepository(clock: () => now);
+      expect(await repo.claimAchievement('first_game'), 0);
+      final id = await repo.startGame('quick_math');
+      await repo.finishGame(id, 40);
+      final id2 = await repo.startGame('quick_math');
+      await repo.finishGame(id2, 25);
+      final list = await repo.achievements();
+      final first = list.firstWhere((a) => a.id == 'first_game');
+      expect(first.ready, isTrue);
+      expect(await repo.claimAchievement('first_game'), 10);
+      expect(await repo.claimAchievement('first_game'), 0);
+      expect(
+        (await repo.achievements())
+            .firstWhere((a) => a.id == 'first_game')
+            .claimed,
+        isTrue,
+      );
+      expect(await repo.bestScores(), {'quick_math': 40});
+    });
+
+    test('ledger notes name the reward', () {
+      LedgerEntry e(String? ref) => LedgerEntry(
+        amount: 5,
+        source: CoinSource.daily,
+        createdAt: DateTime(2026),
+        note: ref,
+      );
+      expect(e('spin:2026-12-10').labelKey, 'luckySpin');
+      expect(e('spin').labelKey, 'luckySpin');
+      expect(e('ach:first_game').labelKey, 'achievements');
+      expect(e('mission:play_3:2026-12-10').labelKey, 'missions');
+      expect(e('streak:2026-12-10:2').labelKey, 'src_daily');
+    });
+
+    test('earnings per day for the last 7 days', () {
+      final today = DateTime(2026, 12, 10, 15);
+      final entries = [
+        LedgerEntry(amount: 10, source: CoinSource.game, createdAt: today),
+        LedgerEntry(amount: 5, source: CoinSource.ad, createdAt: today),
+        LedgerEntry(
+          amount: -10000,
+          source: CoinSource.withdrawal,
+          createdAt: today,
+        ),
+        LedgerEntry(
+          amount: 20,
+          source: CoinSource.daily,
+          createdAt: today.subtract(const Duration(days: 2)),
+        ),
+        LedgerEntry(
+          amount: 99,
+          source: CoinSource.game,
+          createdAt: today.subtract(const Duration(days: 9)),
+        ),
+      ];
+      final days = earningsByDay(entries, today);
+      expect(days.length, 7);
+      expect(days.last, 15);
+      expect(days[4], 20);
+      expect(days.reduce((a, b) => a + b), 35);
+    });
+  });
 }

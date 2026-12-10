@@ -57,6 +57,48 @@ class AppState extends ChangeNotifier {
   final SharedPreferences? _prefs;
 
   int balance = 0;
+
+  /// Lifetime coins earned (drives the player level).
+  int lifetimeEarned = 0;
+
+  /// Set when the player reaches a new level; the shell shows a
+  /// celebration and clears it.
+  PlayerTier? levelUp;
+
+  static const _kTier = 'tier';
+  static const _kGoalBrand = 'goal_brand';
+  static const _kGoalUsd = 'goal_usd';
+
+  /// Cash out goal picked on home (brand from [rewardOptions], USD amount).
+  String? get goalBrand => _prefs?.getString(_kGoalBrand) ?? _memGoal?.$1;
+  int? get goalUsd => _prefs?.getInt(_kGoalUsd) ?? _memGoal?.$2;
+  (String, int)? _memGoal;
+
+  Future<void> setGoal(String brand, int usd) async {
+    _memGoal = (brand, usd);
+    await _prefs?.setString(_kGoalBrand, brand);
+    await _prefs?.setInt(_kGoalUsd, usd);
+    notifyListeners();
+  }
+
+  String? _lastTier;
+
+  /// Off in most widget tests, where coins are added in bulk.
+  bool celebrateLevels = true;
+
+  void _checkLevel() {
+    final tier = tierFor(lifetimeEarned);
+    final before = _prefs?.getString(_kTier) ?? _lastTier;
+    if (before != null && before != tier.key) {
+      final oldIndex = playerTiers.indexWhere((t) => t.key == before);
+      if (celebrateLevels && playerTiers.indexOf(tier) > oldIndex) {
+        levelUp = tier;
+      }
+    }
+    _lastTier = tier.key;
+    _prefs?.setString(_kTier, tier.key);
+  }
+
   List<LedgerEntry> history = const [];
   List<Withdrawal> withdrawals = const [];
   Locale locale;
@@ -68,10 +110,16 @@ class AppState extends ChangeNotifier {
       repo.balance(),
       repo.history(),
       repo.withdrawals(),
+      repo.profile().then<Profile?>((p) => p).catchError((_) => null),
     ]);
     balance = results[0] as int;
     history = results[1] as List<LedgerEntry>;
     withdrawals = results[2] as List<Withdrawal>;
+    final profile = results[3] as Profile?;
+    if (profile != null) {
+      lifetimeEarned = profile.totalEarned;
+      _checkLevel();
+    }
     notifyListeners();
   }
 

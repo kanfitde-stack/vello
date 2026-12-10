@@ -53,6 +53,22 @@ class Economy {
     return spinWeights.length - 1;
   }
 
+  /// Achievements (id, goal, reward), one-time. Mirrored in the SQL
+  /// function `_achievements`.
+  static const achievements = <(String, int, int)>[
+    ('first_game', 1, 10),
+    ('games_50', 50, 100),
+    ('streak_7', 1, 50),
+    ('earn_1k', 1000, 25),
+    ('earn_10k', 10000, 150),
+    ('first_cashout', 1, 100),
+    ('invite_1', 1, 50),
+    ('invite_5', 5, 300),
+    ('spin_7', 7, 30),
+    ('ads_25', 25, 30),
+    ('offer_1', 1, 50),
+  ];
+
   static double coinsToUsd(int coins) => coins / coinsPerUsd;
 
   /// Coins for a finished game round: one coin per 5 points, capped.

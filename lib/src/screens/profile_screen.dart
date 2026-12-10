@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'settings_screens.dart' show appVersion;
 import 'leaderboard_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -116,11 +117,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: OutlinedButton.icon(
-                  key: const Key('open_leaders'),
-                  onPressed: () => context.push('/leaderboard'),
-                  icon: const Icon(VIcons.trophy),
-                  label: Text(s.t('leaderboardTitle')),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('open_leaders'),
+                        onPressed: () => context.push('/leaderboard'),
+                        icon: const Icon(VIcons.trophy),
+                        label: FittedBox(child: Text(s.t('leaderboard'))),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('open_achievements'),
+                        onPressed: () => context.push('/achievements'),
+                        icon: const Icon(VIcons.medalFill),
+                        label: FittedBox(child: Text(s.t('achievements'))),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
@@ -263,7 +279,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 16),
               Center(
                 child: Text(
-                  '${s.t('version')} 0.1.0',
+                  '${s.t('version')} $appVersion',
                   style: TextStyle(color: VelloColors.muted, fontSize: 12),
                 ),
               ),

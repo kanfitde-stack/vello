@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/games_catalog.dart';
 import '../l10n/strings.dart';
+import '../state/app_state.dart';
 import '../theme.dart';
 import 'home_screen.dart' show GamePoster;
 
@@ -12,6 +13,7 @@ class GamesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final app = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('games'))),
       body: ListView(
@@ -24,39 +26,44 @@ class GamesScreen extends StatelessWidget {
               style: TextStyle(color: VelloColors.muted, fontSize: 13),
             ),
           ),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 0.72,
-            children: [
-              for (final GameInfo g in gamesCatalog)
-                Stack(
-                  children: [
-                    Positioned.fill(child: GamePoster(game: g)),
-                    Positioned(
-                      left: 12,
-                      right: 12,
-                      bottom: 56,
-                      child: IgnorePointer(
-                        child: Text(
-                          s.t(g.descKey),
-                          maxLines: 3,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.white70,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
+          FutureBuilder<Map<String, int>>(
+            key: ValueKey(app.balance),
+            future: app.repo.bestScores().catchError((_) => <String, int>{}),
+            builder: (context, snap) => _grid(s, snap.data ?? const {}),
           ),
         ],
       ),
     );
   }
+
+  Widget _grid(S s, Map<String, int> bests) => GridView.count(
+    crossAxisCount: 2,
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    mainAxisSpacing: 8,
+    crossAxisSpacing: 8,
+    childAspectRatio: 0.72,
+    children: [
+      for (final GameInfo g in gamesCatalog)
+        Stack(
+          children: [
+            Positioned.fill(
+              child: GamePoster(game: g, best: bests[g.id]),
+            ),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 56,
+              child: IgnorePointer(
+                child: Text(
+                  s.t(g.descKey),
+                  maxLines: 3,
+                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                ),
+              ),
+            ),
+          ],
+        ),
+    ],
+  );
 }

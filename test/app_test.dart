@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vello/src/app.dart';
@@ -7,6 +9,8 @@ import 'package:vello/src/games/coin_catch_screen.dart';
 import 'package:vello/src/games/color_match_screen.dart';
 import 'package:vello/src/games/memory_screen.dart';
 import 'package:vello/src/games/stack_screen.dart';
+import 'package:vello/src/games/quick_math_screen.dart';
+import 'package:vello/src/games/reaction_screen.dart';
 import 'package:vello/src/data/economy.dart';
 import 'package:vello/src/data/models.dart';
 import 'package:vello/src/screens/spin_screen.dart';
@@ -17,6 +21,7 @@ Future<AppState> pumpApp(
   WidgetTester tester, {
   bool onboarded = true,
   AuthGateway? auth,
+  bool celebrateLevels = false,
 }) async {
   // Phone-sized screen (390 x 1000 logical pixels).
   tester.view.physicalSize = const Size(1170, 3000);
@@ -26,7 +31,7 @@ Future<AppState> pumpApp(
     DemoRewardsRepository(),
     seenOnboarding: onboarded,
     auth: auth,
-  );
+  )..celebrateLevels = celebrateLevels;
   await state.refresh();
   state.locale = const Locale('en');
   await tester.pumpWidget(VelloApp(state: state));
@@ -438,5 +443,129 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('adm_row')), findsNothing);
     expect(state.balance, 15000);
+  });
+  testWidgets('quick math: right answers score, wrong ones do not', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Quick Math'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quick Math'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = tester.state<QuickMathScreenState>(
+      find.byType(QuickMathScreen),
+    );
+    for (var i = 0; i < 20; i++) {
+      game.answer(game.problem.isTrue);
+      await tester.pump();
+    }
+    expect(game.score, 20 + 4); // +1 bonus every 5 in a row
+    game.answer(!game.problem.isTrue);
+    await tester.pump();
+    expect(game.score, 24);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(find.text('Round over'), findsOneWidget);
+    expect(find.byKey(const Key('new_best')), findsOneWidget);
+    expect(state.balance, Economy.coinsForScore(24));
+  });
+
+  test('quick math problems: wrong ones are never right by accident', () {
+    final rng = Random(3);
+    for (var level = 0; level < 30; level++) {
+      for (var i = 0; i < 50; i++) {
+        final p = MathProblem.make(rng, level);
+        expect(p.shown, greaterThanOrEqualTo(0));
+        if (!p.isTrue) expect(p.shown, isNot(p.answer));
+      }
+    }
+  });
+
+  testWidgets('reaction: early taps score 0, fast taps score 5', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Reaction'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reaction'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = tester.state<ReactionScreenState>(find.byType(ReactionScreen));
+    game.tap(); // before pink
+    await tester.pump();
+    expect(game.phase, ReactionPhase.early);
+    expect(game.score, 0);
+    while (game.phase != ReactionPhase.go) {
+      await tester.pump(ReactionScreen.tick);
+    }
+    game.tap();
+    await tester.pump();
+    expect(game.phase, ReactionPhase.hit);
+    expect(game.score, 5);
+    expect(ReactionScreen.pointsFor(300), 4);
+    expect(ReactionScreen.pointsFor(1200), 0);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('achievements: claim after the first round', (tester) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    final id = await repo.startGame('tap_rush');
+    await repo.finishGame(id, 50);
+    await state.refresh();
+    await tester.tap(find.byKey(const Key('story_achievements')));
+    await tester.pumpAndSettle();
+    expect(find.text('First round'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ach_claim_first_game')));
+    await tester.pumpAndSettle();
+    expect(state.balance, 10 + 10);
+    expect(find.byKey(const Key('ach_claim_first_game')), findsNothing);
+  });
+
+  testWidgets('cash out goal changes the home progress text', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('goal_pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal_brand_amazon')));
+    await tester.tap(find.byKey(const Key('goal_usd_25')));
+    await tester.tap(find.byKey(const Key('goal_save')));
+    await tester.pumpAndSettle();
+    expect(state.goalBrand, 'amazon');
+    expect(find.text('25,000 coins to Amazon \$25'), findsOneWidget);
+  });
+
+  testWidgets('wallet shows the 7-day chart and filters history', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    await repo.claimDailyBonus();
+    repo.debugCredit(300);
+    await state.refresh();
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('earnings_chart')), findsOneWidget);
+    final dailyRow = find.widgetWithText(ListTile, 'Daily bonus');
+    expect(dailyRow, findsOneWidget);
+    await tester.tap(find.byKey(const Key('filter_offer')));
+    await tester.pumpAndSettle();
+    expect(dailyRow, findsNothing);
+    expect(find.widgetWithText(ListTile, 'Offer'), findsOneWidget);
+  });
+
+  testWidgets('reaching a new level shows a celebration', (tester) async {
+    final state = await pumpApp(tester, celebrateLevels: true);
+    final repo = state.repo as DemoRewardsRepository;
+    repo.debugCredit(6000);
+    await state.refresh();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('level_up')), findsOneWidget);
+    expect(find.text('You are now Silver'), findsOneWidget);
   });
 }

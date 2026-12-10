@@ -86,4 +86,11 @@ abstract final class VIcons {
   static const pokerChipFill = IconData(0xe594, fontFamily: 'PhosphorFill');
   static const shieldStarFill = IconData(0xec34, fontFamily: 'PhosphorFill');
   static const stackFill = IconData(0xe466, fontFamily: 'PhosphorFill');
+  static const mathOperationsFill = IconData(
+    0xe31e,
+    fontFamily: 'PhosphorFill',
+  );
+  static const medalFill = IconData(0xe320, fontFamily: 'PhosphorFill');
+  static const timerFill = IconData(0xe492, fontFamily: 'PhosphorFill');
+  static const targetFill = IconData(0xe47c, fontFamily: 'PhosphorFill');
 }

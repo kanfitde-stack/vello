@@ -15,6 +15,9 @@ import 'screens/shell.dart';
 import 'screens/wallet_screen.dart';
 import 'games/coin_catch_screen.dart';
 import 'games/stack_screen.dart';
+import 'games/quick_math_screen.dart';
+import 'games/reaction_screen.dart';
+import 'screens/achievements_screen.dart';
 import 'screens/admin_screen.dart';
 import 'screens/spin_screen.dart';
 import 'screens/leaderboard_screen.dart';
@@ -101,6 +104,18 @@ class _VelloAppState extends State<VelloApp> {
       ),
       GoRoute(path: '/play/stack', builder: (_, _) => const StackScreen()),
       GoRoute(path: '/spin', builder: (_, _) => const SpinScreen()),
+      GoRoute(
+        path: '/play/quick-math',
+        builder: (_, _) => const QuickMathScreen(),
+      ),
+      GoRoute(
+        path: '/play/reaction',
+        builder: (_, _) => const ReactionScreen(),
+      ),
+      GoRoute(
+        path: '/achievements',
+        builder: (_, _) => const AchievementsScreen(),
+      ),
       GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
       GoRoute(path: '/withdraw', builder: (_, _) => const WithdrawScreen()),
       GoRoute(

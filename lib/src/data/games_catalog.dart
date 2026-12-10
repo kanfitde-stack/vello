@@ -63,4 +63,20 @@ const gamesCatalog = <GameInfo>[
     color: Color(0xFFFF2D6F),
     route: '/play/stack',
   ),
+  GameInfo(
+    id: 'quick_math',
+    titleKey: 'quickMath',
+    descKey: 'quickMathDesc',
+    icon: VIcons.mathOperationsFill,
+    color: Color(0xFF2F6FD6),
+    route: '/play/quick-math',
+  ),
+  GameInfo(
+    id: 'reaction',
+    titleKey: 'reaction',
+    descKey: 'reactionDesc',
+    icon: VIcons.lightningFill,
+    color: Color(0xFFFF9500),
+    route: '/play/reaction',
+  ),
 ];

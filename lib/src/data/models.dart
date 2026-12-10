@@ -22,6 +22,18 @@ class LedgerEntry {
   final DateTime createdAt;
   final String? note;
 
+  /// Translation key for the history row. Daily rewards carry a ref that
+  /// says which one (spin, achievement, mission, streak).
+  String get labelKey {
+    final n = note ?? '';
+    if (source == CoinSource.daily) {
+      if (n.startsWith('spin')) return 'luckySpin';
+      if (n.startsWith('ach:')) return 'achievements';
+      if (n.startsWith('mission')) return 'missions';
+    }
+    return 'src_${source.name}';
+  }
+
   factory LedgerEntry.fromMap(Map<String, dynamic> m) => LedgerEntry(
     amount: m['amount'] as int,
     source: CoinSource.values.byName(m['source'] as String),
@@ -398,5 +410,51 @@ class AdminWithdrawal {
     },
     paidBefore: (m['paid_before'] as num?)?.toInt() ?? 0,
     sameDestinationUsers: (m['same_destination_users'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// Coins earned per day for the 7 days ending [today] (oldest first).
+/// Earnings only: cash outs and adjustments are left out.
+List<int> earningsByDay(List<LedgerEntry> entries, DateTime today) {
+  final end = DateTime(today.year, today.month, today.day);
+  final days = List<int>.filled(7, 0);
+  for (final e in entries) {
+    if (e.amount <= 0 ||
+        e.source == CoinSource.withdrawal ||
+        e.source == CoinSource.adjustment) {
+      continue;
+    }
+    final d = DateTime(e.createdAt.year, e.createdAt.month, e.createdAt.day);
+    final ago = end.difference(d).inDays;
+    if (ago >= 0 && ago < 7) days[6 - ago] += e.amount;
+  }
+  return days;
+}
+
+/// One-time achievement with progress.
+class Achievement {
+  const Achievement({
+    required this.id,
+    required this.goal,
+    required this.coins,
+    required this.progress,
+    required this.claimed,
+  });
+
+  final String id;
+  final int goal;
+  final int coins;
+  final int progress;
+  final bool claimed;
+
+  bool get unlocked => progress >= goal;
+  bool get ready => !claimed && unlocked;
+
+  factory Achievement.fromJson(Map<String, dynamic> m) => Achievement(
+    id: m['id'] as String,
+    goal: (m['goal'] as num).toInt(),
+    coins: (m['coins'] as num).toInt(),
+    progress: (m['progress'] as num).toInt(),
+    claimed: m['claimed'] as bool,
   );
 }
