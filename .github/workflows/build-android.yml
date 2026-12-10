@@ -29,3 +29,34 @@ jobs:
           name: vello-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
+  # Installs the APK on an Android emulator, launches it and prints the crash
+  # log, so launch crashes show up in CI instead of on someone's phone.
+  smoke:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vello-android-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r app-release.apk
+            adb logcat -c
+            adb shell am start -W -n app.vello.vello/.MainActivity
+            sleep 25
+            echo "=== pid ==="; adb shell pidof app.vello.vello || echo "NOT RUNNING"
+            echo "=== crash ==="; adb logcat -d -b crash || true
+            echo "=== app log ==="; adb logcat -d | grep -iE "AndroidRuntime|FATAL|flutter|vello|MobileAds|Ads" | tail -200 || true
+            adb shell pidof app.vello.vello
