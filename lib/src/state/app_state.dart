@@ -82,6 +82,24 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setLocale(String lang) {
+    locale = Locale(lang);
+    _prefs?.setString(_kLang, lang);
+    notifyListeners();
+  }
+
+  final _memPrefs = <String, bool>{};
+
+  /// On/off settings (notifications, sounds, vibration...). Defaults to on.
+  bool pref(String key, {bool def = true}) =>
+      _prefs?.getBool('pref_$key') ?? _memPrefs[key] ?? def;
+
+  Future<void> setPref(String key, bool value) async {
+    _memPrefs[key] = value;
+    await _prefs?.setBool('pref_$key', value);
+    notifyListeners();
+  }
+
   Future<void> completeOnboarding() async {
     seenOnboarding = true;
     await _prefs?.setBool(_kOnboarding, true);

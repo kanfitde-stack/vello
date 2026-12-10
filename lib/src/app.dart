@@ -14,6 +14,7 @@ import 'screens/profile_screen.dart';
 import 'screens/shell.dart';
 import 'screens/wallet_screen.dart';
 import 'screens/offers_screen.dart';
+import 'screens/settings_screens.dart';
 import 'screens/withdraw_screen.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
@@ -91,6 +92,12 @@ class _VelloAppState extends State<VelloApp> {
         builder: (_, _) => const NotificationsScreen(),
       ),
       GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: '/security', builder: (_, _) => const SecurityScreen()),
+      GoRoute(
+        path: '/legal/:doc',
+        builder: (_, st) => LegalScreen(doc: st.pathParameters['doc']!),
+      ),
     ],
   );
 

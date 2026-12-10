@@ -119,13 +119,24 @@ class _TopBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 10),
       child: Row(
         children: [
-          const Text(
-            'vello',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -1,
-              height: 1,
+          // The logo lockup reads left to right in both languages.
+          const Directionality(
+            textDirection: TextDirection.ltr,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                VelloMark(size: 30),
+                SizedBox(width: 6),
+                Text(
+                  'vello',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -1,
+                    height: 1,
+                  ),
+                ),
+              ],
             ),
           ),
           const Spacer(),

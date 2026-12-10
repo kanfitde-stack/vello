@@ -389,3 +389,65 @@ class StoryCircle extends StatelessWidget {
     );
   }
 }
+
+/// The Vello mark: a "V" of a pink and a white stroke with a gold coin above
+/// the right arm. Same geometry as the app icon (assets/brand/logo_1024.png).
+class VelloMark extends StatelessWidget {
+  const VelloMark({super.key, this.size = 32, this.tile = false});
+  final double size;
+
+  /// Draw it on a black rounded tile, like the app icon.
+  final bool tile;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(painter: _MarkPainter(tile)),
+  );
+}
+
+class _MarkPainter extends CustomPainter {
+  _MarkPainter(this.tile);
+  final bool tile;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 1024;
+    if (tile) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          Radius.circular(size.width * 0.225),
+        ),
+        Paint()..color = Colors.black,
+      );
+    } else {
+      // Without the tile the mark fills the box.
+      canvas.translate(size.width / 2, size.height / 2);
+      canvas.scale(1.5);
+      canvas.translate(-550 * k, -473 * k);
+    }
+    Paint line(Color c) => Paint()
+      ..color = c
+      ..strokeWidth = 150 * k
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(300 * k, 340 * k),
+      Offset(520 * k, 712 * k),
+      line(VelloColors.pink),
+    );
+    canvas.drawLine(
+      Offset(724 * k, 330 * k),
+      Offset(512 * k, 730 * k),
+      line(Colors.white),
+    );
+    canvas.drawCircle(
+      Offset(812 * k, 200 * k),
+      58 * k,
+      Paint()..color = VelloColors.gold,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter old) => old.tile != tile;
+}

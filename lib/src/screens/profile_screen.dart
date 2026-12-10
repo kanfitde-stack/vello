@@ -40,7 +40,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final s = S.of(context);
     final app = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('profile'))),
+      appBar: AppBar(
+        title: Text(s.t('profile')),
+        actions: [
+          IconButton(
+            key: const Key('open_settings'),
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push('/settings'),
+          ),
+        ],
+      ),
       body: FutureBuilder<Profile>(
         future: app.repo.profile(),
         builder: (context, snap) {
@@ -212,9 +221,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Divider(),
               _Row(
-                icon: Icons.language_rounded,
-                title: s.t('language'),
-                onTap: app.toggleLocale,
+                icon: Icons.settings_outlined,
+                title: s.t('settings'),
+                onTap: () => context.push('/settings'),
+              ),
+              _Row(
+                icon: Icons.shield_outlined,
+                title: s.t('security'),
+                onTap: () => context.push('/security'),
               ),
               _Row(
                 icon: Icons.help_outline_rounded,
@@ -222,19 +236,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () => context.push('/help'),
               ),
               _Row(
-                icon: Icons.mail_outline_rounded,
-                title: s.t('contact'),
-                onTap: () => context.push('/help'),
-              ),
-              _Row(
                 icon: Icons.description_outlined,
                 title: s.t('terms'),
-                onTap: () => context.push('/help'),
+                onTap: () => context.push('/legal/terms'),
               ),
               _Row(
                 icon: Icons.lock_outline_rounded,
                 title: s.t('privacy'),
-                onTap: () => context.push('/help'),
+                onTap: () => context.push('/legal/privacy'),
               ),
               if (app.auth != null)
                 _Row(
@@ -301,50 +310,6 @@ class _Row extends StatelessWidget {
         color: VelloColors.muted,
       ),
       onTap: onTap,
-    );
-  }
-}
-
-/// FAQ + support. Terms and privacy text get their own pages before launch.
-class HelpScreen extends StatelessWidget {
-  const HelpScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('help'))),
-      body: ListView(
-        children: [
-          for (final i in [1, 2, 3])
-            ExpansionTile(
-              title: Text(
-                s.t('faq${i}q'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              iconColor: VelloColors.text,
-              collapsedIconColor: VelloColors.muted,
-              shape: const Border(),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              expandedAlignment: AlignmentDirectional.centerStart,
-              children: [
-                Text(
-                  s.t('faq${i}a'),
-                  style: const TextStyle(color: VelloColors.muted),
-                ),
-              ],
-            ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.mail_outline_rounded),
-            title: Text(s.t('contact')),
-            subtitle: const Text(
-              'support@vello.app',
-              style: TextStyle(color: VelloColors.muted),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

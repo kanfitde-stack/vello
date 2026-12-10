@@ -14,10 +14,14 @@ import 'src/state/app_state.dart';
 ///   --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...
 /// or run the in-memory demo backend with --dart-define=DEMO=true.
 const _demo = bool.fromEnvironment('DEMO');
-const _supabaseUrl = String.fromEnvironment('SUPABASE_URL',
-    defaultValue: 'https://bysglixtizymdgcxnuhl.supabase.co');
-const _supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY',
-    defaultValue: 'sb_publishable_vtLHU5H8HJXj2MAfS8RetA_wpaXMz2M');
+const _supabaseUrl = String.fromEnvironment(
+  'SUPABASE_URL',
+  defaultValue: 'https://bysglixtizymdgcxnuhl.supabase.co',
+);
+const _supabaseKey = String.fromEnvironment(
+  'SUPABASE_PUBLISHABLE_KEY',
+  defaultValue: 'sb_publishable_vtLHU5H8HJXj2MAfS8RetA_wpaXMz2M',
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

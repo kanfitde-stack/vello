@@ -13,6 +13,12 @@ abstract class AuthGateway {
   Future<void> signInWithGoogle();
   Future<void> signInWithApple();
   Future<void> signOut();
+
+  /// Ends the session on every device signed in to this account.
+  Future<void> signOutEverywhere();
+
+  /// Email of the signed-in account, if any.
+  String? get email;
 }
 
 class AuthException extends RewardsException {
@@ -74,6 +80,13 @@ class SupabaseAuthGateway implements AuthGateway {
 
   @override
   Future<void> signOut() => _db.auth.signOut();
+
+  @override
+  Future<void> signOutEverywhere() =>
+      _db.auth.signOut(scope: SignOutScope.global);
+
+  @override
+  String? get email => _db.auth.currentUser?.email;
 }
 
 /// Used by tests to exercise the login screen without a server.
@@ -112,4 +125,10 @@ class FakeAuthGateway implements AuthGateway {
     _signedIn = false;
     _ctrl.add(false);
   }
+
+  @override
+  Future<void> signOutEverywhere() => signOut();
+
+  @override
+  String? get email => _signedIn ? sentTo : null;
 }
