@@ -116,6 +116,7 @@ class HomeScreen extends StatelessWidget {
               const Divider(),
               const _DailyCheckIn(),
               const _Missions(),
+              const _WeeklyCard(),
               const Divider(),
               const _ContinueOffers(),
               SectionHeader(
@@ -1074,6 +1075,117 @@ class _ContinueOffers extends StatelessWidget {
               ),
             const Divider(),
           ],
+        );
+      },
+    );
+  }
+}
+
+/// This week's challenge: rounds so far, then a claim button.
+class _WeeklyCard extends StatelessWidget {
+  const _WeeklyCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<WeeklyChallenge>(
+      key: ValueKey(app.balance),
+      future: app.repo.weeklyChallenge(),
+      builder: (context, snap) {
+        final c = snap.data;
+        if (c == null) return const SizedBox.shrink();
+        final left = c.endsAt.difference(DateTime.now());
+        final done = c.rounds.clamp(0, c.goal);
+        return Container(
+          key: const Key('weekly_card'),
+          margin: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: c.ready ? VelloColors.pink : VelloColors.line,
+              width: c.ready ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      s.t('weeklyChallenge'),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  CoinPill(c.reward),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                s
+                    .t('weeklyChallengeSub')
+                    .replaceAll('{n}', '${c.goal}')
+                    .replaceAll('{d}', '${left.inDays}'),
+                style: TextStyle(color: VelloColors.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: done / c.goal,
+                        minHeight: 8,
+                        color: VelloColors.pink,
+                        backgroundColor: VelloColors.cardHigh,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '$done/${c.goal}',
+                    key: const Key('weekly_progress'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+              if (c.ready || c.claimed) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const Key('weekly_claim'),
+                    onPressed: c.claimed
+                        ? null
+                        : () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            try {
+                              final got = await app.run(
+                                (r) => r.claimWeeklyChallenge(),
+                              );
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text('+$got ${s.t('coins')}'),
+                                ),
+                              );
+                            } catch (e) {
+                              messenger.showSnackBar(
+                                SnackBar(content: Text(s.error(e))),
+                              );
+                            }
+                          },
+                    child: Text(c.claimed ? s.t('claimedWeek') : s.t('claim')),
+                  ),
+                ),
+              ],
+            ],
+          ),
         );
       },
     );

@@ -8,6 +8,7 @@ import '../data/rewards_repository.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'support_sheet.dart';
 
 IconData genreIcon(String genre) => switch (genre) {
   'genre_shooter' => VIcons.crosshairFill,
@@ -590,6 +591,20 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
                   ),
                 ),
               ),
+              if (offer.doneSteps > 0 || offer.finished)
+                Center(
+                  child: TextButton(
+                    key: const Key('offer_missing'),
+                    onPressed: () => showSupportForm(
+                      context,
+                      topic: 'coins',
+                      text: s
+                          .t('missingCoinsText')
+                          .replaceAll('{game}', offer.title),
+                    ),
+                    child: Text(s.t('missingCoins')),
+                  ),
+                ),
             ],
           ),
         ),

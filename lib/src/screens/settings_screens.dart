@@ -103,15 +103,16 @@ class _Tile extends StatelessWidget {
 }
 
 class _Switch extends StatelessWidget {
-  const _Switch(this.prefKey, this.icon, this.titleKey);
+  const _Switch(this.prefKey, this.icon, this.titleKey, {this.def = true});
   final String prefKey;
   final IconData icon;
   final String titleKey;
+  final bool def;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final on = app.pref(prefKey);
+    final on = app.pref(prefKey, def: def);
     return _Tile(
       key: Key('pref_$prefKey'),
       icon: icon,
@@ -228,6 +229,7 @@ class SettingsScreen extends StatelessWidget {
             _Switch('sounds', VIcons.speakerHigh, 'sounds'),
             _Switch('vibration', VIcons.deviceMobileSpeaker, 'vibration'),
             _Switch('break_reminder', VIcons.coffeeFill, 'breakPref'),
+            _Switch('text_large', VIcons.textAa, 'largeText', def: false),
           ]),
           _Group(s.t('about'), [
             _Tile(

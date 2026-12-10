@@ -8,7 +8,11 @@ import '../theme.dart';
 
 /// Bottom sheet to message support: pick a topic, write, send. The reply
 /// arrives later in the player's messages.
-Future<void> showSupportForm(BuildContext context, {String topic = 'other'}) {
+Future<void> showSupportForm(
+  BuildContext context, {
+  String topic = 'other',
+  String text = '',
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -16,13 +20,14 @@ Future<void> showSupportForm(BuildContext context, {String topic = 'other'}) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
-    builder: (c) => _SupportForm(topic: topic),
+    builder: (c) => _SupportForm(topic: topic, text: text),
   );
 }
 
 class _SupportForm extends StatefulWidget {
-  const _SupportForm({required this.topic});
+  const _SupportForm({required this.topic, this.text = ''});
   final String topic;
+  final String text;
 
   @override
   State<_SupportForm> createState() => _SupportFormState();
@@ -30,7 +35,7 @@ class _SupportForm extends StatefulWidget {
 
 class _SupportFormState extends State<_SupportForm> {
   late String _topic = widget.topic;
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.text);
   String? _error;
   bool _busy = false;
 

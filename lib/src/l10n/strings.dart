@@ -753,6 +753,22 @@ class S {
       'انسخت. الصقها في Google Sheets أو Excel.',
       'Copied. Paste into Google Sheets or Excel.',
     ],
+    'weeklyChallenge': ['تحدي الأسبوع', 'Weekly challenge'],
+    'weeklyChallengeSub': [
+      'العب {n} جولة هالأسبوع. باقي {d} يوم.',
+      'Play {n} rounds this week. {d} days left.',
+    ],
+    'claimedWeek': [
+      'استلمتها، ارجع الأسبوع الجاي',
+      'Claimed, see you next week',
+    ],
+    'err_not_ready': ['ما خلصت التحدي للحين', 'The challenge is not done yet'],
+    'missingCoins': ['ما وصلتني عملاتي', 'My coins did not arrive'],
+    'missingCoinsText': [
+      'خلصت مرحلة في {game} وما وصلتني العملات.',
+      'I finished a goal in {game} but did not get the coins.',
+    ],
+    'largeText': ['خط أكبر', 'Larger text'],
   };
 
   String t(String key) {

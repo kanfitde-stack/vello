@@ -85,6 +85,11 @@ abstract class RewardsRepository {
   /// Rounds, best score and coins per game, most played first.
   Future<List<GameStat>> gameStats();
 
+  Future<WeeklyChallenge> weeklyChallenge();
+
+  /// Pays the weekly reward once; throws `not_ready` or `already_claimed`.
+  Future<int> claimWeeklyChallenge();
+
   /// Owner only: last [days] days, oldest first.
   Future<List<DailyPoint>> adminDaily({int days = 7});
 
@@ -233,6 +238,7 @@ class DemoRewardsRepository implements RewardsRepository {
     if (boostActive(_config, _clock())) coins *= 2;
     if (coins > left) coins = left < 0 ? 0 : left;
     if (coins > 0) _add(coins, CoinSource.game);
+    if (score > 0) _realRounds.add(_clock());
     final st =
         _stats[game] ?? const GameStat(game: '', rounds: 0, best: 0, coins: 0);
     _stats[game] = GameStat(
@@ -253,6 +259,35 @@ class DemoRewardsRepository implements RewardsRepository {
   }
 
   final Map<String, GameStat> _stats = {};
+  final List<DateTime> _realRounds = [];
+
+  int _roundsThisWeek() {
+    final start = weekStartUtc(_clock());
+    return _realRounds.where((t) => !t.toUtc().isBefore(start)).length;
+  }
+
+  String _weekRef() {
+    final start = weekStartUtc(_clock());
+    return 'weekly:${start.toIso8601String().substring(0, 10)}';
+  }
+
+  @override
+  Future<WeeklyChallenge> weeklyChallenge() async => WeeklyChallenge(
+    goal: 30,
+    reward: 100,
+    rounds: _roundsThisWeek(),
+    claimed: _ledger.any((e) => e.note == _weekRef()),
+    endsAt: weekStartUtc(_clock()).add(const Duration(days: 7)),
+  );
+
+  @override
+  Future<int> claimWeeklyChallenge() async {
+    final c = await weeklyChallenge();
+    if (c.claimed) throw RewardsException('already_claimed');
+    if (c.rounds < c.goal) throw RewardsException('not_ready');
+    _add(c.reward, CoinSource.daily, _weekRef());
+    return c.reward;
+  }
 
   /// Off in widget tests so round payouts don't depend on the date.
   bool gameOfDayOn = true;
@@ -1373,6 +1408,14 @@ class SupabaseRewardsRepository implements RewardsRepository {
   Future<AdminStats> adminStats() async => AdminStats.fromJson(
     Map<String, dynamic>.from(await _rpc<Map>('admin_stats')),
   );
+
+  @override
+  Future<WeeklyChallenge> weeklyChallenge() async => WeeklyChallenge.fromJson(
+    Map<String, dynamic>.from(await _rpc<Map>('weekly_challenge')),
+  );
+
+  @override
+  Future<int> claimWeeklyChallenge() => _rpc<int>('claim_weekly_challenge');
 
   @override
   Future<List<GameStat>> gameStats() async => [

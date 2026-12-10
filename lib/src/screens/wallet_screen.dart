@@ -41,129 +41,147 @@ class _WalletScreenState extends State<WalletScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(title: Text(s.t('wallet'))),
-        body: NestedScrollView(
-          headerSliverBuilder: (context, _) => [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                child: Column(
-                  children: [
-                    Text(
-                      s.t('balance'),
-                      style: TextStyle(color: VelloColors.muted),
-                    ),
-                    const SizedBox(height: 4),
-                    CoinAmount(app.balance, size: 36, weight: FontWeight.w900),
-                    Text(
-                      '≈ \$${Economy.coinsToUsd(app.balance).toStringAsFixed(2)}',
-                      style: TextStyle(color: VelloColors.muted, fontSize: 15),
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () => context.push('/withdraw'),
-                        child: Text(s.t('withdraw')),
+        body: RefreshIndicator(
+          key: const Key('wallet_refresh'),
+          color: VelloColors.pink,
+          onRefresh: app.refresh,
+          notificationPredicate: (n) => n.depth <= 1,
+          child: NestedScrollView(
+            headerSliverBuilder: (context, _) => [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                  child: Column(
+                    children: [
+                      Text(
+                        s.t('balance'),
+                        style: TextStyle(color: VelloColors.muted),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    EarningsChart(
-                      days: earningsByDay(app.history, DateTime.now()),
-                    ),
+                      const SizedBox(height: 4),
+                      CoinAmount(
+                        app.balance,
+                        size: 36,
+                        weight: FontWeight.w900,
+                      ),
+                      Text(
+                        '≈ \$${Economy.coinsToUsd(app.balance).toStringAsFixed(2)}',
+                        style: TextStyle(
+                          color: VelloColors.muted,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => context.push('/withdraw'),
+                          child: Text(s.t('withdraw')),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      EarningsChart(
+                        days: earningsByDay(app.history, DateTime.now()),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: TabBar(
+                  tabs: [
+                    Tab(text: s.t('history')),
+                    Tab(text: s.t('withdrawals')),
                   ],
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: TabBar(
-                tabs: [
-                  Tab(text: s.t('history')),
-                  Tab(text: s.t('withdrawals')),
-                ],
-              ),
-            ),
-          ],
-          body: TabBarView(
-            children: [
-              Column(
-                children: [
-                  _filters(s, app.history),
-                  Expanded(
-                    child: _list(
-                      s,
-                      empty: EmptyState(
-                        icon: VIcons.gameControllerFill,
-                        text: s.t('emptyHistory'),
-                        action: s.t('playNow'),
-                        onAction: () => context.go('/games'),
-                      ),
-                      app.history
-                          .where((e) => _filter == null || e.source == _filter)
-                          .map((e) {
-                            final (icon, color) = sourceIcons[e.source]!;
-                            return ListTile(
-                              leading: AppIcon(icon, color: color, size: 40),
-                              title: Text(
-                                s.t(e.labelKey),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              subtitle: Text(
-                                date.format(e.createdAt),
-                                style: TextStyle(
-                                  color: VelloColors.muted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              trailing: Text(
-                                '${e.amount > 0 ? '+' : ''}${formatCoins(e.amount)}',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                  color: e.amount >= 0
-                                      ? VelloColors.green
-                                      : VelloColors.text,
-                                ),
-                              ),
-                            );
-                          }),
-                    ),
-                  ),
-                ],
-              ),
-              _list(
-                s,
-                empty: EmptyState(
-                  icon: VIcons.giftFill,
-                  text: s.t('emptyWithdrawals'),
-                  action: s.t('openStore'),
-                  onAction: () => context.push('/withdraw'),
-                ),
-                app.withdrawals.map(
-                  (w) => ListTile(
-                    key: Key('wd_${w.id}'),
-                    onTap: () => showWithdrawalDetail(context, w),
-                    leading: const AppIcon(
-                      VIcons.giftFill,
-                      color: VelloColors.pink,
-                      size: 40,
-                    ),
-                    title: Text(
-                      '${_brandLabel(w, s)} · \$${Economy.coinsToUsd(w.coins).toStringAsFixed(2)}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      w.rejectReason == null
-                          ? date.format(w.createdAt)
-                          : '${date.format(w.createdAt)}\n${w.rejectReason}',
-                      style: TextStyle(color: VelloColors.muted, fontSize: 12),
-                    ),
-                    trailing: WithdrawalStatusChip(w.status),
-                  ),
-                ),
-              ),
             ],
+            body: TabBarView(
+              children: [
+                Column(
+                  children: [
+                    _filters(s, app.history),
+                    Expanded(
+                      child: _list(
+                        s,
+                        empty: EmptyState(
+                          icon: VIcons.gameControllerFill,
+                          text: s.t('emptyHistory'),
+                          action: s.t('playNow'),
+                          onAction: () => context.go('/games'),
+                        ),
+                        app.history
+                            .where(
+                              (e) => _filter == null || e.source == _filter,
+                            )
+                            .map((e) {
+                              final (icon, color) = sourceIcons[e.source]!;
+                              return ListTile(
+                                leading: AppIcon(icon, color: color, size: 40),
+                                title: Text(
+                                  s.t(e.labelKey),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  date.format(e.createdAt),
+                                  style: TextStyle(
+                                    color: VelloColors.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                trailing: Text(
+                                  '${e.amount > 0 ? '+' : ''}${formatCoins(e.amount)}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15,
+                                    color: e.amount >= 0
+                                        ? VelloColors.green
+                                        : VelloColors.text,
+                                  ),
+                                ),
+                              );
+                            }),
+                      ),
+                    ),
+                  ],
+                ),
+                _list(
+                  s,
+                  empty: EmptyState(
+                    icon: VIcons.giftFill,
+                    text: s.t('emptyWithdrawals'),
+                    action: s.t('openStore'),
+                    onAction: () => context.push('/withdraw'),
+                  ),
+                  app.withdrawals.map(
+                    (w) => ListTile(
+                      key: Key('wd_${w.id}'),
+                      onTap: () => showWithdrawalDetail(context, w),
+                      leading: const AppIcon(
+                        VIcons.giftFill,
+                        color: VelloColors.pink,
+                        size: 40,
+                      ),
+                      title: Text(
+                        '${_brandLabel(w, s)} · \$${Economy.coinsToUsd(w.coins).toStringAsFixed(2)}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        w.rejectReason == null
+                            ? date.format(w.createdAt)
+                            : '${date.format(w.createdAt)}\n${w.rejectReason}',
+                        style: TextStyle(
+                          color: VelloColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                      trailing: WithdrawalStatusChip(w.status),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

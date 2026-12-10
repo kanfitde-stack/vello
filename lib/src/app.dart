@@ -181,8 +181,21 @@ class _VelloAppState extends State<VelloApp> {
     supportedLocales: const [Locale('ar'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     routerConfig: _router,
-    builder: (context, child) =>
-        widget.state.updateRequired ? const UpdateRequiredScreen() : child!,
+    builder: (context, child) {
+      final page = widget.state.updateRequired
+          ? const UpdateRequiredScreen()
+          : child!;
+      if (!widget.state.pref('text_large', def: false)) return page;
+      final mq = MediaQuery.of(context);
+      return MediaQuery(
+        data: mq.copyWith(
+          textScaler: TextScaler.linear(
+            (mq.textScaler.scale(1) * 1.15).clamp(1.0, 2.0),
+          ),
+        ),
+        child: page,
+      );
+    },
   );
 
   @override

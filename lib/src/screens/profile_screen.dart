@@ -78,188 +78,246 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (p == null) {
             return const Skeleton(blocks: [88, 24, 60, 110, 160]);
           }
-          return ListView(
-            children: [
-              const SizedBox(height: 20),
-              Center(
-                child: Container(
-                  width: 88,
-                  height: 88,
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: VelloColors.ring,
-                  ),
-                  child: p.avatar == null
-                      ? Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: VelloColors.cardHigh,
-                          ),
-                          child: Icon(
-                            VIcons.userFill,
-                            size: 44,
-                            color: VelloColors.muted,
-                          ),
-                        )
-                      : Avatar(p.avatar, key: const Key('my_avatar'), size: 82),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Center(
-                child: Text(
-                  '\u200E@${(p.displayName ?? 'player').toLowerCase()}',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Center(
-                child: TextButton.icon(
-                  key: const Key('edit_profile'),
-                  onPressed: () => showEditProfile(context, p),
-                  icon: const Icon(VIcons.pencilSimple, size: 16),
-                  label: Text(s.t('editProfile')),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Stats row like a social profile.
-              Row(
-                children: [
-                  _Stat(
-                    value: formatCoins(p.totalEarned),
-                    label: s.t('totalEarned'),
-                  ),
-                  _Stat(value: '${p.gamesPlayed}', label: s.t('gamesPlayed')),
-                  _Stat(
-                    value: '${app.withdrawals.length}',
-                    label: s.t('cashouts'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TierCard(earned: p.totalEarned),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const Key('open_leaders'),
-                        onPressed: () => context.push('/leaderboard'),
-                        icon: const Icon(VIcons.trophy),
-                        label: FittedBox(child: Text(s.t('leaderboard'))),
-                      ),
+          return RefreshIndicator(
+            color: VelloColors.pink,
+            onRefresh: app.refresh,
+            child: ListView(
+              children: [
+                const SizedBox(height: 20),
+                Center(
+                  child: Container(
+                    width: 88,
+                    height: 88,
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: VelloColors.ring,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const Key('open_achievements'),
-                        onPressed: () => context.push('/achievements'),
-                        icon: const Icon(VIcons.medalFill),
-                        label: FittedBox(child: Text(s.t('achievements'))),
-                      ),
+                    child: p.avatar == null
+                        ? Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: VelloColors.cardHigh,
+                            ),
+                            child: Icon(
+                              VIcons.userFill,
+                              size: 44,
+                              color: VelloColors.muted,
+                            ),
+                          )
+                        : Avatar(
+                            p.avatar,
+                            key: const Key('my_avatar'),
+                            size: 82,
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Center(
+                  child: Text(
+                    '\u200E@${(p.displayName ?? 'player').toLowerCase()}',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Center(
+                  child: TextButton.icon(
+                    key: const Key('edit_profile'),
+                    onPressed: () => showEditProfile(context, p),
+                    icon: const Icon(VIcons.pencilSimple, size: 16),
+                    label: Text(s.t('editProfile')),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Stats row like a social profile.
+                Row(
+                  children: [
+                    _Stat(
+                      value: formatCoins(p.totalEarned),
+                      label: s.t('totalEarned'),
+                    ),
+                    _Stat(value: '${p.gamesPlayed}', label: s.t('gamesPlayed')),
+                    _Stat(
+                      value: '${app.withdrawals.length}',
+                      label: s.t('cashouts'),
                     ),
                   ],
                 ),
-              ),
-              const _GameStats(),
-              const SizedBox(height: 16),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      s.t('inviteFriends'),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TierCard(earned: p.totalEarned),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('open_leaders'),
+                          onPressed: () => context.push('/leaderboard'),
+                          icon: const Icon(VIcons.trophy),
+                          label: FittedBox(child: Text(s.t('leaderboard'))),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      s.t('inviteDesc'),
-                      style: TextStyle(color: VelloColors.muted, fontSize: 13),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: VelloColors.line),
-                        borderRadius: BorderRadius.circular(8),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('open_achievements'),
+                          onPressed: () => context.push('/achievements'),
+                          icon: const Icon(VIcons.medalFill),
+                          label: FittedBox(child: Text(s.t('achievements'))),
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Row(
-                                children: [
-                                  Text(
-                                    '${s.t('yourCode')}  ',
-                                    style: TextStyle(color: VelloColors.muted),
-                                  ),
-                                  Text(
-                                    p.referralCode,
-                                    key: const Key('ref_code'),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 2,
-                                      fontSize: 16,
+                    ],
+                  ),
+                ),
+                const _GameStats(),
+                const SizedBox(height: 16),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.t('inviteFriends'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        s.t('inviteDesc'),
+                        style: TextStyle(
+                          color: VelloColors.muted,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: VelloColors.line),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      '${s.t('yourCode')}  ',
+                                      style: TextStyle(
+                                        color: VelloColors.muted,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    Text(
+                                      p.referralCode,
+                                      key: const Key('ref_code'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 2,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          FilledButton(
-                            onPressed: () async {
-                              await Clipboard.setData(
-                                ClipboardData(text: p.referralCode),
-                              );
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(s.t('copied'))),
+                            FilledButton(
+                              onPressed: () async {
+                                await Clipboard.setData(
+                                  ClipboardData(text: p.referralCode),
                                 );
-                              }
-                            },
-                            child: Text(s.t('copy')),
-                          ),
-                        ],
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(s.t('copied'))),
+                                  );
+                                }
+                              },
+                              child: Text(s.t('copy')),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      key: const Key('copy_invite'),
-                      onPressed: () async {
-                        await Clipboard.setData(
-                          ClipboardData(
-                            text: s
-                                .t('inviteMessage')
-                                .replaceAll('{code}', p.referralCode),
-                          ),
-                        );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(s.t('copied'))),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        key: const Key('copy_invite'),
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(
+                              text: s
+                                  .t('inviteMessage')
+                                  .replaceAll('{code}', p.referralCode),
+                            ),
                           );
-                        }
-                      },
-                      icon: const Icon(VIcons.copyFill, size: 16),
-                      label: Text(s.t('copyInvite')),
-                    ),
-                    const _Friends(),
-                    if (p.referredBy == null) ...[
-                      const SizedBox(height: 14),
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(s.t('copied'))),
+                            );
+                          }
+                        },
+                        icon: const Icon(VIcons.copyFill, size: 16),
+                        label: Text(s.t('copyInvite')),
+                      ),
+                      const _Friends(),
+                      if (p.referredBy == null) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          s.t('haveCode'),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                key: const Key('ref_input'),
+                                controller: _code,
+                                textCapitalization:
+                                    TextCapitalization.characters,
+                                decoration: InputDecoration(
+                                  hintText: s.t('enterCode'),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              onPressed: _apply,
+                              child: Text(s.t('apply')),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (_codeMsg != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _codeMsg!,
+                          style: TextStyle(
+                            color: VelloColors.cyan,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        s.t('haveCode'),
+                        s.t('promoCode'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 8),
@@ -267,117 +325,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Expanded(
                             child: TextField(
-                              key: const Key('ref_input'),
-                              controller: _code,
+                              key: const Key('promo_input'),
+                              controller: _promo,
                               textCapitalization: TextCapitalization.characters,
                               decoration: InputDecoration(
-                                hintText: s.t('enterCode'),
+                                hintText: s.t('promoHint'),
                                 isDense: true,
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
                           OutlinedButton(
-                            onPressed: _apply,
-                            child: Text(s.t('apply')),
+                            key: const Key('promo_redeem'),
+                            onPressed: _redeem,
+                            child: Text(s.t('redeem')),
                           ),
                         ],
                       ),
-                    ],
-                    if (_codeMsg != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _codeMsg!,
-                        style: TextStyle(color: VelloColors.cyan, fontSize: 13),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      s.t('promoCode'),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            key: const Key('promo_input'),
-                            controller: _promo,
-                            textCapitalization: TextCapitalization.characters,
-                            decoration: InputDecoration(
-                              hintText: s.t('promoHint'),
-                              isDense: true,
-                            ),
+                      if (_promoMsg != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _promoMsg!,
+                          key: const Key('promo_msg'),
+                          style: TextStyle(
+                            color: VelloColors.cyan,
+                            fontSize: 13,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        OutlinedButton(
-                          key: const Key('promo_redeem'),
-                          onPressed: _redeem,
-                          child: Text(s.t('redeem')),
-                        ),
                       ],
-                    ),
-                    if (_promoMsg != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _promoMsg!,
-                        key: const Key('promo_msg'),
-                        style: TextStyle(color: VelloColors.cyan, fontSize: 13),
-                      ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const Divider(),
-              _Row(
-                icon: VIcons.gearSix,
-                title: s.t('settings'),
-                onTap: () => context.push('/settings'),
-              ),
-              _Row(
-                icon: VIcons.shieldCheck,
-                title: s.t('security'),
-                onTap: () => context.push('/security'),
-              ),
-              _Row(
-                icon: VIcons.question,
-                title: s.t('help'),
-                onTap: () => context.push('/help'),
-              ),
-              _Row(
-                icon: VIcons.fileText,
-                title: s.t('terms'),
-                onTap: () => context.push('/legal/terms'),
-              ),
-              _Row(
-                icon: VIcons.lockSimple,
-                title: s.t('privacy'),
-                onTap: () => context.push('/legal/privacy'),
-              ),
-              if (app.auth != null)
+                const Divider(),
                 _Row(
-                  icon: VIcons.signOut,
-                  title: s.t('signOut'),
-                  onTap: () => app.auth!.signOut(),
+                  icon: VIcons.gearSix,
+                  title: s.t('settings'),
+                  onTap: () => context.push('/settings'),
                 ),
-              const SizedBox(height: 16),
-              Center(
-                child: Text(
-                  '${s.t('version')} $appVersion',
-                  style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                _Row(
+                  icon: VIcons.shieldCheck,
+                  title: s.t('security'),
+                  onTap: () => context.push('/security'),
                 ),
-              ),
-              const SizedBox(height: 24),
-            ],
+                _Row(
+                  icon: VIcons.question,
+                  title: s.t('help'),
+                  onTap: () => context.push('/help'),
+                ),
+                _Row(
+                  icon: VIcons.fileText,
+                  title: s.t('terms'),
+                  onTap: () => context.push('/legal/terms'),
+                ),
+                _Row(
+                  icon: VIcons.lockSimple,
+                  title: s.t('privacy'),
+                  onTap: () => context.push('/legal/privacy'),
+                ),
+                if (app.auth != null)
+                  _Row(
+                    icon: VIcons.signOut,
+                    title: s.t('signOut'),
+                    onTap: () => app.auth!.signOut(),
+                  ),
+                const SizedBox(height: 16),
+                Center(
+                  child: Text(
+                    '${s.t('version')} $appVersion',
+                    style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
+            ),
           );
         },
       ),

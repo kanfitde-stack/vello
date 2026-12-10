@@ -28,6 +28,7 @@ class LedgerEntry {
     final n = note ?? '';
     if (source == CoinSource.daily) {
       if (n.startsWith('gotd:')) return 'gameOfDay';
+      if (n.startsWith('weekly:')) return 'weeklyChallenge';
       if (n.startsWith('spin')) return 'luckySpin';
       if (n.startsWith('ach:')) return 'achievements';
       if (n.startsWith('mission')) return 'missions';
@@ -759,4 +760,37 @@ String withdrawalsTsv(List<AdminWithdrawal> list) {
     );
   }
   return b.toString();
+}
+
+/// Play [goal] real rounds this week (Monday to Sunday, UTC) for [reward].
+class WeeklyChallenge {
+  const WeeklyChallenge({
+    required this.goal,
+    required this.reward,
+    required this.rounds,
+    required this.claimed,
+    required this.endsAt,
+  });
+  final int goal;
+  final int reward;
+  final int rounds;
+  final bool claimed;
+  final DateTime endsAt;
+
+  bool get ready => !claimed && rounds >= goal;
+
+  factory WeeklyChallenge.fromJson(Map<String, dynamic> m) => WeeklyChallenge(
+    goal: (m['goal'] as num).toInt(),
+    reward: (m['reward'] as num).toInt(),
+    rounds: (m['rounds'] as num).toInt(),
+    claimed: m['claimed'] as bool,
+    endsAt: DateTime.parse(m['ends_at'] as String),
+  );
+}
+
+/// Monday 00:00 UTC of the week holding [now].
+DateTime weekStartUtc(DateTime now) {
+  final u = now.toUtc();
+  final day = DateTime.utc(u.year, u.month, u.day);
+  return day.subtract(Duration(days: day.weekday - 1));
 }

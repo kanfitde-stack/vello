@@ -1005,6 +1005,11 @@ void main() {
     (state.repo as DemoRewardsRepository).completeNextOfferStep('cod_mobile');
     await state.refresh();
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('continue_cod_mobile')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byKey(const Key('continue_cod_mobile')), findsOneWidget);
 
     state.setLastEmail('me@example.com');
@@ -1114,6 +1119,90 @@ void main() {
     await tester.tap(find.byKey(const Key('adm_copy_tsv')));
     await tester.pumpAndSettle();
     expect(copied, contains('me@example.com'));
+  });
+  test('weekly challenge: 30 real rounds, claim once', () async {
+    final now = DateTime.utc(2026, 12, 10, 12);
+    final repo = DemoRewardsRepository(clock: () => now)..gameOfDayOn = false;
+    expect(weekStartUtc(now), DateTime.utc(2026, 12, 7));
+    await expectLater(
+      repo.claimWeeklyChallenge(),
+      throwsA(isA<RewardsException>()),
+    );
+    for (var i = 0; i < 30; i++) {
+      final id = await repo.startGame('memory');
+      await repo.finishGame(id, i == 0 ? 0 : 20); // first one scores 0
+    }
+    expect((await repo.weeklyChallenge()).rounds, 29);
+    final id = await repo.startGame('memory');
+    await repo.finishGame(id, 20);
+    final c = await repo.weeklyChallenge();
+    expect(c.ready, isTrue);
+    expect(await repo.claimWeeklyChallenge(), 100);
+    expect((await repo.weeklyChallenge()).claimed, isTrue);
+    await expectLater(
+      repo.claimWeeklyChallenge(),
+      throwsA(
+        isA<RewardsException>().having(
+          (e) => e.code,
+          'code',
+          'already_claimed',
+        ),
+      ),
+    );
+    final h = await repo.history();
+    expect(h.first.labelKey, 'weeklyChallenge');
+  });
+
+  testWidgets('home weekly card fills up and pays 100', (tester) async {
+    final state = await pumpApp(tester);
+    expect(find.byKey(const Key('weekly_card')), findsOneWidget);
+    for (var i = 0; i < 30; i++) {
+      final id = await state.repo.startGame('memory');
+      await state.repo.finishGame(id, 20);
+    }
+    await state.refresh();
+    await tester.pumpAndSettle();
+    final before = state.balance;
+    await tester.ensureVisible(find.byKey(const Key('weekly_claim')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('weekly_claim')));
+    await tester.pumpAndSettle();
+    expect(state.balance, before + 100);
+    expect(find.text('Claimed, see you next week'), findsOneWidget);
+  });
+
+  testWidgets('missing coins on an offer opens a filled support message', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).completeNextOfferStep('cod_mobile');
+    await state.refresh();
+    await tester.tap(find.byKey(const Key('nav_earn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('offer_cod_mobile')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('offer_missing')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('offer_missing')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('support_form')), findsOneWidget);
+    expect(find.textContaining('Call of Duty: Mobile'), findsWidgets);
+    await tester.tap(find.byKey(const Key('support_send')));
+    await tester.pumpAndSettle();
+    final t = (await state.repo.adminTickets()).single;
+    expect(t.topic, 'coins');
+    expect(t.message, contains('Call of Duty: Mobile'));
+  });
+
+  testWidgets('larger text setting scales the app text', (tester) async {
+    final state = await pumpApp(tester);
+    double scale() =>
+        MediaQuery.of(tester.element(find.text('Your balance'))).textScaler
+            .scale(10);
+    expect(scale(), 10);
+    await state.setPref('text_large', true);
+    await tester.pumpAndSettle();
+    expect(scale(), closeTo(11.5, 0.01));
   });
 }
 
