@@ -261,8 +261,8 @@ class S {
     'accountDeleted': ['تم حذف الحساب', 'Account deleted'],
     'protectTitle': ['حماية حسابك', 'Keep your account safe'],
     'protect1': [
-      'لا تعطي أحد رمز الدخول اللي يوصلك على الإيميل. فريق Vello ما يطلبه أبداً.',
-      'Never share the sign-in code we email you. Vello staff will never ask for it.',
+      'لا تعطي أحد رابط الدخول اللي يوصلك على الإيميل. فريق Vello ما يطلبه أبداً.',
+      'Never share the sign-in link we email you. Vello staff will never ask for it.',
     ],
     'protect2': [
       'حساب واحد لكل شخص وجهاز. الحسابات المكررة تنوقف.',
@@ -368,11 +368,15 @@ class S {
     'continueGoogle': ['المتابعة مع Google', 'Continue with Google'],
     'or': ['أو', 'or'],
     'emailHint': ['إيميلك', 'Your email'],
-    'sendCode': ['أرسل رمز التحقق', 'Send code'],
-    'verify': ['تأكيد', 'Verify'],
-    'codeSentTo': [
-      'أرسلنا رمز من 6 أرقام إلى {e}',
-      'We sent a 6-digit code to {e}',
+    'sendLink': ['أرسل رابط الدخول', 'Send sign-in link'],
+    'resendLink': ['أرسل الرابط مرة ثانية', 'Send the link again'],
+    'linkSentTo': [
+      'أرسلنا رابط الدخول إلى {e}',
+      'We sent a sign-in link to {e}',
+    ],
+    'linkHelp': [
+      'افتح الإيميل على هذا الجوال واضغط الرابط، وبتدخل التطبيق على طول. ما وصلك؟ شيك مجلد الرسائل غير المرغوبة (Spam).',
+      'Open the email on this phone and tap the link to sign in. Not there? Check your spam folder.',
     ],
     'changeEmail': ['تغيير الإيميل', 'Change email'],
     'loginLegal': [
