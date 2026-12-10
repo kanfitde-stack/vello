@@ -649,8 +649,8 @@ class S {
     'messageUs': ['راسلنا', 'Message us'],
     'supportTitle': ['راسل الدعم', 'Message support'],
     'supportSub': [
-      'نرد عليك هنا في الإشعارات، عادة خلال يومين.',
-      'We reply in your messages, usually within 2 days.',
+      'نرد عليك في الإشعارات، عادة خلال 24 ساعة.',
+      'We reply in your messages, usually within 24 hours.',
     ],
     'topic_cashout': ['سحب الأرباح', 'Cash out'],
     'topic_coins': ['العملات', 'Coins'],
@@ -695,7 +695,7 @@ class S {
     'rateThanks': ['شكراً لك! هذا يفرق معنا.', 'Thank you! That means a lot.'],
     'weeklyPrizes': ['جوائز الأسبوع', 'Weekly prizes'],
     'weeklyPrizesSub': [
-      'كل يوم اثنين، أول 3 ياخذون 1,000 و500 و250 عملة.',
+      'كل يوم اثنين: الأول ياخذ 1,000 عملة، الثاني 500، والثالث 250.',
       'Every Monday the top 3 get 1,000, 500 and 250 coins.',
     ],
     'weeklyPrize': ['جائزة الأسبوع', 'Weekly prize'],
