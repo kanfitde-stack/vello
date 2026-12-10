@@ -175,7 +175,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       subtitle: Text(
                         w.rejectReason == null
                             ? date.format(w.createdAt)
-                            : '${date.format(w.createdAt)}\n${w.rejectReason}',
+                            : '${date.format(w.createdAt)}\n${w.rejectReason == cancelledByPlayer ? s.t('cancelledByYou') : w.rejectReason}',
                         style: TextStyle(
                           color: VelloColors.muted,
                           fontSize: 12,
@@ -486,7 +486,65 @@ Future<void> showWithdrawalDetail(BuildContext context, Withdrawal w) {
               ),
             if (w.rejectReason != null) ...[
               const SizedBox(height: 8),
-              Text(w.rejectReason!, style: TextStyle(color: VelloColors.muted)),
+              Text(
+                w.rejectReason == cancelledByPlayer
+                    ? s.t('cancelledByYou')
+                    : w.rejectReason!,
+                style: TextStyle(color: VelloColors.muted),
+              ),
+            ],
+            if (w.status == WithdrawalStatus.pending) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  key: const Key('wd_cancel'),
+                  onPressed: () async {
+                    final app = AppScope.of(context);
+                    final messenger = ScaffoldMessenger.of(context);
+                    final sure = await showDialog<bool>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        backgroundColor: VelloColors.card,
+                        title: Text(s.t('cancelRequestQ')),
+                        content: Text(s.t('cancelRequestBody')),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c, false),
+                            child: Text(s.t('keepRequest')),
+                          ),
+                          FilledButton(
+                            key: const Key('wd_cancel_yes'),
+                            onPressed: () => Navigator.pop(c, true),
+                            child: Text(s.t('cancelRequest')),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (sure != true || !context.mounted) return;
+                    Navigator.pop(context);
+                    try {
+                      final back = await app.run(
+                        (r) => r.cancelWithdrawal(w.id),
+                      );
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            s
+                                .t('requestCancelled')
+                                .replaceAll('{n}', formatCoins(back)),
+                          ),
+                        ),
+                      );
+                    } catch (e) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(s.error(e))),
+                      );
+                    }
+                  },
+                  child: Text(s.t('cancelRequest')),
+                ),
+              ),
             ],
             const SizedBox(height: 12),
             Text(

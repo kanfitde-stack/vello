@@ -658,6 +658,34 @@ void main() {
     expect(find.text('Sent'), findsOneWidget);
   });
 
+  testWidgets('a pending cash out can be cancelled from its detail', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    repo.debugCredit(10000);
+    final before = await repo.balance();
+    final w = await repo.requestWithdrawal(
+      coins: 10000,
+      method: PayoutMethod.paypal,
+      destination: 'me@x.co',
+    );
+    await state.refresh();
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Withdrawals').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('wd_${w.id}')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('wd_cancel')));
+    await tester.tap(find.byKey(const Key('wd_cancel')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('wd_cancel_yes')));
+    await tester.pumpAndSettle();
+    expect(await repo.balance(), before);
+    expect(find.textContaining('Cancelled by you'), findsWidgets);
+  });
+
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {
     final state = await pumpApp(tester);
     await tester.tap(find.text('Profile'));

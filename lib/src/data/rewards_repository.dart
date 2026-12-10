@@ -43,6 +43,9 @@ abstract class RewardsRepository {
     String? brand,
   });
 
+  /// Cancels a still-pending cash out; returns the coins given back.
+  Future<int> cancelWithdrawal(String id);
+
   Future<List<EarnTask>> earnTasks();
 
   /// "Play a real game" offers with step-by-step rewards.
@@ -416,8 +419,15 @@ class DemoRewardsRepository implements RewardsRepository {
     if (coins < Economy.minWithdrawCoins) {
       throw RewardsException('below_minimum');
     }
-    if (coins > _balance) throw RewardsException('insufficient_balance');
     if (destination.trim().isEmpty) throw RewardsException('bad_destination');
+    final open = _withdrawals.where(
+      (w) =>
+          w.status == WithdrawalStatus.pending ||
+          w.status == WithdrawalStatus.reviewing ||
+          w.status == WithdrawalStatus.approved,
+    );
+    if (open.length >= 3) throw RewardsException('too_many_requests');
+    if (coins > _balance) throw RewardsException('insufficient_balance');
     final w = Withdrawal(
       id: 'w-${_ids++}',
       coins: coins,
@@ -430,6 +440,28 @@ class DemoRewardsRepository implements RewardsRepository {
     _withdrawals.insert(0, w);
     _add(-coins, CoinSource.withdrawal, w.id);
     return w;
+  }
+
+  @override
+  Future<int> cancelWithdrawal(String id) async {
+    final i = _withdrawals.indexWhere((w) => w.id == id);
+    if (i < 0) throw RewardsException('not_found');
+    final w = _withdrawals[i];
+    if (w.status != WithdrawalStatus.pending) {
+      throw RewardsException('already_final');
+    }
+    _withdrawals[i] = Withdrawal(
+      id: w.id,
+      coins: w.coins,
+      method: w.method,
+      destination: w.destination,
+      status: WithdrawalStatus.rejected,
+      createdAt: w.createdAt,
+      brand: w.brand,
+      rejectReason: cancelledByPlayer,
+    );
+    _add(w.coins, CoinSource.adjustment, 'refund:${w.id}');
+    return w.coins;
   }
 
   String? _referredBy;
@@ -1548,4 +1580,8 @@ class SupabaseRewardsRepository implements RewardsRepository {
         LeaderRow.fromJson(Map<String, dynamic>.from(r as Map)),
     ];
   }
+
+  @override
+  Future<int> cancelWithdrawal(String id) =>
+      _rpc<int>('cancel_withdrawal', {'p_id': id});
 }

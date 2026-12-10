@@ -837,3 +837,6 @@ class AdminAction {
       .map((e) => '${e.key}: ${e.value}')
       .join(', ');
 }
+
+/// Reject reason the server stores when the player cancels a request.
+const cancelledByPlayer = 'cancelled_by_player';

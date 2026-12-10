@@ -831,6 +831,22 @@ class S {
     'hideBalance': ['إخفاء الرصيد', 'Hide balance'],
     'showBalance': ['إظهار الرصيد', 'Show balance'],
     'patternLen': ['{n} مربعات', '{n} tiles'],
+    'cancelRequest': ['ألغِ الطلب', 'Cancel request'],
+    'cancelRequestQ': ['تلغي طلب السحب؟', 'Cancel this cash out?'],
+    'cancelRequestBody': [
+      'ترجع لك العملات على طول. تقدر تطلب من جديد متى ما بغيت.',
+      'Your coins come back right away. You can request again any time.',
+    ],
+    'keepRequest': ['خلّه', 'Keep it'],
+    'requestCancelled': [
+      'انلغى الطلب ورجعت لك {n} عملة',
+      'Request cancelled, {n} coins are back',
+    ],
+    'cancelledByYou': ['ألغيته أنت', 'Cancelled by you'],
+    'err_too_many_requests': [
+      'عندك 3 طلبات مفتوحة. انتظر لين يخلص واحد منها.',
+      'You have 3 open requests. Wait for one to finish.',
+    ],
   };
 
   String t(String key) {

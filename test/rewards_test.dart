@@ -171,6 +171,47 @@ void main() {
     });
   });
 
+  group('Cancel cash out (demo)', () {
+    test('cancel pending refunds once; 4th open request is refused', () async {
+      final repo = DemoRewardsRepository()..debugCredit(40000);
+      final start = await repo.balance();
+      final ws = <Withdrawal>[];
+      for (var i = 0; i < 3; i++) {
+        ws.add(
+          await repo.requestWithdrawal(
+            coins: 10000,
+            method: PayoutMethod.paypal,
+            destination: 'a@b.co',
+          ),
+        );
+      }
+      await expectLater(
+        repo.requestWithdrawal(
+          coins: 10000,
+          method: PayoutMethod.paypal,
+          destination: 'a@b.co',
+        ),
+        throwsA(
+          isA<RewardsException>().having(
+            (e) => e.code,
+            'code',
+            'too_many_requests',
+          ),
+        ),
+      );
+      expect(await repo.cancelWithdrawal(ws.first.id), 10000);
+      expect(await repo.balance(), start - 20000);
+      await expectLater(
+        repo.cancelWithdrawal(ws.first.id),
+        throwsA(isA<RewardsException>()),
+      );
+      final mine = await repo.withdrawals();
+      final c = mine.firstWhere((w) => w.id == ws.first.id);
+      expect(c.status, WithdrawalStatus.rejected);
+      expect(c.rejectReason, cancelledByPlayer);
+    });
+  });
+
   group('Admin (demo)', () {
     test(
       'lists open withdrawals, paying keeps coins, rejecting refunds',
