@@ -34,6 +34,9 @@ class LedgerEntry {
     if (source == CoinSource.adjustment && n.startsWith('promo:')) {
       return 'promoCode';
     }
+    if (source == CoinSource.adjustment && n.startsWith('weekprize:')) {
+      return 'weeklyPrize';
+    }
     return 'src_${source.name}';
   }
 
@@ -131,6 +134,7 @@ class GameOffer {
     required this.steps,
     this.daysToComplete = 30,
     this.doneSteps = 0,
+    this.badge,
   });
 
   final String id;
@@ -146,7 +150,11 @@ class GameOffer {
   int get earnedCoins => steps.take(doneSteps).fold(0, (a, s) => a + s.coins);
   bool get finished => doneSteps >= steps.length;
 
+  /// 'hot', 'new' or null: a small tag on the offer card.
+  final String? badge;
+
   GameOffer withDone(int done) => GameOffer(
+    badge: badge,
     id: id,
     title: title,
     studio: studio,
@@ -612,5 +620,40 @@ class Invite {
     progress: (m['progress'] as num).toInt(),
     rewarded: m['rewarded'] as bool,
     avatar: m['avatar'] as String?,
+  );
+}
+
+/// A message from a player to the owner.
+class SupportTicket {
+  const SupportTicket({
+    required this.id,
+    required this.userId,
+    required this.handle,
+    required this.topic,
+    required this.message,
+    required this.createdAt,
+    this.email,
+    this.reply,
+  });
+  final String id;
+  final String userId;
+  final String handle;
+  final String topic;
+  final String message;
+  final DateTime createdAt;
+  final String? email;
+  final String? reply;
+
+  static const topics = ['cashout', 'coins', 'bug', 'idea', 'other'];
+
+  factory SupportTicket.fromJson(Map<String, dynamic> m) => SupportTicket(
+    id: '${m['id']}',
+    userId: m['user_id'] as String,
+    handle: m['handle'] as String,
+    topic: m['topic'] as String,
+    message: m['message'] as String,
+    createdAt: DateTime.parse(m['created_at'] as String),
+    email: m['email'] as String?,
+    reply: m['reply'] as String?,
   );
 }

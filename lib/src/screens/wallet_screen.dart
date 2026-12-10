@@ -91,6 +91,12 @@ class _WalletScreenState extends State<WalletScreen> {
                   Expanded(
                     child: _list(
                       s,
+                      empty: EmptyState(
+                        icon: VIcons.gameControllerFill,
+                        text: s.t('emptyHistory'),
+                        action: s.t('playNow'),
+                        onAction: () => context.go('/games'),
+                      ),
                       app.history
                           .where((e) => _filter == null || e.source == _filter)
                           .map((e) {
@@ -128,6 +134,12 @@ class _WalletScreenState extends State<WalletScreen> {
               ),
               _list(
                 s,
+                empty: EmptyState(
+                  icon: VIcons.giftFill,
+                  text: s.t('emptyWithdrawals'),
+                  action: s.t('openStore'),
+                  onAction: () => context.push('/withdraw'),
+                ),
                 app.withdrawals.map(
                   (w) => ListTile(
                     key: Key('wd_${w.id}'),
@@ -198,13 +210,9 @@ class _WalletScreenState extends State<WalletScreen> {
     return w.method == PayoutMethod.paypal ? s.t('paypal') : s.t('giftCard');
   }
 
-  Widget _list(S s, Iterable<Widget> items) {
+  Widget _list(S s, Iterable<Widget> items, {required Widget empty}) {
     final list = items.toList();
-    if (list.isEmpty) {
-      return Center(
-        child: Text(s.t('empty'), style: TextStyle(color: VelloColors.muted)),
-      );
-    }
+    if (list.isEmpty) return empty;
     return ListView(padding: EdgeInsets.zero, children: list);
   }
 }

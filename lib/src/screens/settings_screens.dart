@@ -9,6 +9,7 @@ import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../version.dart';
+import 'support_sheet.dart';
 
 const supportEmail = 'support@vello.app';
 
@@ -226,6 +227,7 @@ class SettingsScreen extends StatelessWidget {
           _Group(s.t('games'), const [
             _Switch('sounds', VIcons.speakerHigh, 'sounds'),
             _Switch('vibration', VIcons.deviceMobileSpeaker, 'vibration'),
+            _Switch('break_reminder', VIcons.coffeeFill, 'breakPref'),
           ]),
           _Group(s.t('about'), [
             _Tile(
@@ -395,12 +397,27 @@ class SecurityScreen extends StatelessWidget {
 }
 
 /// FAQ + contact.
-class HelpScreen extends StatelessWidget {
+class HelpScreen extends StatefulWidget {
   const HelpScreen({super.key});
+
+  @override
+  State<HelpScreen> createState() => _HelpScreenState();
+}
+
+class _HelpScreenState extends State<HelpScreen> {
+  String _q = '';
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final q = _q.trim().toLowerCase();
+    final faqs = [
+      for (final i in [1, 2, 3, 4, 5, 6, 7, 8])
+        if (q.isEmpty ||
+            s.t('faq${i}q').toLowerCase().contains(q) ||
+            s.t('faq${i}a').toLowerCase().contains(q))
+          i,
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(s.t('help'))),
       body: ListView(
@@ -462,13 +479,47 @@ class HelpScreen extends StatelessWidget {
             ),
           ),
           Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('help_message'),
+                onPressed: () => showSupportForm(context),
+                icon: const Icon(VIcons.chatCircleTextFill, size: 18),
+                label: Text(s.t('messageUs')),
+              ),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
             child: Text(
               s.t('faqTitle'),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
             ),
           ),
-          for (final i in [1, 2, 3, 4, 5, 6, 7, 8])
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TextField(
+              key: const Key('help_search'),
+              onChanged: (v) => setState(() => _q = v),
+              decoration: InputDecoration(
+                hintText: s.t('searchHelp'),
+                prefixIcon: const Icon(VIcons.magnifyingGlass),
+                isDense: true,
+              ),
+            ),
+          ),
+          if (faqs.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                s.t('noResults'),
+                key: const Key('help_none'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: VelloColors.muted),
+              ),
+            ),
+          for (final i in faqs)
             ExpansionTile(
               key: Key('faq_$i'),
               title: Text(
@@ -532,8 +583,8 @@ class LegalScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               body,
-              style: const TextStyle(
-                color: Color(0xFFD1D1D6),
+              style: TextStyle(
+                color: VelloColors.text.withValues(alpha: 0.85),
                 fontSize: 14,
                 height: 1.6,
               ),

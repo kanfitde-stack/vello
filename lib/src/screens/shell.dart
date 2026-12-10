@@ -25,6 +25,9 @@ class Shell extends StatelessWidget {
         (_) => showLevelUp(context, tier),
       );
     }
+    if (app.takeBreakDue()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => showBreak(context));
+    }
     void go(int i) =>
         shell.goBranch(i, initialLocation: i == shell.currentIndex);
     final items = [
@@ -35,7 +38,12 @@ class Shell extends StatelessWidget {
       (VIcons.user, VIcons.userFill, s.t('profile')),
     ];
     return Scaffold(
-      body: shell,
+      body: Column(
+        children: [
+          Expanded(child: shell),
+          if (app.offline) const _OfflineBar(),
+        ],
+      ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: VelloColors.bg,
@@ -217,6 +225,71 @@ Future<void> showLevelUp(BuildContext context, PlayerTier tier) {
           ],
         ),
       ),
+    ),
+  );
+}
+
+/// Slim bar above the tabs while the last refresh failed.
+class _OfflineBar extends StatefulWidget {
+  const _OfflineBar();
+
+  @override
+  State<_OfflineBar> createState() => _OfflineBarState();
+}
+
+class _OfflineBarState extends State<_OfflineBar> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return Container(
+      key: const Key('offline_bar'),
+      width: double.infinity,
+      color: VelloColors.cardHigh,
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 8, 6),
+      child: Row(
+        children: [
+          Icon(VIcons.wifiSlash, size: 18, color: VelloColors.text),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(s.t('offline'), style: const TextStyle(fontSize: 13)),
+          ),
+          TextButton(
+            key: const Key('offline_retry'),
+            onPressed: _busy
+                ? null
+                : () async {
+                    setState(() => _busy = true);
+                    await app.refresh();
+                    if (mounted) setState(() => _busy = false);
+                  },
+            child: Text(s.t('retry')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Gentle nudge after an hour in the app. Can be turned off in Settings.
+Future<void> showBreak(BuildContext context) {
+  final s = S.of(context);
+  return showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      key: const Key('break_dialog'),
+      backgroundColor: VelloColors.card,
+      icon: Icon(VIcons.coffeeFill, color: VelloColors.cyan, size: 40),
+      title: Text(s.t('breakTitle')),
+      content: Text(s.t('breakBody'), textAlign: TextAlign.center),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(c),
+          child: Text(s.t('breakOk')),
+        ),
+      ],
     ),
   );
 }

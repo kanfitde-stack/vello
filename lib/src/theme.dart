@@ -532,3 +532,88 @@ class Avatar extends StatelessWidget {
     );
   }
 }
+
+/// An empty list is an invitation: icon, one line, and the next step.
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.action,
+    this.onAction,
+  });
+  final IconData icon;
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 44, color: VelloColors.muted),
+          const SizedBox(height: 12),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: VelloColors.muted, height: 1.4),
+          ),
+          if (action != null) ...[
+            const SizedBox(height: 16),
+            FilledButton(onPressed: onAction, child: Text(action!)),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Loading placeholder: grey blocks in the shape of what is coming,
+/// breathing slowly instead of a spinner.
+class Skeleton extends StatefulWidget {
+  const Skeleton({super.key, this.blocks = const [128, 64, 128, 64]});
+
+  /// Heights of the blocks, top to bottom.
+  final List<double> blocks;
+
+  @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    key: const Key('skeleton'),
+    opacity: Tween(begin: 0.45, end: 1.0).animate(_c),
+    child: ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: [
+        for (final h in widget.blocks)
+          Container(
+            height: h,
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: VelloColors.card,
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+      ],
+    ),
+  );
+}

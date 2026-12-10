@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'support_sheet.dart';
 
 /// Rewards store: pick a brand and an amount, enter the email, request.
 class WithdrawScreen extends StatefulWidget {
@@ -54,7 +55,8 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(s.t('requestSent'))));
-      context.pop();
+      if (AppScope.of(context).shouldAskRating) await askRating(context);
+      if (mounted) context.pop();
     } catch (e) {
       setState(() => _error = s.error(e));
     } finally {

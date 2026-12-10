@@ -115,6 +115,12 @@ class GameOfferCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (offer.badge != null)
+                    PositionedDirectional(
+                      end: 12,
+                      top: 10,
+                      child: _Badge(offer.badge!),
+                    ),
                   PositionedDirectional(
                     start: 12,
                     top: 10,
@@ -245,9 +251,68 @@ class _Chip extends StatelessWidget {
   );
 }
 
-/// The "Play & earn" tab: a feed of game offer cards.
-class GameOffersList extends StatelessWidget {
+/// Pink "Hot" or white "New" tag on an offer banner.
+class _Badge extends StatelessWidget {
+  const _Badge(this.kind);
+  final String kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final hot = kind == 'hot';
+    return Container(
+      key: Key('badge_$kind'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: hot ? VelloColors.pink : Colors.white,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (hot) ...[
+            const Icon(VIcons.fireFill, color: Colors.white, size: 12),
+            const SizedBox(width: 3),
+          ],
+          Text(
+            S.of(context).t('badge_$kind'),
+            style: TextStyle(
+              color: hot ? Colors.white : Colors.black,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The "Play & earn" tab: search, genre filter, then the offer cards.
+class GameOffersList extends StatefulWidget {
   const GameOffersList({super.key});
+
+  @override
+  State<GameOffersList> createState() => _GameOffersListState();
+}
+
+class _GameOffersListState extends State<GameOffersList> {
+  final _search = TextEditingController();
+  String? _genre;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(S s, GameOffer o) {
+    final q = _search.text.trim().toLowerCase();
+    if (_genre != null && o.genre != _genre) return false;
+    if (q.isEmpty) return true;
+    return o.title.toLowerCase().contains(q) ||
+        o.studio.toLowerCase().contains(q) ||
+        s.t(o.genre).toLowerCase().contains(q);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -258,37 +323,84 @@ class GameOffersList extends StatelessWidget {
       key: ValueKey(app.balance),
       future: app.repo.gameOffers(),
       builder: (context, snap) {
-        if (!snap.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(color: VelloColors.pink),
+        if (!snap.hasData) return const Skeleton(blocks: [48, 190, 190]);
+        final all = snap.data!;
+        if (all.isEmpty) {
+          return EmptyState(
+            icon: VIcons.gameControllerFill,
+            text: s.t('noOffers'),
           );
         }
-        final offers = snap.data!;
-        if (offers.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(
-                s.t('noOffers'),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: VelloColors.muted),
+        final genres = {for (final o in all) o.genre}.toList();
+        final offers = all.where((o) => _matches(s, o)).toList();
+        Widget chip(String? g) {
+          final on = _genre == g;
+          return Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: ChoiceChip(
+              key: Key('genre_${g ?? 'all'}'),
+              label: Text(g == null ? s.t('all') : s.t(g)),
+              selected: on,
+              showCheckmark: false,
+              selectedColor: VelloColors.text,
+              labelStyle: TextStyle(
+                color: on ? VelloColors.bg : VelloColors.text,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
               ),
+              onSelected: (_) => setState(() => _genre = g),
             ),
           );
         }
-        return ListView.separated(
+
+        return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          itemCount: offers.length + 1,
-          separatorBuilder: (_, _) => const SizedBox(height: 14),
-          itemBuilder: (context, i) {
-            if (i == 0) {
-              return Text(
-                s.t('playEarnSub'),
-                style: TextStyle(color: VelloColors.muted, fontSize: 13),
-              );
-            }
-            return GameOfferCard(offer: offers[i - 1]);
-          },
+          children: [
+            Text(
+              s.t('playEarnSub'),
+              style: TextStyle(color: VelloColors.muted, fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('offer_search'),
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: s.t('searchGames'),
+                prefixIcon: const Icon(VIcons.magnifyingGlass),
+                isDense: true,
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: s.t('clearSearch'),
+                        icon: const Icon(VIcons.xBold, size: 16),
+                        onPressed: () => setState(_search.clear),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [chip(null), for (final g in genres) chip(g)],
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (offers.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: Text(
+                  s.t('noResults'),
+                  key: const Key('offers_none'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: VelloColors.muted),
+                ),
+              ),
+            for (final o in offers) ...[
+              GameOfferCard(offer: o),
+              const SizedBox(height: 14),
+            ],
+          ],
         );
       },
     );

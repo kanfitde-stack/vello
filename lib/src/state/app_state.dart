@@ -128,8 +128,42 @@ class AppState extends ChangeNotifier {
   Locale locale;
   bool seenOnboarding;
 
+  /// The last refresh failed (no network or server down).
+  bool offline = false;
+
+  /// When this session started (drives the break reminder).
+  DateTime openedAt = DateTime.now();
+  bool _breakShown = false;
+
+  /// Off in most widget tests: break reminder and rating question.
+  bool prompts = true;
+
+  /// True once, after an hour in the app, if the player keeps the reminder on.
+  bool takeBreakDue([DateTime? now]) {
+    if (!prompts || _breakShown || !pref('break_reminder')) return false;
+    final due =
+        (now ?? DateTime.now()).difference(openedAt) >=
+        const Duration(minutes: 60);
+    if (due) _breakShown = true;
+    return due;
+  }
+
+  /// Ask "Enjoying Vello?" once, after the first cash out request.
+  bool get shouldAskRating => prompts && !pref('asked_rating', def: false);
+  Future<void> markAskedRating() => setPref('asked_rating', true);
+
   Future<void> refresh() async {
     if (needsLogin) return;
+    try {
+      await _load();
+      offline = false;
+    } catch (_) {
+      offline = true;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _load() async {
     final results = await Future.wait([
       repo.balance(),
       repo.history(),
@@ -150,7 +184,6 @@ class AppState extends ChangeNotifier {
       lifetimeEarned = profile.totalEarned;
       _checkLevel();
     }
-    notifyListeners();
   }
 
   Future<T> run<T>(Future<T> Function(RewardsRepository r) action) async {

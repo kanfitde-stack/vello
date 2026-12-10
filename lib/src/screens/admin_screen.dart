@@ -153,7 +153,7 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.t('admTitle')),
@@ -164,12 +164,21 @@ class _AdminScreenState extends State<AdminScreen> {
                 key: const Key('adm_tab_players'),
                 text: s.t('admTabPlayers'),
               ),
+              Tab(
+                key: const Key('adm_tab_support'),
+                text: s.t('admTabSupport'),
+              ),
               Tab(key: const Key('adm_tab_tools'), text: s.t('admTabTools')),
             ],
           ),
         ),
         body: TabBarView(
-          children: [_cashouts(s), const _PlayersTab(), const _ToolsTab()],
+          children: [
+            _cashouts(s),
+            const _PlayersTab(),
+            const _SupportTab(),
+            const _ToolsTab(),
+          ],
         ),
       ),
     );
@@ -1001,6 +1010,192 @@ class _ToolsTabState extends State<_ToolsTab>
             child: Text(s.t('save')),
           ),
         ]),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------------ support
+
+class _SupportTab extends StatefulWidget {
+  const _SupportTab();
+
+  @override
+  State<_SupportTab> createState() => _SupportTabState();
+}
+
+class _SupportTabState extends State<_SupportTab>
+    with AutomaticKeepAliveClientMixin {
+  Future<List<SupportTicket>>? _tickets;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _tickets ??= AppScope.of(context).repo.adminTickets();
+  }
+
+  void _reload() {
+    setState(() {
+      _tickets = AppScope.of(context).repo.adminTickets();
+    });
+  }
+
+  Future<void> _close(SupportTicket t) async {
+    final s = S.of(context);
+    final repo = AppScope.of(context).repo;
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => const _ReplyDialog(),
+    );
+    if (text == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await repo.adminCloseTicket(t.id, reply: text);
+      messenger.showSnackBar(SnackBar(content: Text(s.t('admClosed'))));
+      _reload();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(s.error(e))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final s = S.of(context);
+    final fmt = DateFormat.MMMd(s.lang).add_Hm();
+    return FutureBuilder<List<SupportTicket>>(
+      future: _tickets,
+      builder: (context, snap) {
+        if (snap.hasError) {
+          return Center(child: Text(s.error(snap.error!)));
+        }
+        final list = snap.data;
+        if (list == null) return const Skeleton(blocks: [120, 120]);
+        if (list.isEmpty) {
+          return EmptyState(
+            icon: VIcons.chatCircleTextFill,
+            text: s.t('admNoTickets'),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async => _reload(),
+          child: ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: list.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, i) {
+              final t = list[i];
+              return Container(
+                key: Key('adm_ticket_${t.id}'),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: VelloColors.card,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: VelloColors.cardHigh,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            s.t('topic_${t.topic}'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '\u200E@${t.handle}',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      [
+                        fmt.format(t.createdAt.toLocal()),
+                        if (t.email != null) t.email!,
+                      ].join('  '),
+                      style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(t.message, style: const TextStyle(height: 1.4)),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: FilledButton.tonal(
+                        key: Key('adm_reply_${t.id}'),
+                        onPressed: () => _close(t),
+                        child: Text(s.t('admReply')),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ReplyDialog extends StatefulWidget {
+  const _ReplyDialog();
+
+  @override
+  State<_ReplyDialog> createState() => _ReplyDialogState();
+}
+
+class _ReplyDialogState extends State<_ReplyDialog> {
+  final _reply = TextEditingController();
+
+  @override
+  void dispose() {
+    _reply.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return AlertDialog(
+      backgroundColor: VelloColors.card,
+      title: Text(s.t('admReply')),
+      content: TextField(
+        key: const Key('adm_ticket_reply'),
+        controller: _reply,
+        minLines: 3,
+        maxLines: 6,
+        decoration: InputDecoration(hintText: s.t('admReplyHint')),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(s.t('cancel')),
+        ),
+        FilledButton(
+          key: const Key('adm_ticket_close'),
+          onPressed: () => Navigator.pop(context, _reply.text),
+          child: Text(s.t('send')),
+        ),
       ],
     );
   }

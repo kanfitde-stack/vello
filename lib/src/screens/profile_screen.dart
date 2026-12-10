@@ -74,8 +74,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         future: app.repo.profile(),
         builder: (context, snap) {
           final p = snap.data;
-          if (p == null)
-            return const Center(child: CircularProgressIndicator());
+          if (p == null) {
+            return const Skeleton(blocks: [88, 24, 60, 110, 160]);
+          }
           return ListView(
             children: [
               const SizedBox(height: 20),
@@ -88,17 +89,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     shape: BoxShape.circle,
                     gradient: VelloColors.ring,
                   ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: VelloColors.cardHigh,
-                    ),
-                    child: Icon(
-                      VIcons.userFill,
-                      size: 44,
-                      color: VelloColors.muted,
-                    ),
-                  ),
+                  child: p.avatar == null
+                      ? Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: VelloColors.cardHigh,
+                          ),
+                          child: Icon(
+                            VIcons.userFill,
+                            size: 44,
+                            color: VelloColors.muted,
+                          ),
+                        )
+                      : Avatar(p.avatar, key: const Key('my_avatar'), size: 82),
                 ),
               ),
               const SizedBox(height: 10),
@@ -109,6 +112,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                   ),
+                ),
+              ),
+              Center(
+                child: TextButton.icon(
+                  key: const Key('edit_profile'),
+                  onPressed: () => showEditProfile(context, p),
+                  icon: const Icon(VIcons.pencilSimple, size: 16),
+                  label: Text(s.t('editProfile')),
                 ),
               ),
               const SizedBox(height: 16),
@@ -222,6 +233,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      key: const Key('copy_invite'),
+                      onPressed: () async {
+                        await Clipboard.setData(
+                          ClipboardData(
+                            text: s
+                                .t('inviteMessage')
+                                .replaceAll('{code}', p.referralCode),
+                          ),
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(s.t('copied'))),
+                          );
+                        }
+                      },
+                      icon: const Icon(VIcons.copyFill, size: 16),
+                      label: Text(s.t('copyInvite')),
+                    ),
+                    const _Friends(),
                     if (p.referredBy == null) ...[
                       const SizedBox(height: 14),
                       Text(
@@ -391,6 +423,225 @@ class _Row extends StatelessWidget {
         size: 18,
       ),
       onTap: onTap,
+    );
+  }
+}
+
+/// Friends who joined with the player's code, with their progress to the
+/// 1,000 coins that unlock the bonus.
+class _Friends extends StatelessWidget {
+  const _Friends();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<List<Invite>>(
+      future: app.repo.invites().catchError((_) => const <Invite>[]),
+      builder: (context, snap) {
+        final list = snap.data;
+        if (list == null) return const SizedBox.shrink();
+        return Column(
+          key: const Key('friends'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 8),
+            Text(
+              s.t('yourFriends').replaceAll('{n}', '${list.length}'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            if (list.isEmpty)
+              Text(
+                s.t('noFriends'),
+                style: TextStyle(color: VelloColors.muted, fontSize: 13),
+              ),
+            for (final f in list)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Avatar(f.avatar, size: 36),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '\u200E@${f.handle}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          if (f.rewarded)
+                            Text(
+                              s.t('friendBonus'),
+                              style: TextStyle(
+                                color: VelloColors.green,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            )
+                          else
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: LinearProgressIndicator(
+                                value: (f.progress / 1000).clamp(0, 1),
+                                minHeight: 4,
+                                color: VelloColors.cyan,
+                                backgroundColor: VelloColors.cardHigh,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    if (!f.rewarded)
+                      Text(
+                        '${formatCoins(f.progress)} / 1,000',
+                        style: TextStyle(
+                          color: VelloColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Bottom sheet: change the public name and pick an avatar.
+Future<void> showEditProfile(BuildContext context, Profile p) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: VelloColors.bg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _EditProfile(p),
+    );
+
+class _EditProfile extends StatefulWidget {
+  const _EditProfile(this.p);
+  final Profile p;
+
+  @override
+  State<_EditProfile> createState() => _EditProfileState();
+}
+
+class _EditProfileState extends State<_EditProfile> {
+  late final _name = TextEditingController(text: widget.p.displayName ?? '');
+  late String? _avatar = widget.p.avatar;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final name = _name.text.trim();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await app.repo.updateProfile(
+        name: name == (widget.p.displayName ?? '') ? null : name,
+        avatar: _avatar == widget.p.avatar ? null : _avatar,
+      );
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      app.bump();
+      messenger.showSnackBar(SnackBar(content: Text(s.t('profileSaved'))));
+    } catch (e) {
+      if (mounted) setState(() => _error = s.error(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.t('editProfile'),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            s.t('pickAvatar'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final id in avatarIds)
+                GestureDetector(
+                  key: Key('avatar_$id'),
+                  onTap: () => setState(() => _avatar = id),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _avatar == id
+                            ? VelloColors.text
+                            : Colors.transparent,
+                        width: 2.5,
+                      ),
+                    ),
+                    child: Avatar(id, size: 52),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            key: const Key('name_input'),
+            controller: _name,
+            maxLength: 20,
+            decoration: InputDecoration(
+              labelText: s.t('yourName'),
+              helperText: s.t('nameRule'),
+              prefixText: '@',
+              errorText: _error,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('profile_save'),
+              onPressed: _busy ? null : _save,
+              child: Text(s.t('save')),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

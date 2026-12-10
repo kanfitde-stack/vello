@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -22,16 +24,21 @@ Future<AppState> pumpApp(
   bool onboarded = true,
   AuthGateway? auth,
   bool celebrateLevels = false,
+  bool prompts = false,
+  RewardsRepository? repo,
 }) async {
   // Phone-sized screen (390 x 1000 logical pixels).
   tester.view.physicalSize = const Size(1170, 3000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final state = AppState(
-    DemoRewardsRepository(),
-    seenOnboarding: onboarded,
-    auth: auth,
-  )..celebrateLevels = celebrateLevels;
+  final state =
+      AppState(
+          repo ?? DemoRewardsRepository(),
+          seenOnboarding: onboarded,
+          auth: auth,
+        )
+        ..celebrateLevels = celebrateLevels
+        ..prompts = prompts;
   await state.refresh();
   state.locale = const Locale('en');
   await tester.pumpWidget(VelloApp(state: state));
@@ -685,4 +692,218 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('update_required')), findsOneWidget);
   });
+  testWidgets('edit profile: new name and avatar show on the profile', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('edit_profile')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('name_input')), 'a b');
+    await tester.tap(find.byKey(const Key('profile_save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile_save')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('name_input')), 'sky_runner');
+    await tester.tap(find.byKey(const Key('avatar_ghost')));
+    await tester.tap(find.byKey(const Key('profile_save')));
+    await tester.pumpAndSettle();
+    expect(find.text('‎@sky_runner'), findsOneWidget);
+    expect(find.byKey(const Key('my_avatar')), findsOneWidget);
+    expect((await state.repo.profile()).avatar, 'ghost');
+  });
+
+  testWidgets('profile shows friends section and copies the invite message', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.byKey(const Key('copy_invite')),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
+    expect(find.text('Your friends (0)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('copy_invite')));
+    await tester.pumpAndSettle();
+    expect(copied, contains('Vello'));
+    expect(copied, isNot(contains('{code}')));
+  });
+
+  testWidgets('offers: search, genre filter and badges', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('nav_earn')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('badge_hot')), findsWidgets);
+    await tester.enterText(find.byKey(const Key('offer_search')), 'mine');
+    await tester.pumpAndSettle();
+    expect(find.text('Minecraft'), findsOneWidget);
+    expect(find.text('Call of Duty: Mobile'), findsNothing);
+    await tester.enterText(find.byKey(const Key('offer_search')), 'zzzz');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('offers_none')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('offer_search')), '');
+    await tester.tap(find.byKey(const Key('genre_genre_shooter')));
+    await tester.pumpAndSettle();
+    expect(find.text('Call of Duty: Mobile'), findsOneWidget);
+    expect(find.text('Minecraft'), findsNothing);
+  });
+
+  testWidgets('help: search questions and message support; owner replies', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Help & FAQ'),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
+    await tester.tap(find.text('Help & FAQ'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('help_search')), 'qqqqzz');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('help_none')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('help_search')), '');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('faq_1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('help_message')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('topic_bug')));
+    await tester.enterText(find.byKey(const Key('support_text')), 'hi');
+    await tester.tap(find.byKey(const Key('support_send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Write at least 5 characters'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('support_text')),
+      'The memory game froze',
+    );
+    await tester.tap(find.byKey(const Key('support_send')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('support_form')), findsNothing);
+    final tickets = await state.repo.adminTickets();
+    expect(tickets.single.topic, 'bug');
+
+    // Owner answers from the Support tab; the player gets a message.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open_admin')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('open_admin')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_tab_support')));
+    await tester.pumpAndSettle();
+    expect(find.text('The memory game froze'), findsOneWidget);
+    await tester.tap(find.byKey(Key('adm_reply_${tickets.single.id}')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('adm_ticket_reply')),
+      'Fixed in the next update',
+    );
+    await tester.tap(find.byKey(const Key('adm_ticket_close')));
+    await tester.pumpAndSettle();
+    expect(find.text('No open messages'), findsOneWidget);
+    final feed = await state.repo.notifications();
+    expect(feed.items.first.kind, 'support_reply');
+  });
+
+  testWidgets('offline bar shows when refresh fails and retry clears it', (
+    tester,
+  ) async {
+    final repo = _FlakyRepo();
+    final state = await pumpApp(tester, repo: repo);
+    expect(find.byKey(const Key('offline_bar')), findsNothing);
+    repo.down = true;
+    await state.refresh();
+    await tester.pumpAndSettle();
+    expect(state.offline, isTrue);
+    expect(find.byKey(const Key('offline_bar')), findsOneWidget);
+    repo.down = false;
+    await tester.tap(find.byKey(const Key('offline_retry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('offline_bar')), findsNothing);
+  });
+
+  testWidgets('break reminder shows once after an hour', (tester) async {
+    final state = await pumpApp(tester, prompts: true);
+    expect(find.byKey(const Key('break_dialog')), findsNothing);
+    state.openedAt = DateTime.now().subtract(const Duration(minutes: 61));
+    state.bump();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('break_dialog')), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    state.bump();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('break_dialog')), findsNothing);
+  });
+
+  testWidgets('first cash out asks for a rating once; no opens support', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester, prompts: true);
+    (state.repo as DemoRewardsRepository).debugCredit(12000);
+    await state.refresh();
+    await tester.pumpAndSettle();
+    expect(state.shouldAskRating, isTrue);
+    await tester.tap(find.text('Withdraw'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('email')), 'me@example.com');
+    await tester.tap(find.byKey(const Key('reward_amazon')));
+    await tester.tap(find.byKey(const Key('amount_10')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('submit')));
+    await tester.tap(find.byKey(const Key('submit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('rate_dialog')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('rate_no')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('support_form')), findsOneWidget);
+    expect(state.shouldAskRating, isFalse);
+  });
+
+  testWidgets('leaderboard shows weekly prizes; empty wallet offers a game', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No coins yet. Play your first game to start.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_leaders')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weekly_prizes')), findsOneWidget);
+  });
+}
+
+class _FlakyRepo extends DemoRewardsRepository {
+  bool down = false;
+
+  @override
+  Future<int> balance() async {
+    if (down) throw RewardsException('network');
+    return super.balance();
+  }
 }

@@ -131,6 +131,8 @@ class LeaderboardScreen extends StatelessWidget {
                   style: TextStyle(color: VelloColors.muted, fontSize: 13),
                 ),
               ),
+              const _PrizesCard(),
+              const SizedBox(height: 12),
               if (rows.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(32),
@@ -303,6 +305,78 @@ class _RowTile extends StatelessWidget {
             ),
           ),
           CoinAmount(r.coins, size: 14),
+        ],
+      ),
+    );
+  }
+}
+
+/// The three weekly prizes, paid automatically every Monday.
+class _PrizesCard extends StatelessWidget {
+  const _PrizesCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    const prizes = [(1000, 0xFFFFC53D), (500, 0xFFC0C6D0), (250, 0xFFD08A4E)];
+    return Container(
+      key: const Key('weekly_prizes'),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: VelloColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: VelloColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(VIcons.trophyFill, color: VelloColors.gold, size: 22),
+              const SizedBox(width: 8),
+              Text(
+                s.t('weeklyPrizes'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            s.t('weeklyPrizesSub'),
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = 0; i < prizes.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: VelloColors.cardHigh,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          '#${i + 1}',
+                          style: TextStyle(
+                            color: Color(prizes[i].$2),
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        CoinAmount(prizes[i].$1, size: 14),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );

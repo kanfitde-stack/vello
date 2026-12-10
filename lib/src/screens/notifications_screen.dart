@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,6 +53,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             .replaceAll('{reason}', '${n.data['reason'] ?? ''}'),
       'referral' =>
         s.t('nReferral').replaceAll('{n}', '${n.data['coins'] ?? 200}'),
+      'week_prize' =>
+        s
+            .t('nWeekPrize')
+            .replaceAll('{rank}', '${n.data['rank'] ?? ''}')
+            .replaceAll(
+              '{n}',
+              formatCoins(((n.data['coins'] as num?) ?? 0).toInt()),
+            ),
       _ => n.body ?? '',
     };
   }
@@ -104,11 +113,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('notifications'))),
       body: items.isEmpty && messages.isEmpty
-          ? Center(
-              child: Text(
-                s.t('noNotifications'),
-                style: TextStyle(color: VelloColors.muted),
-              ),
+          ? EmptyState(
+              icon: VIcons.bell,
+              text: s.t('noNotifications'),
+              action: s.t('playNow'),
+              onAction: () => context.go('/games'),
             )
           : ListView(
               children: [
@@ -137,6 +146,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               'cashout_paid' => VIcons.checkCircleFill,
                               'cashout_rejected' => VIcons.xCircleFill,
                               'referral' => VIcons.usersThreeFill,
+                              'week_prize' => VIcons.trophyFill,
+                              'support_reply' => VIcons.chatCircleTextFill,
                               _ => VIcons.bell,
                             },
                             color: Colors.white,
@@ -148,9 +159,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (n.title != null)
+                              if (n.title != null || n.kind == 'support_reply')
                                 Text(
-                                  n.title!,
+                                  n.title ?? s.t('nSupportReply'),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
                                   ),

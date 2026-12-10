@@ -109,6 +109,9 @@ abstract class RewardsRepository {
   /// Friends who joined with this player's code.
   Future<List<Invite>> invites();
 
+  /// Sends a message to the owner (topic from [SupportTicket.topics]).
+  Future<void> submitTicket(String topic, String message);
+
   // ---------------------------------------------------------- owner tools
   /// True for accounts listed in the server's `admins` table.
   Future<bool> isAdmin();
@@ -141,6 +144,10 @@ abstract class RewardsRepository {
   Future<AdminPlayer> adminPlayer(String userId);
   Future<void> adminAdjustCoins(String userId, int amount, String reason);
   Future<void> adminSetConfig(String key, String value);
+  Future<List<SupportTicket>> adminTickets();
+
+  /// Closes a ticket; a non-empty [reply] reaches the player as a message.
+  Future<void> adminCloseTicket(String id, {String? reply});
 }
 
 /// In-memory backend so the app runs with no server (development, tests,
@@ -726,6 +733,39 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<void> adminSetConfig(String key, String value) async =>
       _config[key] = value;
 
+  final List<SupportTicket> _tickets = [];
+
+  @override
+  Future<void> submitTicket(String topic, String message) async {
+    final m = message.trim();
+    if (!SupportTicket.topics.contains(topic) || m.length < 5) {
+      throw RewardsException('bad_ticket');
+    }
+    _tickets.add(
+      SupportTicket(
+        id: 't${_ids++}',
+        userId: userId,
+        handle: _name ?? 'player',
+        topic: topic,
+        message: m,
+        createdAt: _clock(),
+      ),
+    );
+  }
+
+  @override
+  Future<List<SupportTicket>> adminTickets() async =>
+      List.unmodifiable(_tickets);
+
+  @override
+  Future<void> adminCloseTicket(String id, {String? reply}) async {
+    final before = _tickets.length;
+    _tickets.removeWhere((t) => t.id == id);
+    if (_tickets.length == before) throw RewardsException('not_found');
+    final r = reply?.trim() ?? '';
+    if (r.isNotEmpty) _notify('support_reply', body: r);
+  }
+
   // ---------------------------------------------------------- lucky spin
   DateTime? _lastSpin;
   final Random _rng = Random();
@@ -884,6 +924,7 @@ class DemoRewardsRepository implements RewardsRepository {
 const demoGameOffers = <GameOffer>[
   GameOffer(
     id: 'cod_mobile',
+    badge: 'hot',
     title: 'Call of Duty: Mobile',
     studio: 'Activision',
     genre: 'genre_shooter',
@@ -911,6 +952,7 @@ const demoGameOffers = <GameOffer>[
   ),
   GameOffer(
     id: 'clash_of_clans',
+    badge: 'hot',
     title: 'Clash of Clans',
     studio: 'Supercell',
     genre: 'genre_strategy',
@@ -938,6 +980,7 @@ const demoGameOffers = <GameOffer>[
   ),
   GameOffer(
     id: 'roblox',
+    badge: 'new',
     title: 'Roblox',
     studio: 'Roblox Corp.',
     genre: 'genre_social',
@@ -1205,6 +1248,27 @@ class SupabaseRewardsRepository implements RewardsRepository {
   @override
   Future<void> adminSetConfig(String key, String value) =>
       _rpc<void>('admin_set_config', {'p_key': key, 'p_value': value});
+
+  @override
+  Future<void> submitTicket(String topic, String message) =>
+      _rpc<void>('submit_ticket', {'p_topic': topic, 'p_message': message});
+
+  @override
+  Future<List<SupportTicket>> adminTickets() async {
+    final rows = await _rpc<List<dynamic>>('admin_tickets', {
+      'p_status': 'open',
+    });
+    return [
+      for (final r in rows)
+        SupportTicket.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
+
+  @override
+  Future<void> adminCloseTicket(String id, {String? reply}) => _rpc<void>(
+    'admin_close_ticket',
+    {'p_id': int.parse(id), 'p_reply': reply},
+  );
 
   @override
   Future<bool> spinAvailable() => _rpc<bool>('spin_available');

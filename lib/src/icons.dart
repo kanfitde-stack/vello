@@ -102,4 +102,15 @@ abstract final class VIcons {
     0xe30c,
     fontFamily: 'PhosphorRegular',
   );
+  static const wifiSlash = IconData(0xe4f2, fontFamily: 'PhosphorBold');
+  static const coffeeFill = IconData(0xe1c2, fontFamily: 'PhosphorFill');
+  static const chatCircleTextFill = IconData(
+    0xe16e,
+    fontFamily: 'PhosphorFill',
+  );
+  static const pencilSimple = IconData(0xe3b4, fontFamily: 'PhosphorRegular');
+  static const paperPlaneTiltFill = IconData(
+    0xe398,
+    fontFamily: 'PhosphorFill',
+  );
 }
