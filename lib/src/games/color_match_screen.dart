@@ -134,7 +134,7 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
             value: widget.roundSeconds == 0 ? 0 : _left / widget.roundSeconds,
             minHeight: 2,
             backgroundColor: VelloColors.line,
-            valueColor: const AlwaysStoppedAnimation(VelloColors.text),
+            valueColor: AlwaysStoppedAnimation(VelloColors.text),
           ),
           Expanded(
             child: _running
@@ -143,7 +143,7 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
                       const SizedBox(height: 24),
                       Text(
                         s.t('colorRule'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: VelloColors.muted,
                           fontSize: 14,
                         ),
@@ -215,7 +215,7 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
                         if (_earned != null) ...[
                           Text(
                             s.t('youEarned'),
-                            style: const TextStyle(color: VelloColors.muted),
+                            style: TextStyle(color: VelloColors.muted),
                           ),
                           const SizedBox(height: 4),
                           CoinAmount(

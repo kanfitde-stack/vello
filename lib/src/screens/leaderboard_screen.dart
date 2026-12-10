@@ -96,7 +96,7 @@ class TierCard extends StatelessWidget {
                       .t('toNextTier')
                       .replaceAll('{n}', formatCoins(next.minCoins - earned))
                       .replaceAll('{tier}', s.t(next.key)),
-            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
           ),
         ],
       ),
@@ -130,10 +130,7 @@ class LeaderboardScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Text(
                   s.t('leaderboardSub'),
-                  style: const TextStyle(
-                    color: VelloColors.muted,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: VelloColors.muted, fontSize: 13),
                 ),
               ),
               if (rows.isEmpty)
@@ -204,7 +201,7 @@ class _PodiumSpot extends StatelessWidget {
           ),
           child: Container(
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: VelloColors.cardHigh,
             ),
@@ -270,7 +267,7 @@ class _RowTile extends StatelessWidget {
             width: 32,
             child: Text(
               '${r.rank}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: VelloColors.muted,
                 fontWeight: FontWeight.w800,
               ),
@@ -281,7 +278,7 @@ class _RowTile extends StatelessWidget {
             backgroundColor: VelloColors.cardHigh,
             child: Text(
               r.handle.characters.first.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 color: VelloColors.text,
               ),

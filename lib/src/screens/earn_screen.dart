@@ -161,10 +161,7 @@ class _WatchAdTileState extends State<WatchAdTile> {
                 Text(
                   '${s.t('watchAdDesc').replaceAll('{n}', '${Economy.coinsPerAd}')} · '
                   '${s.t('adsLeft').replaceAll('{n}', '$left')}',
-                  style: const TextStyle(
-                    color: VelloColors.muted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: VelloColors.muted, fontSize: 12),
                 ),
               ],
             ),

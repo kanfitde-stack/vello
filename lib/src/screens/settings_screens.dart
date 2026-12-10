@@ -24,7 +24,7 @@ class _Group extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: VelloColors.muted,
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -82,16 +82,13 @@ class _Tile extends StatelessWidget {
           ? null
           : Text(
               subtitle!,
-              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+              style: TextStyle(color: VelloColors.muted, fontSize: 12),
             ),
       trailing:
           trailing ??
           (onTap == null
               ? null
-              : const Icon(
-                  Icons.chevron_right_rounded,
-                  color: VelloColors.muted,
-                )),
+              : Icon(Icons.chevron_right_rounded, color: VelloColors.muted)),
     );
   }
 }
@@ -168,6 +165,36 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ]),
+          _Group(s.t('appearance'), [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<String>(
+                  key: const Key('theme_switch'),
+                  showSelectedIcon: false,
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: VelloColors.pink,
+                    selectedForegroundColor: Colors.white,
+                  ),
+                  segments: [
+                    for (final (m, icon) in const [
+                      ('system', Icons.brightness_auto_rounded),
+                      ('light', Icons.light_mode_rounded),
+                      ('dark', Icons.dark_mode_rounded),
+                    ])
+                      ButtonSegment(
+                        value: m,
+                        icon: Icon(icon, size: 18),
+                        label: Text(s.t('theme_$m')),
+                      ),
+                  ],
+                  selected: {app.themeMode},
+                  onSelectionChanged: (v) => app.setThemeMode(v.first),
+                ),
+              ),
+            ),
+          ]),
           _Group(s.t('notifications'), const [
             _Switch(
               'notif_push',
@@ -212,7 +239,7 @@ class SettingsScreen extends StatelessWidget {
           Center(
             child: Text(
               'Vello ${s.t('version')} $appVersion',
-              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+              style: TextStyle(color: VelloColors.muted, fontSize: 12),
             ),
           ),
         ],
@@ -239,7 +266,7 @@ class SecurityScreen extends StatelessWidget {
           children: [
             Text(
               s.t('deleteConfirmBody'),
-              style: const TextStyle(color: VelloColors.muted),
+              style: TextStyle(color: VelloColors.muted),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -300,7 +327,7 @@ class SecurityScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.verified_user_rounded,
                     color: VelloColors.green,
                     size: 32,
@@ -384,13 +411,13 @@ class HelpScreen extends StatelessWidget {
                           s.t('contact'),
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
-                        const Text(
+                        Text(
                           supportEmail,
                           style: TextStyle(color: VelloColors.cyan),
                         ),
                         Text(
                           s.t('contactDesc'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: VelloColors.muted,
                             fontSize: 12,
                           ),
@@ -437,7 +464,7 @@ class HelpScreen extends StatelessWidget {
               children: [
                 Text(
                   s.t('faq${i}a'),
-                  style: const TextStyle(color: VelloColors.muted, height: 1.5),
+                  style: TextStyle(color: VelloColors.muted, height: 1.5),
                 ),
               ],
             ),
@@ -475,7 +502,7 @@ class LegalScreen extends StatelessWidget {
         children: [
           Text(
             '${s.t('lastUpdated')}: $legalUpdated',
-            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
           ),
           for (final (i, (title, body)) in sections.indexed) ...[
             const SizedBox(height: 20),

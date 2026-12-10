@@ -64,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Text(
                 s.t('loginTagline'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: VelloColors.muted, fontSize: 15),
+                style: TextStyle(color: VelloColors.muted, fontSize: 15),
               ),
             ),
             const SizedBox(height: 48),
@@ -72,8 +72,8 @@ class _LoginScreenState extends State<LoginScreen> {
               key: const Key('login_apple'),
               icon: Icons.apple,
               label: s.t('continueApple'),
-              background: Colors.white,
-              foreground: Colors.black,
+              background: VelloColors.text,
+              foreground: VelloColors.bg,
               onTap: _busy ? null : () => _do(auth.signInWithApple),
             ),
             const SizedBox(height: 10),
@@ -94,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
                     s.t('or'),
-                    style: const TextStyle(color: VelloColors.muted),
+                    style: TextStyle(color: VelloColors.muted),
                   ),
                 ),
                 const Expanded(child: Divider()),
@@ -112,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 10),
               Text(
                 s.t('codeSentTo').replaceAll('{e}', _email.text.trim()),
-                style: const TextStyle(color: VelloColors.muted, fontSize: 13),
+                style: TextStyle(color: VelloColors.muted, fontSize: 13),
               ),
               const SizedBox(height: 8),
               TextField(
@@ -167,14 +167,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 }),
                 child: Text(
                   s.t('changeEmail'),
-                  style: const TextStyle(color: VelloColors.muted),
+                  style: TextStyle(color: VelloColors.muted),
                 ),
               ),
             const SizedBox(height: 24),
             Text(
               s.t('loginLegal'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: VelloColors.muted, fontSize: 11),
+              style: TextStyle(color: VelloColors.muted, fontSize: 11),
             ),
           ],
         ),

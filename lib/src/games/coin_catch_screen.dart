@@ -155,7 +155,7 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
             value: widget.roundSeconds == 0 ? 0 : _left / widget.roundSeconds,
             minHeight: 2,
             backgroundColor: VelloColors.line,
-            valueColor: const AlwaysStoppedAnimation(VelloColors.text),
+            valueColor: AlwaysStoppedAnimation(VelloColors.text),
           ),
           Expanded(child: _running ? _field(s) : _result(s)),
         ],
@@ -187,7 +187,7 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
                           decoration: BoxDecoration(
                             border: i == 0
                                 ? null
-                                : const Border(
+                                : Border(
                                     left: BorderSide(color: VelloColors.line),
                                   ),
                           ),
@@ -204,10 +204,7 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
                   s.t('coinCatchRule'),
                   textAlign: TextAlign.center,
                   textDirection: Directionality.of(this.context),
-                  style: const TextStyle(
-                    color: VelloColors.muted,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: VelloColors.muted, fontSize: 13),
                 ),
               ),
               for (final it in items)
@@ -269,10 +266,7 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
           ),
           const SizedBox(height: 12),
           if (_earned != null) ...[
-            Text(
-              s.t('youEarned'),
-              style: const TextStyle(color: VelloColors.muted),
-            ),
+            Text(s.t('youEarned'), style: TextStyle(color: VelloColors.muted)),
             const SizedBox(height: 4),
             CoinAmount(_earned!, size: 30, weight: FontWeight.w900),
           ],

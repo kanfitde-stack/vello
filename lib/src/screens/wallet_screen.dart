@@ -40,16 +40,13 @@ class WalletScreen extends StatelessWidget {
                   children: [
                     Text(
                       s.t('balance'),
-                      style: const TextStyle(color: VelloColors.muted),
+                      style: TextStyle(color: VelloColors.muted),
                     ),
                     const SizedBox(height: 4),
                     CoinAmount(app.balance, size: 36, weight: FontWeight.w900),
                     Text(
                       '≈ \$${Economy.coinsToUsd(app.balance).toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        color: VelloColors.muted,
-                        fontSize: 15,
-                      ),
+                      style: TextStyle(color: VelloColors.muted, fontSize: 15),
                     ),
                     const SizedBox(height: 14),
                     SizedBox(
@@ -86,10 +83,7 @@ class WalletScreen extends StatelessWidget {
                     ),
                     subtitle: Text(
                       date.format(e.createdAt),
-                      style: const TextStyle(
-                        color: VelloColors.muted,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: VelloColors.muted, fontSize: 12),
                     ),
                     trailing: Text(
                       '${e.amount > 0 ? '+' : ''}${formatCoins(e.amount)}',
@@ -121,10 +115,7 @@ class WalletScreen extends StatelessWidget {
                       w.rejectReason == null
                           ? date.format(w.createdAt)
                           : '${date.format(w.createdAt)}\n${w.rejectReason}',
-                      style: const TextStyle(
-                        color: VelloColors.muted,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: VelloColors.muted, fontSize: 12),
                     ),
                     trailing: WithdrawalStatusChip(w.status),
                   ),
@@ -148,10 +139,7 @@ class WalletScreen extends StatelessWidget {
     final list = items.toList();
     if (list.isEmpty) {
       return Center(
-        child: Text(
-          s.t('empty'),
-          style: const TextStyle(color: VelloColors.muted),
-        ),
+        child: Text(s.t('empty'), style: TextStyle(color: VelloColors.muted)),
       );
     }
     return ListView(padding: EdgeInsets.zero, children: list);

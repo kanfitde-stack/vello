@@ -184,6 +184,10 @@ class S {
       'You already used an invite code',
     ],
     'settings': ['الإعدادات', 'Settings'],
+    'appearance': ['المظهر', 'Appearance'],
+    'theme_system': ['تلقائي', 'Auto'],
+    'theme_light': ['نهاري', 'Light'],
+    'theme_dark': ['ليلي', 'Dark'],
     'streakDays': [
       'سلسلتك: {n} أيام. لا تقطعها!',
       'Streak: {n} days. Keep it going!',

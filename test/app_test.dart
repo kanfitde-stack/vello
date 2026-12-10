@@ -7,6 +7,7 @@ import 'package:vello/src/games/coin_catch_screen.dart';
 import 'package:vello/src/games/color_match_screen.dart';
 import 'package:vello/src/games/memory_screen.dart';
 import 'package:vello/src/state/app_state.dart';
+import 'package:vello/src/theme.dart';
 
 Future<AppState> pumpApp(
   WidgetTester tester, {
@@ -249,12 +250,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.pref('sounds'), isFalse);
 
+    await tester.ensureVisible(find.text('Terms of use'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Terms of use'));
     await tester.pumpAndSettle();
     expect(find.text('2. Who can use it'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open_security')),
+      -200,
+    );
     await tester.tap(find.byKey(const Key('open_security')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('delete_account')));
@@ -322,5 +329,26 @@ void main() {
     expect(find.text('Top players this week'), findsOneWidget);
     expect(find.byKey(const Key('leader_me')), findsOneWidget);
     expect(find.text('@noura.k'), findsOneWidget);
+  });
+
+  testWidgets('theme switch: light mode recolours the app', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+    expect(state.themeMode, 'light');
+    expect(VelloColors.bg, VelloPalette.light.bg);
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).last);
+    expect(
+      scaffold.backgroundColor ??
+          Theme.of(tester.element(find.byType(Scaffold).last)).scaffoldBackgroundColor,
+      VelloPalette.light.bg,
+    );
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(VelloColors.bg, VelloPalette.dark.bg);
   });
 }

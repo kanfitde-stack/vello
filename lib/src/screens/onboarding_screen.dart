@@ -52,7 +52,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         height: 3,
                         margin: const EdgeInsets.symmetric(horizontal: 2),
                         decoration: BoxDecoration(
-                          color: i <= _page ? Colors.white : VelloColors.line,
+                          color: i <= _page
+                              ? VelloColors.text
+                              : VelloColors.line,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -66,7 +68,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPressed: _finish,
                 child: Text(
                   s.t('skip'),
-                  style: const TextStyle(color: VelloColors.muted),
+                  style: TextStyle(color: VelloColors.muted),
                 ),
               ),
             ),
@@ -104,7 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           Text(
                             s.t(desc),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: VelloColors.muted,
                               fontSize: 16,
                             ),

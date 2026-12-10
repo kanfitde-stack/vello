@@ -72,10 +72,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
         children: [
           Row(
             children: [
-              Text(
-                s.t('balance'),
-                style: const TextStyle(color: VelloColors.muted),
-              ),
+              Text(s.t('balance'), style: TextStyle(color: VelloColors.muted)),
               const Spacer(),
               CoinAmount(balance, size: 18, weight: FontWeight.w900),
             ],
@@ -117,7 +114,9 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: usd == _usd ? Colors.white : VelloColors.card,
+                          color: usd == _usd
+                              ? VelloColors.text
+                              : VelloColors.card,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: VelloColors.line,
@@ -132,7 +131,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                                 fontWeight: FontWeight.w900,
                                 fontSize: 18,
                                 color: usd == _usd
-                                    ? Colors.black
+                                    ? VelloColors.bg
                                     : VelloColors.text,
                               ),
                             ),
@@ -142,7 +141,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: usd == _usd
-                                      ? Colors.black54
+                                      ? VelloColors.bg.withValues(alpha: 0.6)
                                       : VelloColors.muted,
                                 ),
                               ),
@@ -197,7 +196,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
           Text(
             s.t('payoutNote'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
           ),
         ],
       ),

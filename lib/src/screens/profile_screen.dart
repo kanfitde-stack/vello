@@ -70,11 +70,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     gradient: VelloColors.ring,
                   ),
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: VelloColors.cardHigh,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.person_rounded,
                       size: 44,
                       color: VelloColors.muted,
@@ -138,10 +138,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 4),
                     Text(
                       s.t('inviteDesc'),
-                      style: const TextStyle(
-                        color: VelloColors.muted,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: VelloColors.muted, fontSize: 13),
                     ),
                     const SizedBox(height: 12),
                     Container(
@@ -160,9 +157,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 children: [
                                   Text(
                                     '${s.t('yourCode')}  ',
-                                    style: const TextStyle(
-                                      color: VelloColors.muted,
-                                    ),
+                                    style: TextStyle(color: VelloColors.muted),
                                   ),
                                   Text(
                                     p.referralCode,
@@ -225,10 +220,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 8),
                       Text(
                         _codeMsg!,
-                        style: const TextStyle(
-                          color: VelloColors.cyan,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: VelloColors.cyan, fontSize: 13),
                       ),
                     ],
                   ],
@@ -270,10 +262,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Center(
                 child: Text(
                   '${s.t('version')} 0.1.0',
-                  style: const TextStyle(
-                    color: VelloColors.muted,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: VelloColors.muted, fontSize: 12),
                 ),
               ),
               const SizedBox(height: 24),
@@ -299,10 +288,7 @@ class _Stat extends StatelessWidget {
             value,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
           ),
-          Text(
-            label,
-            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
-          ),
+          Text(label, style: TextStyle(color: VelloColors.muted, fontSize: 12)),
         ],
       ),
     );
@@ -320,10 +306,7 @@ class _Row extends StatelessWidget {
     return ListTile(
       leading: Icon(icon, color: VelloColors.text),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: const Icon(
-        Icons.chevron_right_rounded,
-        color: VelloColors.muted,
-      ),
+      trailing: Icon(Icons.chevron_right_rounded, color: VelloColors.muted),
       onTap: onTap,
     );
   }

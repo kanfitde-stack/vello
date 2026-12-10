@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 
-/// Bottom bar: flat black, hairline on top, white when selected.
-/// The middle "Earn" slot is a raised coin button.
+/// Bottom bar: flat, hairline on top, full-strength icon when selected.
+/// The middle "Earn" slot is the game-controller button.
 class Shell extends StatelessWidget {
   const Shell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -17,11 +17,7 @@ class Shell extends StatelessWidget {
         shell.goBranch(i, initialLocation: i == shell.currentIndex);
     final items = [
       (Icons.home_outlined, Icons.home_rounded, s.t('home')),
-      (
-        Icons.sports_esports_outlined,
-        Icons.sports_esports_rounded,
-        s.t('games'),
-      ),
+      (Icons.extension_outlined, Icons.extension_rounded, s.t('games')),
       null,
       (
         Icons.account_balance_wallet_outlined,
@@ -33,7 +29,7 @@ class Shell extends StatelessWidget {
     return Scaffold(
       body: shell,
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: VelloColors.bg,
           border: Border(top: BorderSide(color: VelloColors.line, width: 0.5)),
         ),
@@ -47,26 +43,9 @@ class Shell extends StatelessWidget {
                   Expanded(
                     child: items[i] == null
                         ? Center(
-                            child: GestureDetector(
-                              key: const Key('nav_earn'),
+                            child: _PlayButton(
+                              selected: shell.currentIndex == i,
                               onTap: () => go(i),
-                              child: Container(
-                                width: 52,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: shell.currentIndex == i
-                                      ? VelloColors.pink
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(
-                                  Icons.add_rounded,
-                                  size: 26,
-                                  color: shell.currentIndex == i
-                                      ? Colors.white
-                                      : Colors.black,
-                                ),
-                              ),
                             ),
                           )
                         : _NavItem(
@@ -117,6 +96,62 @@ class _NavItem extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The centre tab: a pink game-controller key that sits a little higher than
+/// the other tabs. Selected, it gets a ring in the text colour.
+class _PlayButton extends StatelessWidget {
+  const _PlayButton({required this.selected, required this.onTap});
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: const Key('nav_earn'),
+      onTap: onTap,
+      child: Transform.translate(
+        offset: const Offset(0, -6),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: 60,
+          height: 44,
+          decoration: BoxDecoration(
+            color: VelloColors.pink,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? VelloColors.text : VelloColors.bg,
+              width: 2.5,
+            ),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Icon(
+                Icons.sports_esports_rounded,
+                size: 28,
+                color: Colors.white,
+              ),
+              // Small gold coin on the controller: this is where coins come from.
+              Positioned(
+                right: 7,
+                top: 5,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: VelloColors.gold,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: VelloColors.pink, width: 1.5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

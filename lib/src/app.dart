@@ -117,16 +117,45 @@ class _VelloAppState extends State<VelloApp> {
       state: widget.state,
       child: ListenableBuilder(
         listenable: widget.state,
-        builder: (context, _) => MaterialApp.router(
-          title: 'Vello',
-          debugShowCheckedModeBanner: false,
-          theme: velloTheme(),
-          locale: widget.state.locale,
-          supportedLocales: const [Locale('ar'), Locale('en')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          routerConfig: _router,
-        ),
+        builder: (context, _) {
+          final mode = widget.state.themeMode;
+          final b = mode == 'light'
+              ? Brightness.light
+              : mode == 'dark'
+              ? Brightness.dark
+              : MediaQuery.platformBrightnessOf(context);
+          final theme = velloTheme(b);
+          if (b != _brightness) {
+            final first = _brightness == null;
+            _brightness = b;
+            // Screens read VelloColors directly, so repaint the whole tree
+            // once the palette has switched.
+            if (!first) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                void mark(Element e) {
+                  e.markNeedsBuild();
+                  e.visitChildren(mark);
+                }
+
+                if (mounted) (context as Element).visitChildren(mark);
+              });
+            }
+          }
+          return _app(theme);
+        },
       ),
     );
   }
+
+  Brightness? _brightness;
+
+  Widget _app(ThemeData theme) => MaterialApp.router(
+    title: 'Vello',
+    debugShowCheckedModeBanner: false,
+    theme: theme,
+    locale: widget.state.locale,
+    supportedLocales: const [Locale('ar'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    routerConfig: _router,
+  );
 }

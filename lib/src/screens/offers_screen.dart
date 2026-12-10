@@ -45,6 +45,7 @@ class GameTile extends StatelessWidget {
       child: Text(
         initials.toUpperCase(),
         style: TextStyle(
+          color: Colors.white,
           fontSize: size * 0.36,
           fontWeight: FontWeight.w900,
           height: 1,
@@ -105,6 +106,7 @@ class GameOfferCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                         height: 1.1,
@@ -146,7 +148,7 @@ class GameOfferCard extends StatelessWidget {
                           '${s.t(offer.genre)} · ${s.t('daysToComplete').replaceAll('{n}', '${offer.daysToComplete}')}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: VelloColors.muted,
                             fontSize: 12,
                           ),
@@ -160,7 +162,7 @@ class GameOfferCard extends StatelessWidget {
                     children: [
                       Text(
                         s.t('upTo'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: VelloColors.muted,
                           fontSize: 11,
                         ),
@@ -211,7 +213,7 @@ class _Progress extends StatelessWidget {
                 .t('stepsDone')
                 .replaceAll('{a}', '${offer.doneSteps}')
                 .replaceAll('{b}', '${offer.steps.length}'),
-            style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
           ),
         ],
       ),
@@ -232,7 +234,11 @@ class _Chip extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }
@@ -263,7 +269,7 @@ class GameOffersList extends StatelessWidget {
               child: Text(
                 s.t('noOffers'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: VelloColors.muted),
+                style: TextStyle(color: VelloColors.muted),
               ),
             ),
           );
@@ -276,7 +282,7 @@ class GameOffersList extends StatelessWidget {
             if (i == 0) {
               return Text(
                 s.t('playEarnSub'),
-                style: const TextStyle(color: VelloColors.muted, fontSize: 13),
+                style: TextStyle(color: VelloColors.muted, fontSize: 13),
               );
             }
             return GameOfferCard(offer: offers[i - 1]);
@@ -414,7 +420,7 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
                   const SizedBox(height: 6),
                   Text(
                     s.t('offerNote'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: VelloColors.muted,
                       fontSize: 13,
                       height: 1.5,
@@ -437,10 +443,7 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
                     s.t('demoOfferNote'),
-                    style: const TextStyle(
-                      color: VelloColors.muted,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 11),
                   ),
                 ),
               SizedBox(

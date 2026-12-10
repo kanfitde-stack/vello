@@ -134,10 +134,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                 const Spacer(),
                 Text(
                   '${s.t('pairs')}: ${_matched.length ~/ 2}/8',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: VelloColors.muted,
-                  ),
+                  style: TextStyle(fontSize: 16, color: VelloColors.muted),
                 ),
               ],
             ),
@@ -159,7 +156,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                         if (_earned != null) ...[
                           Text(
                             s.t('youEarned'),
-                            style: const TextStyle(color: VelloColors.muted),
+                            style: TextStyle(color: VelloColors.muted),
                           ),
                           const SizedBox(height: 4),
                           CoinAmount(
@@ -200,7 +197,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                           ),
                           child: shown
                               ? Icon(_icons[v], color: Colors.white, size: 34)
-                              : const Center(
+                              : Center(
                                   child: Text(
                                     'v',
                                     style: TextStyle(

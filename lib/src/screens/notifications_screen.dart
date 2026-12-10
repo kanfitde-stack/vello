@@ -19,7 +19,7 @@ class NotificationsScreen extends StatelessWidget {
         (
           e.createdAt,
           ListTile(
-            leading: const CircleAvatar(
+            leading: CircleAvatar(
               backgroundColor: VelloColors.cardHigh,
               child: CoinIcon(size: 22),
             ),
@@ -29,7 +29,7 @@ class NotificationsScreen extends StatelessWidget {
             ),
             subtitle: Text(
               '${s.t('src_${e.source.name}')} · ${fmt.format(e.createdAt)}',
-              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+              style: TextStyle(color: VelloColors.muted, fontSize: 12),
             ),
           ),
         ),
@@ -47,7 +47,7 @@ class NotificationsScreen extends StatelessWidget {
             ),
             subtitle: Text(
               fmt.format(w.createdAt),
-              style: const TextStyle(color: VelloColors.muted, fontSize: 12),
+              style: TextStyle(color: VelloColors.muted, fontSize: 12),
             ),
           ),
         ),
@@ -59,7 +59,7 @@ class NotificationsScreen extends StatelessWidget {
           ? Center(
               child: Text(
                 s.t('noNotifications'),
-                style: const TextStyle(color: VelloColors.muted),
+                style: TextStyle(color: VelloColors.muted),
               ),
             )
           : ListView(children: [for (final i in items) i.$2]),
