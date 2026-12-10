@@ -794,3 +794,16 @@ DateTime weekStartUtc(DateTime now) {
   final day = DateTime.utc(u.year, u.month, u.day);
   return day.subtract(Duration(days: day.weekday - 1));
 }
+
+/// Days until [balance] reaches [target] at the average pace of [lastWeek]
+/// (coins per day). 0 when already there, null with no recent earnings.
+int? daysToCashout({
+  required int balance,
+  required List<int> lastWeek,
+  required int target,
+}) {
+  if (balance >= target) return 0;
+  final perDay = lastWeek.fold(0, (a, b) => a + b) / lastWeek.length;
+  if (perDay <= 0) return null;
+  return ((target - balance) / perDay).ceil();
+}

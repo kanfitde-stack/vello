@@ -769,6 +769,22 @@ class S {
       'I finished a goal in {game} but did not get the coins.',
     ],
     'largeText': ['خط أكبر', 'Larger text'],
+    'thisWeek': ['هذا الأسبوع', 'This week'],
+    'allTime': ['كل الأوقات', 'All time'],
+    'allTimeTitle': ['أبطال Vello', 'Vello legends'],
+    'allTimeSub': [
+      'كل العملات اللي انكسبت من أول يوم.',
+      'All coins earned since day one.',
+    ],
+    'etaCashout': [
+      'بهالسرعة توصل لأول سحب بعد {n} يوم تقريباً',
+      'At this pace you reach your first cash out in about {n} days',
+    ],
+    'confirmCashout': ['تأكيد السحب', 'Confirm cash out'],
+    'confirmCashoutBody': [
+      'بنرسل {usd} مقابل {coins} عملة إلى:\n{to}\n\nتأكد إن الإيميل صحيح.',
+      'We will send {usd} for {coins} coins to:\n{to}\n\nCheck the email is right.',
+    ],
   };
 
   String t(String key) {

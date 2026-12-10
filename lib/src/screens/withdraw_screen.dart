@@ -48,6 +48,33 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
       setState(() => _error = s.t('err_bad_destination'));
       return;
     }
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        key: const Key('confirm_cashout'),
+        backgroundColor: VelloColors.card,
+        title: Text(s.t('confirmCashout')),
+        content: Text(
+          s
+              .t('confirmCashoutBody')
+              .replaceAll('{usd}', '\u0024$_usd ${_reward.label}')
+              .replaceAll('{coins}', formatCoins(_coins))
+              .replaceAll('{to}', email),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(s.t('cancel')),
+          ),
+          FilledButton(
+            key: const Key('confirm_cashout_yes'),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(s.t('send')),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;

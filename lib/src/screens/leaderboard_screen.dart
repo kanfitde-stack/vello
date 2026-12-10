@@ -102,17 +102,59 @@ class TierCard extends StatelessWidget {
   }
 }
 
-class LeaderboardScreen extends StatelessWidget {
+class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
+
+  @override
+  State<LeaderboardScreen> createState() => _LeaderboardScreenState();
+}
+
+class _LeaderboardScreenState extends State<LeaderboardScreen> {
+  bool _allTime = false;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final app = AppScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('leaderboardTitle'))),
+      appBar: AppBar(
+        title: Text(s.t(_allTime ? 'allTimeTitle' : 'leaderboardTitle')),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Row(
+              children: [
+                for (final (all, key, label) in [
+                  (false, 'lb_week', s.t('thisWeek')),
+                  (true, 'lb_all', s.t('allTime')),
+                ]) ...[
+                  if (all) const SizedBox(width: 8),
+                  ChoiceChip(
+                    key: Key(key),
+                    label: Text(label),
+                    selected: _allTime == all,
+                    showCheckmark: false,
+                    selectedColor: VelloColors.text,
+                    labelStyle: TextStyle(
+                      color: _allTime == all
+                          ? VelloColors.bg
+                          : VelloColors.text,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    onSelected: (_) => setState(() => _allTime = all),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
       body: FutureBuilder<List<LeaderRow>>(
-        future: app.repo.weeklyLeaderboard(),
+        key: ValueKey(_allTime),
+        future: _allTime
+            ? app.repo.allTimeLeaderboard()
+            : app.repo.weeklyLeaderboard(),
         builder: (context, snap) {
           if (snap.hasError) return Center(child: Text(s.error(snap.error!)));
           if (!snap.hasData) {
@@ -127,12 +169,14 @@ class LeaderboardScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Text(
-                  s.t('leaderboardSub'),
+                  s.t(_allTime ? 'allTimeSub' : 'leaderboardSub'),
                   style: TextStyle(color: VelloColors.muted, fontSize: 13),
                 ),
               ),
-              const _PrizesCard(),
-              const SizedBox(height: 12),
+              if (!_allTime) ...[
+                const _PrizesCard(),
+                const SizedBox(height: 12),
+              ],
               if (rows.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(32),

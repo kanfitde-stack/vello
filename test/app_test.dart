@@ -109,6 +109,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();
+    expect(find.textContaining('me@example.com'), findsWidgets);
+    await tester.tap(find.byKey(const Key('confirm_cashout_yes')));
+    await tester.pumpAndSettle();
     expect(state.balance, 2000);
     expect(state.withdrawals.single.destination, 'me@example.com');
     expect(state.withdrawals.single.brand, 'amazon');
@@ -882,6 +885,9 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('submit')));
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('confirm_cashout')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm_cashout_yes')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('rate_dialog')), findsOneWidget);
     await tester.tap(find.byKey(const Key('rate_no')));
     await tester.pumpAndSettle();
@@ -1203,6 +1209,59 @@ void main() {
     await state.setPref('text_large', true);
     await tester.pumpAndSettle();
     expect(scale(), closeTo(11.5, 0.01));
+  });
+  test('days to cash out from the weekly pace', () {
+    expect(
+      daysToCashout(
+        balance: 10000,
+        lastWeek: [0, 0, 0, 0, 0, 0, 0],
+        target: 10000,
+      ),
+      0,
+    );
+    expect(
+      daysToCashout(balance: 0, lastWeek: [0, 0, 0, 0, 0, 0, 0], target: 10000),
+      isNull,
+    );
+    expect(
+      daysToCashout(
+        balance: 3000,
+        lastWeek: [700, 700, 700, 700, 700, 700, 700],
+        target: 10000,
+      ),
+      10,
+    );
+  });
+
+  testWidgets('leaderboard switches to all time; wallet shows the ETA', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(500);
+    await state.refresh();
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('eta')), findsOneWidget);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_leaders')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weekly_prizes')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lb_all')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weekly_prizes')), findsNothing);
+    expect(find.text('Vello legends'), findsOneWidget);
+    final rows = await state.repo.allTimeLeaderboard();
+    expect(rows.where((r) => r.isMe).single.coins, 500);
+  });
+
+  testWidgets('onboarding lets you switch language first', (tester) async {
+    final state = await pumpApp(tester, onboarded: false);
+    expect(state.locale.languageCode, 'en');
+    await tester.tap(find.byKey(const Key('onb_lang')));
+    await tester.pumpAndSettle();
+    expect(state.locale.languageCode, 'ar');
+    expect(find.text('English'), findsOneWidget);
   });
 }
 

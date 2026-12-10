@@ -64,15 +64,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ],
               ),
             ),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                onPressed: _finish,
-                child: Text(
-                  s.t('skip'),
-                  style: TextStyle(color: VelloColors.muted),
+            Row(
+              children: [
+                TextButton(
+                  key: const Key('onb_lang'),
+                  onPressed: AppScope.of(context).toggleLocale,
+                  child: Text(
+                    s.lang == 'ar' ? 'English' : 'العربية',
+                    style: TextStyle(
+                      color: VelloColors.text,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
+                const Spacer(),
+                TextButton(
+                  onPressed: _finish,
+                  child: Text(
+                    s.t('skip'),
+                    style: TextStyle(color: VelloColors.muted),
+                  ),
+                ),
+              ],
             ),
             Expanded(
               child: PageView(

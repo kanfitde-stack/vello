@@ -56,6 +56,9 @@ abstract class RewardsRepository {
   /// signed-in player's own row if they are outside the top 50.
   Future<List<LeaderRow>> weeklyLeaderboard();
 
+  /// Coins earned ever, top 50 plus me.
+  Future<List<LeaderRow>> allTimeLeaderboard();
+
   Future<Profile> profile();
 
   /// Links this account to a friend's invite code (once). Both get a bonus
@@ -527,6 +530,27 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<List<GameOffer>> gameOffers() async => [
     for (final o in demoGameOffers) o.withDone(_offerProgress[o.id] ?? 0),
   ];
+
+  @override
+  Future<List<LeaderRow>> allTimeLeaderboard() async {
+    final total = _ledger
+        .where((e) => e.amount > 0 && e.source != CoinSource.adjustment)
+        .fold(0, (a, e) => a + e.amount);
+    final rows = <(String, int, bool)>[
+      for (final (h, _, t) in _demoPlayers) (h, t, false),
+      if (total > 0) ('player', total, true),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    return [
+      for (final (i, r) in rows.indexed)
+        LeaderRow(
+          rank: i + 1,
+          handle: r.$1,
+          coins: r.$2,
+          totalEarned: r.$2,
+          isMe: r.$3,
+        ),
+    ];
+  }
 
   @override
   Future<List<LeaderRow>> weeklyLeaderboard() async {
@@ -1460,6 +1484,15 @@ class SupabaseRewardsRepository implements RewardsRepository {
         'p_banned': banned,
         'p_reason': reason,
       });
+
+  @override
+  Future<List<LeaderRow>> allTimeLeaderboard() async {
+    final rows = await _rpc<List<dynamic>>('alltime_leaderboard');
+    return [
+      for (final r in rows)
+        LeaderRow.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
 
   @override
   Future<List<LeaderRow>> weeklyLeaderboard() async {

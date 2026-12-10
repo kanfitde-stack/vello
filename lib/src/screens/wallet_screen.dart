@@ -78,6 +78,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           child: Text(s.t('withdraw')),
                         ),
                       ),
+                      _Eta(app),
                       const SizedBox(height: 20),
                       EarningsChart(
                         days: earningsByDay(app.history, DateTime.now()),
@@ -493,4 +494,30 @@ Future<void> showWithdrawalDetail(BuildContext context, Withdrawal w) {
       ),
     ),
   );
+}
+
+/// "About N days to your first cash out" from the last 7 days' pace.
+class _Eta extends StatelessWidget {
+  const _Eta(this.app);
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final days = daysToCashout(
+      balance: app.balance,
+      lastWeek: earningsByDay(app.history, DateTime.now()),
+      target: Economy.minWithdrawCoins,
+    );
+    if (days == null || days == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        s.t('etaCashout').replaceAll('{n}', '$days'),
+        key: const Key('eta'),
+        textAlign: TextAlign.center,
+        style: TextStyle(color: VelloColors.muted, fontSize: 13),
+      ),
+    );
+  }
 }
