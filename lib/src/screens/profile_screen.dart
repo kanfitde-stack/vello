@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
@@ -46,7 +48,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           IconButton(
             key: const Key('open_settings'),
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(VIcons.gearSix),
             onPressed: () => context.push('/settings'),
           ),
         ],
@@ -75,7 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: VelloColors.cardHigh,
                     ),
                     child: Icon(
-                      Icons.person_rounded,
+                      VIcons.userFill,
                       size: 44,
                       color: VelloColors.muted,
                     ),
@@ -117,7 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: OutlinedButton.icon(
                   key: const Key('open_leaders'),
                   onPressed: () => context.push('/leaderboard'),
-                  icon: const Icon(Icons.emoji_events_outlined),
+                  icon: const Icon(VIcons.trophy),
                   label: Text(s.t('leaderboardTitle')),
                 ),
               ),
@@ -228,33 +230,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Divider(),
               _Row(
-                icon: Icons.settings_outlined,
+                icon: VIcons.gearSix,
                 title: s.t('settings'),
                 onTap: () => context.push('/settings'),
               ),
               _Row(
-                icon: Icons.shield_outlined,
+                icon: VIcons.shieldCheck,
                 title: s.t('security'),
                 onTap: () => context.push('/security'),
               ),
               _Row(
-                icon: Icons.help_outline_rounded,
+                icon: VIcons.question,
                 title: s.t('help'),
                 onTap: () => context.push('/help'),
               ),
               _Row(
-                icon: Icons.description_outlined,
+                icon: VIcons.fileText,
                 title: s.t('terms'),
                 onTap: () => context.push('/legal/terms'),
               ),
               _Row(
-                icon: Icons.lock_outline_rounded,
+                icon: VIcons.lockSimple,
                 title: s.t('privacy'),
                 onTap: () => context.push('/legal/privacy'),
               ),
               if (app.auth != null)
                 _Row(
-                  icon: Icons.logout_rounded,
+                  icon: VIcons.signOut,
                   title: s.t('signOut'),
                   onTap: () => app.auth!.signOut(),
                 ),
@@ -306,7 +308,13 @@ class _Row extends StatelessWidget {
     return ListTile(
       leading: Icon(icon, color: VelloColors.text),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: Icon(Icons.chevron_right_rounded, color: VelloColors.muted),
+      trailing: Icon(
+        Directionality.of(context) == TextDirection.rtl
+            ? VIcons.caretLeftBold
+            : VIcons.caretRightBold,
+        color: VelloColors.muted,
+        size: 18,
+      ),
       onTap: onTap,
     );
   }

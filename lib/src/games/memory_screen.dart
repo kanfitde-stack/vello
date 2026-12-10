@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -22,14 +24,14 @@ class MemoryScreen extends StatefulWidget {
 
 class _MemoryScreenState extends State<MemoryScreen> {
   static const _icons = [
-    Icons.star_rounded,
-    Icons.favorite_rounded,
-    Icons.bolt_rounded,
-    Icons.diamond_rounded,
-    Icons.music_note_rounded,
-    Icons.local_fire_department_rounded,
-    Icons.rocket_launch_rounded,
-    Icons.pets_rounded,
+    VIcons.starFill,
+    VIcons.heartFill,
+    VIcons.lightningFill,
+    VIcons.diamondFill,
+    VIcons.musicNoteFill,
+    VIcons.fireFill,
+    VIcons.rocketLaunchFill,
+    VIcons.pawPrintFill,
   ];
   static const _colors = [
     Color(0xFFFFC83D),

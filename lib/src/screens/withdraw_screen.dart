@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/economy.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
@@ -163,7 +165,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
               labelText: _reward.method == PayoutMethod.paypal
                   ? s.t('paypalEmail')
                   : s.t('giftEmail'),
-              prefixIcon: const Icon(Icons.alternate_email_rounded),
+              prefixIcon: const Icon(VIcons.at),
             ),
           ),
           if (_error != null) ...[
@@ -225,12 +227,12 @@ class _RewardTile extends StatelessWidget {
   };
 
   static const _icons = {
-    'paypal': Icons.account_balance_wallet_rounded,
-    'amazon': Icons.shopping_bag_rounded,
-    'google_play': Icons.play_arrow_rounded,
-    'apple': Icons.music_note_rounded,
-    'steam': Icons.sports_esports_rounded,
-    'visa': Icons.credit_card_rounded,
+    'paypal': VIcons.walletFill,
+    'amazon': VIcons.handbagFill,
+    'google_play': VIcons.playFill,
+    'apple': VIcons.musicNoteFill,
+    'steam': VIcons.gameControllerFill,
+    'visa': VIcons.creditCardFill,
   };
 
   @override

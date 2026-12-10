@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/economy.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
@@ -12,14 +14,14 @@ class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key});
 
   static const _sourceIcons = {
-    CoinSource.game: (Icons.sports_esports_rounded, Color(0xFFFF5A36)),
-    CoinSource.survey: (Icons.ballot_rounded, Color(0xFF0FB5C9)),
-    CoinSource.offer: (Icons.rocket_launch_rounded, Color(0xFF6C3BFF)),
-    CoinSource.ad: (Icons.play_circle_fill_rounded, Color(0xFFFF9500)),
-    CoinSource.daily: (Icons.card_giftcard_rounded, VelloColors.pink),
-    CoinSource.referral: (Icons.group_add_rounded, Color(0xFF00B37E)),
-    CoinSource.withdrawal: (Icons.redeem_rounded, Color(0xFF3A3A3C)),
-    CoinSource.adjustment: (Icons.tune_rounded, Color(0xFF3A3A3C)),
+    CoinSource.game: (VIcons.gameControllerFill, Color(0xFFFF5A36)),
+    CoinSource.survey: (VIcons.clipboardTextFill, Color(0xFF0FB5C9)),
+    CoinSource.offer: (VIcons.rocketLaunchFill, Color(0xFF6C3BFF)),
+    CoinSource.ad: (VIcons.playCircleFill, Color(0xFFFF9500)),
+    CoinSource.daily: (VIcons.giftFill, VelloColors.pink),
+    CoinSource.referral: (VIcons.usersThreeFill, Color(0xFF00B37E)),
+    CoinSource.withdrawal: (VIcons.giftFill, Color(0xFF3A3A3C)),
+    CoinSource.adjustment: (VIcons.slidersHorizontal, Color(0xFF3A3A3C)),
   };
 
   @override
@@ -103,7 +105,7 @@ class WalletScreen extends StatelessWidget {
                 app.withdrawals.map(
                   (w) => ListTile(
                     leading: const AppIcon(
-                      Icons.redeem_rounded,
+                      VIcons.giftFill,
                       color: VelloColors.pink,
                       size: 40,
                     ),

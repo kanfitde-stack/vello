@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/economy.dart';
 import '../data/models.dart';
 import '../data/rewards_repository.dart';
@@ -141,11 +143,7 @@ class _WatchAdTileState extends State<WatchAdTile> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          const AppIcon(
-            Icons.play_arrow_rounded,
-            color: Color(0xFFFF9500),
-            size: 52,
-          ),
+          const AppIcon(VIcons.playFill, color: Color(0xFFFF9500), size: 52),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

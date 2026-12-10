@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -166,8 +168,8 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
                         duration: const Duration(milliseconds: 150),
                         child: Icon(
                           _lastRight == true
-                              ? Icons.check_circle_rounded
-                              : Icons.cancel_rounded,
+                              ? VIcons.checkCircleFill
+                              : VIcons.xCircleFill,
                           color: _lastRight == true
                               ? VelloColors.green
                               : VelloColors.pink,

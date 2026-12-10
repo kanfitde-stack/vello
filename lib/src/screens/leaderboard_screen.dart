@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
@@ -61,11 +63,7 @@ class TierCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.workspace_premium_rounded,
-                color: Color(tier.color),
-                size: 26,
-              ),
+              Icon(VIcons.crownFill, color: Color(tier.color), size: 26),
               const SizedBox(width: 8),
               Text(
                 s.t('level'),
@@ -190,7 +188,7 @@ class _PodiumSpot extends StatelessWidget {
     final c = Color(_medal[r.rank] ?? 0xFF8E8E93);
     return Column(
       children: [
-        if (first) Icon(Icons.emoji_events_rounded, color: c, size: 28),
+        if (first) Icon(VIcons.trophyFill, color: c, size: 28),
         Container(
           width: size,
           height: size,

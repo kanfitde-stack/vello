@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/models.dart';
 import '../data/rewards_repository.dart';
 import '../l10n/strings.dart';
@@ -8,11 +10,11 @@ import '../state/app_state.dart';
 import '../theme.dart';
 
 IconData genreIcon(String genre) => switch (genre) {
-  'genre_shooter' => Icons.gps_fixed_rounded,
-  'genre_sandbox' => Icons.view_in_ar_rounded,
-  'genre_strategy' => Icons.castle_rounded,
-  'genre_battle' => Icons.local_fire_department_rounded,
-  _ => Icons.sports_esports_rounded,
+  'genre_shooter' => VIcons.crosshairFill,
+  'genre_sandbox' => VIcons.cubeFill,
+  'genre_strategy' => VIcons.castleTurretFill,
+  'genre_battle' => VIcons.fireFill,
+  _ => VIcons.gameControllerFill,
 };
 
 String stepText(S s, OfferStep step) =>
@@ -522,7 +524,7 @@ class _StepRow extends StatelessWidget {
                     ),
                     child: done
                         ? const Icon(
-                            Icons.check_rounded,
+                            VIcons.checkBold,
                             size: 18,
                             color: Colors.black,
                           )

@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -17,9 +19,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _page = 0;
 
   static const _slides = [
-    (Icons.sports_esports_rounded, Color(0xFFFF5A36), 'onb1Title', 'onb1Desc'),
-    (Icons.ballot_rounded, Color(0xFF0FB5C9), 'onb2Title', 'onb2Desc'),
-    (Icons.redeem_rounded, VelloColors.pink, 'onb3Title', 'onb3Desc'),
+    (VIcons.gameControllerFill, Color(0xFFFF5A36), 'onb1Title', 'onb1Desc'),
+    (VIcons.clipboardTextFill, Color(0xFF0FB5C9), 'onb2Title', 'onb2Desc'),
+    (VIcons.giftFill, VelloColors.pink, 'onb3Title', 'onb3Desc'),
   ];
 
   @override

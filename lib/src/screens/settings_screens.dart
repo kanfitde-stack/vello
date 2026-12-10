@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../l10n/legal.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
@@ -88,7 +90,13 @@ class _Tile extends StatelessWidget {
           trailing ??
           (onTap == null
               ? null
-              : Icon(Icons.chevron_right_rounded, color: VelloColors.muted)),
+              : Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? VIcons.caretLeftBold
+                      : VIcons.caretRightBold,
+                  color: VelloColors.muted,
+                  size: 18,
+                )),
     );
   }
 }
@@ -133,20 +141,20 @@ class SettingsScreen extends StatelessWidget {
         children: [
           _Group(s.t('account'), [
             _Tile(
-              icon: Icons.person_outline_rounded,
+              icon: VIcons.user,
               title: app.auth?.email ?? s.t('demoAccount'),
               subtitle: app.auth?.email == null ? null : s.t('signedInAs'),
             ),
             _Tile(
               key: const Key('open_security'),
-              icon: Icons.shield_outlined,
+              icon: VIcons.shieldCheck,
               title: s.t('security'),
               onTap: () => context.push('/security'),
             ),
           ]),
           _Group(s.t('preferences'), [
             _Tile(
-              icon: Icons.language_rounded,
+              icon: VIcons.translate,
               title: s.t('appLanguage'),
               trailing: SegmentedButton<String>(
                 key: const Key('lang_switch'),
@@ -179,9 +187,9 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   segments: [
                     for (final (m, icon) in const [
-                      ('system', Icons.brightness_auto_rounded),
-                      ('light', Icons.light_mode_rounded),
-                      ('dark', Icons.dark_mode_rounded),
+                      ('system', VIcons.circleHalf),
+                      ('light', VIcons.sunFill),
+                      ('dark', VIcons.moonFill),
                     ])
                       ButtonSegment(
                         value: m,
@@ -196,31 +204,27 @@ class SettingsScreen extends StatelessWidget {
             ),
           ]),
           _Group(s.t('notifications'), const [
-            _Switch(
-              'notif_push',
-              Icons.notifications_none_rounded,
-              'notifPush',
-            ),
-            _Switch('notif_offers', Icons.local_offer_outlined, 'notifOffers'),
-            _Switch('notif_daily', Icons.card_giftcard_rounded, 'notifDaily'),
+            _Switch('notif_push', VIcons.bell, 'notifPush'),
+            _Switch('notif_offers', VIcons.tag, 'notifOffers'),
+            _Switch('notif_daily', VIcons.giftFill, 'notifDaily'),
           ]),
           _Group(s.t('games'), const [
-            _Switch('sounds', Icons.volume_up_outlined, 'sounds'),
-            _Switch('vibration', Icons.vibration_rounded, 'vibration'),
+            _Switch('sounds', VIcons.speakerHigh, 'sounds'),
+            _Switch('vibration', VIcons.deviceMobileSpeaker, 'vibration'),
           ]),
           _Group(s.t('about'), [
             _Tile(
-              icon: Icons.help_outline_rounded,
+              icon: VIcons.question,
               title: s.t('help'),
               onTap: () => context.push('/help'),
             ),
             _Tile(
-              icon: Icons.description_outlined,
+              icon: VIcons.fileText,
               title: s.t('terms'),
               onTap: () => context.push('/legal/terms'),
             ),
             _Tile(
-              icon: Icons.lock_outline_rounded,
+              icon: VIcons.lockSimple,
               title: s.t('privacy'),
               onTap: () => context.push('/legal/privacy'),
             ),
@@ -328,7 +332,7 @@ class SecurityScreen extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.verified_user_rounded,
+                    VIcons.sealCheckFill,
                     color: VelloColors.green,
                     size: 32,
                   ),
@@ -345,24 +349,24 @@ class SecurityScreen extends StatelessWidget {
           ),
           _Group(s.t('protectTitle'), [
             for (final (i, icon) in const [
-              (1, Icons.key_off_rounded),
-              (2, Icons.person_off_outlined),
-              (3, Icons.vpn_lock_rounded),
-              (4, Icons.alternate_email_rounded),
+              (1, VIcons.key),
+              (2, VIcons.userMinus),
+              (3, VIcons.globeSimple),
+              (4, VIcons.at),
             ])
               _Tile(icon: icon, title: s.t('protect$i')),
           ]),
           _Group(s.t('account'), [
             if (app.auth != null)
               _Tile(
-                icon: Icons.devices_rounded,
+                icon: VIcons.devices,
                 title: s.t('signOutAll'),
                 subtitle: s.t('signOutAllDesc'),
                 onTap: () => app.auth!.signOutEverywhere(),
               ),
             _Tile(
               key: const Key('delete_account'),
-              icon: Icons.delete_outline_rounded,
+              icon: VIcons.trash,
               title: s.t('deleteAccount'),
               subtitle: s.t('deleteAccountDesc'),
               color: VelloColors.pink,
@@ -398,7 +402,7 @@ class HelpScreen extends StatelessWidget {
               child: Row(
                 children: [
                   const AppIcon(
-                    Icons.mail_outline_rounded,
+                    VIcons.envelopeSimple,
                     color: VelloColors.pink,
                     size: 48,
                   ),
@@ -470,12 +474,12 @@ class HelpScreen extends StatelessWidget {
             ),
           const Divider(),
           ListTile(
-            leading: const Icon(Icons.description_outlined),
+            leading: const Icon(VIcons.fileText),
             title: Text(s.t('terms')),
             onTap: () => context.push('/legal/terms'),
           ),
           ListTile(
-            leading: const Icon(Icons.lock_outline_rounded),
+            leading: const Icon(VIcons.lockSimple),
             title: Text(s.t('privacy')),
             onTap: () => context.push('/legal/privacy'),
           ),

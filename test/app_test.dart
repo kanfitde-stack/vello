@@ -155,7 +155,8 @@ void main() {
   testWidgets('login with email code, then home', (tester) async {
     final auth = FakeAuthGateway();
     await pumpApp(tester, auth: auth);
-    expect(find.text('Continue with Apple'), findsOneWidget);
+    // Social sign-in stays hidden until its OAuth apps are configured.
+    expect(find.text('Continue with Apple'), findsNothing);
     await tester.enterText(
       find.byKey(const Key('login_email')),
       'me@example.com',

@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -39,7 +41,7 @@ class NotificationsScreen extends StatelessWidget {
           ListTile(
             leading: const CircleAvatar(
               backgroundColor: VelloColors.pink,
-              child: Icon(Icons.redeem_rounded, color: Colors.white, size: 20),
+              child: Icon(VIcons.giftFill, color: Colors.white, size: 20),
             ),
             title: Text(
               s.t('notifWithdraw').replaceAll('{s}', s.t(w.status.name)),

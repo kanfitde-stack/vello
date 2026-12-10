@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../l10n/strings.dart';
 import '../theme.dart';
 
@@ -16,15 +18,11 @@ class Shell extends StatelessWidget {
     void go(int i) =>
         shell.goBranch(i, initialLocation: i == shell.currentIndex);
     final items = [
-      (Icons.home_outlined, Icons.home_rounded, s.t('home')),
-      (Icons.extension_outlined, Icons.extension_rounded, s.t('games')),
+      (VIcons.house, VIcons.houseFill, s.t('home')),
+      (VIcons.puzzlePiece, VIcons.puzzlePieceFill, s.t('games')),
       null,
-      (
-        Icons.account_balance_wallet_outlined,
-        Icons.account_balance_wallet_rounded,
-        s.t('wallet'),
-      ),
-      (Icons.person_outline_rounded, Icons.person_rounded, s.t('profile')),
+      (VIcons.wallet, VIcons.walletFill, s.t('wallet')),
+      (VIcons.user, VIcons.userFill, s.t('profile')),
     ];
     return Scaffold(
       body: shell,
@@ -131,7 +129,7 @@ class _PlayButton extends StatelessWidget {
             alignment: Alignment.center,
             children: [
               const Icon(
-                Icons.sports_esports_rounded,
+                VIcons.gameControllerFill,
                 size: 28,
                 color: Colors.white,
               ),

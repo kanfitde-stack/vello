@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/economy.dart';
 import '../data/games_catalog.dart';
 import '../data/models.dart';
@@ -34,14 +36,14 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   children: [
                     StoryCircle(
-                      icon: Icons.card_giftcard_rounded,
+                      icon: VIcons.giftFill,
                       color: VelloColors.pink,
                       label: s.t('dailyBonus'),
                       onTap: () => _claimDaily(context),
                     ),
                     StoryCircle(
                       key: const Key('story_leaders'),
-                      icon: Icons.emoji_events_rounded,
+                      icon: VIcons.trophyFill,
                       color: const Color(0xFFFF9500),
                       label: s.t('leaderboard'),
                       onTap: () => context.push('/leaderboard'),
@@ -158,7 +160,7 @@ class _TopBar extends StatelessWidget {
           ),
           IconButton(
             onPressed: () => context.push('/notifications'),
-            icon: const Icon(Icons.notifications_none_rounded),
+            icon: const Icon(VIcons.bell),
           ),
         ],
       ),
@@ -334,7 +336,7 @@ class _DailyCheckIn extends StatelessWidget {
                           const SizedBox(height: 4),
                           done
                               ? const Icon(
-                                  Icons.check_rounded,
+                                  VIcons.checkBold,
                                   size: 18,
                                   color: VelloColors.pink,
                                 )
@@ -408,9 +410,9 @@ class _MissionRow extends StatelessWidget {
   final Mission m;
 
   static const _icons = {
-    'play_3': Icons.sports_esports_rounded,
-    'ads_2': Icons.play_circle_outline_rounded,
-    'earn_100': Icons.trending_up_rounded,
+    'play_3': VIcons.gameControllerFill,
+    'ads_2': VIcons.playCircle,
+    'earn_100': VIcons.trendUpBold,
   };
 
   Future<void> _claim(BuildContext context) async {
@@ -435,7 +437,7 @@ class _MissionRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            _icons[m.id] ?? Icons.flag_rounded,
+            _icons[m.id] ?? VIcons.flagFill,
             color: m.claimed ? VelloColors.muted : VelloColors.cyan,
           ),
           const SizedBox(width: 10),
@@ -476,7 +478,7 @@ class _MissionRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           if (m.claimed)
-            Icon(Icons.check_circle_rounded, color: VelloColors.green)
+            Icon(VIcons.checkCircleFill, color: VelloColors.green)
           else if (m.ready)
             FilledButton(
               key: Key('mission_${m.id}'),
@@ -653,8 +655,8 @@ class TaskRow extends StatelessWidget {
           children: [
             AppIcon(
               task.isSurvey
-                  ? Icons.ballot_rounded
-                  : Icons.sports_esports_rounded,
+                  ? VIcons.clipboardTextFill
+                  : VIcons.gameControllerFill,
               color: color,
               size: 52,
             ),

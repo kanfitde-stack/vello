@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -221,7 +223,7 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
-                              Icons.close_rounded,
+                              VIcons.xBold,
                               color: VelloColors.pink,
                               size: 28,
                             ),

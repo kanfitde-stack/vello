@@ -1,9 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
+
 import '../data/rewards_repository.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+
+/// Shows the Google and Apple buttons. Off until their OAuth apps are set up
+/// in the Supabase dashboard; build with --dart-define=SOCIAL_LOGIN=true.
+const _socialLogin = bool.fromEnvironment('SOCIAL_LOGIN');
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -68,38 +74,41 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: 48),
-            _ProviderButton(
-              key: const Key('login_apple'),
-              icon: Icons.apple,
-              label: s.t('continueApple'),
-              background: VelloColors.text,
-              foreground: VelloColors.bg,
-              onTap: _busy ? null : () => _do(auth.signInWithApple),
-            ),
-            const SizedBox(height: 10),
-            _ProviderButton(
-              key: const Key('login_google'),
-              icon: Icons.g_mobiledata_rounded,
-              label: s.t('continueGoogle'),
-              background: VelloColors.bg,
-              foreground: VelloColors.text,
-              border: true,
-              onTap: _busy ? null : () => _do(auth.signInWithGoogle),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                const Expanded(child: Divider()),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    s.t('or'),
-                    style: TextStyle(color: VelloColors.muted),
+            // Google / Apple need their OAuth keys set in Supabase first.
+            if (_socialLogin) ...[
+              _ProviderButton(
+                key: const Key('login_apple'),
+                icon: VIcons.appleLogoFill,
+                label: s.t('continueApple'),
+                background: VelloColors.text,
+                foreground: VelloColors.bg,
+                onTap: _busy ? null : () => _do(auth.signInWithApple),
+              ),
+              const SizedBox(height: 10),
+              _ProviderButton(
+                key: const Key('login_google'),
+                icon: VIcons.googleLogoBold,
+                label: s.t('continueGoogle'),
+                background: VelloColors.bg,
+                foreground: VelloColors.text,
+                border: true,
+                onTap: _busy ? null : () => _do(auth.signInWithGoogle),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  const Expanded(child: Divider()),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      s.t('or'),
+                      style: TextStyle(color: VelloColors.muted),
+                    ),
                   ),
-                ),
-                const Expanded(child: Divider()),
-              ],
-            ),
+                  const Expanded(child: Divider()),
+                ],
+              ),
+            ],
             const SizedBox(height: 24),
             TextField(
               key: const Key('login_email'),
@@ -119,11 +128,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 key: const Key('login_code'),
                 controller: _code,
                 keyboardType: TextInputType.number,
-                maxLength: 6,
+                maxLength: 8,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 24,
-                  letterSpacing: 12,
+                  letterSpacing: 8,
                   fontWeight: FontWeight.w800,
                 ),
                 decoration: const InputDecoration(
