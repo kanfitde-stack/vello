@@ -2189,6 +2189,38 @@ void main() {
       findsOneWidget,
     );
   });
+  test('player card parses the public fields only', () {
+    final c = PlayerCard.fromJson({
+      'handle': 'noura.k',
+      'avatar': 'crown',
+      'joined_at': '2026-10-03T10:00:00Z',
+      'total_earned': 162000,
+      'games': 1800,
+      'achievements': 13,
+      'is_me': false,
+    });
+    expect(c.handle, 'noura.k');
+    expect(tierFor(c.totalEarned).key, 'tier_diamond');
+    expect(c.joinedAt, DateTime.utc(2026, 10, 3, 10));
+  });
+
+  testWidgets('tapping a player on the board opens their card', (tester) async {
+    final state = await pumpApp(tester);
+    final rows = await state.repo.weeklyLeaderboard();
+    final fourth = rows[3];
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_leaders')));
+    await tester.pumpAndSettle();
+    final row = find.byKey(Key('row_${fourth.handle}'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('player_card')), findsOneWidget);
+    expect(find.text(formatCoins(fourth.totalEarned)), findsWidgets);
+    expect(find.text('Earned all time'), findsOneWidget);
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {

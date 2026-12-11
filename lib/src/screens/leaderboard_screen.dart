@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../icons.dart';
 
@@ -337,58 +338,160 @@ class _RowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Container(
-      key: r.isMe ? const Key('leader_me') : null,
-      color: r.isMe ? VelloColors.pink.withValues(alpha: 0.10) : null,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 32,
-            child: Text(
-              '${r.rank}',
-              style: TextStyle(
-                color: VelloColors.muted,
-                fontWeight: FontWeight.w800,
+    return InkWell(
+      key: Key('row_${r.handle}'),
+      onTap: () => showPlayerCard(context, r.handle),
+      child: Container(
+        key: r.isMe ? const Key('leader_me') : null,
+        color: r.isMe ? VelloColors.pink.withValues(alpha: 0.10) : null,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 32,
+              child: Text(
+                '${r.rank}',
+                style: TextStyle(
+                  color: VelloColors.muted,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
-          ),
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: VelloColors.cardHigh,
-            child: Text(
-              r.handle.characters.first.toUpperCase(),
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: VelloColors.text,
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: VelloColors.cardHigh,
+              child: Text(
+                r.handle.characters.first.toUpperCase(),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: VelloColors.text,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    r.isMe ? s.t('you') : '‎@${r.handle}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: r.isMe ? VelloColors.pink : null,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      r.isMe ? s.t('you') : '‎@${r.handle}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: r.isMe ? VelloColors.pink : null,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                TierBadge(tierFor(r.totalEarned), small: true),
-              ],
+                  const SizedBox(width: 6),
+                  TierBadge(tierFor(r.totalEarned), small: true),
+                ],
+              ),
             ),
-          ),
-          CoinAmount(r.coins, size: 14),
-        ],
+            CoinAmount(r.coins, size: 14),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Bottom sheet with a player's public card.
+Future<void> showPlayerCard(BuildContext context, String handle) {
+  final s = S.of(context);
+  final repo = AppScope.of(context).repo;
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: VelloColors.card,
+    builder: (c) => SafeArea(
+      child: FutureBuilder<PlayerCard?>(
+        future: repo.playerCard(handle).catchError((_) => null),
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const SizedBox(
+              height: 220,
+              child: Center(
+                child: CircularProgressIndicator(color: VelloColors.pink),
+              ),
+            );
+          }
+          final p = snap.data;
+          if (p == null) {
+            return SizedBox(
+              height: 160,
+              child: Center(child: Text(s.t('playerNotFound'))),
+            );
+          }
+          final tier = tierFor(p.totalEarned);
+          final since = p.joinedAt == null
+              ? null
+              : DateFormat.yMMM(s.lang).format(p.joinedAt!.toLocal());
+          Widget stat(String key, String value) => Expanded(
+            child: Column(
+              children: [
+                Text(
+                  value,
+                  key: Key('card_$key'),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  s.t(key),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          );
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: Column(
+              key: const Key('player_card'),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Color(tier.color), width: 2),
+                  ),
+                  child: Avatar(p.avatar, size: 64),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  p.isMe ? s.t('you') : '\u200e@${p.handle}',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TierBadge(tier),
+                if (since != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    s.t('memberSince').replaceAll('{d}', since),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    stat('cardEarned', formatCoins(p.totalEarned)),
+                    stat('gamesPlayed', '${p.games}'),
+                    stat('achievements', '${p.achievements}'),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// The three weekly prizes, paid automatically every Monday.

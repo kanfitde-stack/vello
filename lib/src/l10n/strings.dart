@@ -1028,6 +1028,8 @@ class S {
       'عندي سؤال عن هذي العملية: {what}، {n} عملة، {when}، المرجع {ref}.',
       'I have a question about this entry: {what}, {n} coins, {when}, reference {ref}.',
     ],
+    'playerNotFound': ['ما لقينا هذا اللاعب', 'Player not found'],
+    'cardEarned': ['كسب من البداية', 'Earned all time'],
   };
 
   String t(String key) {

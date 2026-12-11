@@ -275,6 +275,38 @@ const playerTiers = <PlayerTier>[
   PlayerTier('tier_diamond', 150000, 0xFFFF2D6F),
 ];
 
+/// What anyone can see about a player from the leaderboard.
+class PlayerCard {
+  const PlayerCard({
+    required this.handle,
+    required this.totalEarned,
+    required this.games,
+    required this.achievements,
+    this.avatar,
+    this.joinedAt,
+    this.isMe = false,
+  });
+  final String handle;
+  final String? avatar;
+  final DateTime? joinedAt;
+  final int totalEarned;
+  final int games;
+  final int achievements;
+  final bool isMe;
+
+  factory PlayerCard.fromJson(Map<String, dynamic> m) => PlayerCard(
+    handle: m['handle'] as String,
+    avatar: m['avatar'] as String?,
+    joinedAt: m['joined_at'] == null
+        ? null
+        : DateTime.parse(m['joined_at'] as String),
+    totalEarned: (m['total_earned'] as num).toInt(),
+    games: (m['games'] as num).toInt(),
+    achievements: (m['achievements'] as num).toInt(),
+    isMe: m['is_me'] as bool? ?? false,
+  );
+}
+
 PlayerTier tierFor(int earned) =>
     playerTiers.lastWhere((t) => earned >= t.minCoins);
 

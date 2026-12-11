@@ -77,6 +77,9 @@ abstract class RewardsRepository {
   /// Coins earned this calendar month (UTC) and the month before.
   Future<(int, int)> monthCompare();
 
+  /// Public card of a player on the board, or null if not found.
+  Future<PlayerCard?> playerCard(String handle);
+
   Future<Profile> profile();
 
   /// Links this account to a friend's invite code (once). Both get a bonus
@@ -598,6 +601,24 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<List<GameOffer>> gameOffers() async => [
     for (final o in demoGameOffers) o.withDone(_offerProgress[o.id] ?? 0),
   ];
+
+  @override
+  Future<PlayerCard?> playerCard(String handle) async {
+    final row = (await weeklyLeaderboard())
+        .where((r) => r.handle.toLowerCase() == handle.toLowerCase())
+        .firstOrNull;
+    if (row == null) return null;
+    return PlayerCard(
+      handle: row.handle,
+      totalEarned: row.totalEarned,
+      games: row.isMe ? _gamesPlayed : row.totalEarned ~/ 90,
+      achievements: row.isMe
+          ? _ledger.where((e) => (e.note ?? '').startsWith('ach:')).length
+          : row.totalEarned ~/ 12000,
+      joinedAt: row.isMe ? _joined : DateTime(2026, 10, 3),
+      isMe: row.isMe,
+    );
+  }
 
   @override
   Future<(int, int)> monthCompare() async {
@@ -1798,6 +1819,13 @@ class SupabaseRewardsRepository implements RewardsRepository {
       for (final r in rows)
         AdminPlayer.fromJson(Map<String, dynamic>.from(r as Map)),
     ];
+  }
+
+  @override
+  Future<PlayerCard?> playerCard(String handle) async {
+    final m = await _db.rpc('player_card', params: {'p_handle': handle});
+    if (m == null) return null;
+    return PlayerCard.fromJson(Map<String, dynamic>.from(m as Map));
   }
 
   @override
