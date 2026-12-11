@@ -302,6 +302,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open_security')));
     await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.byKey(const Key('delete_account')),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('delete_account')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('delete_input')), 'nope');
@@ -856,6 +862,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('open_security')));
     await tester.tap(find.byKey(const Key('open_security')));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.byKey(const Key('copy_my_data')),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('copy_my_data')));
     await tester.pumpAndSettle();
