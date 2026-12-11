@@ -26,6 +26,12 @@ class GameInfo {
   final bool isNew;
 }
 
+/// The catalogue with favourites first, each group in catalogue order.
+List<GameInfo> favouritesFirst(List<GameInfo> games, Set<String> favs) => [
+  ...games.where((g) => favs.contains(g.id)),
+  ...games.where((g) => !favs.contains(g.id)),
+];
+
 const gamesCatalog = <GameInfo>[
   GameInfo(
     id: 'tap_rush',

@@ -109,6 +109,8 @@ class QuickMathScreenState extends State<QuickMathScreen>
     final s = S.of(context);
     return RoundFrame(
       titleKey: 'quickMath',
+      onPause: pauseRound,
+      onResume: resumeRound,
       score: score,
       scoreKey: const Key('qm_score'),
       secondsLeft: secondsLeft,

@@ -126,6 +126,8 @@ class PatternScreenState extends State<PatternScreen>
     final s = S.of(context);
     return RoundFrame(
       titleKey: 'patternGame',
+      onPause: pauseRound,
+      onResume: resumeRound,
       score: score,
       scoreKey: const Key('pattern_score'),
       secondsLeft: secondsLeft,

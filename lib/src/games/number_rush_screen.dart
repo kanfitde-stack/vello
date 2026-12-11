@@ -111,6 +111,8 @@ class NumberRushScreenState extends State<NumberRushScreen>
     final s = S.of(context);
     return RoundFrame(
       titleKey: 'numberRush',
+      onPause: pauseRound,
+      onResume: resumeRound,
       score: score,
       scoreKey: const Key('rush_score'),
       secondsLeft: secondsLeft,

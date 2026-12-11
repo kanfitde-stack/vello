@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'how_to.dart';
 import 'stack_logic.dart';
 
 /// Stack: a block slides from side to side; tap to drop it on the tower.
@@ -164,7 +165,10 @@ class StackScreenState extends State<StackScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('stackGame'))),
+      appBar: AppBar(
+        title: Text(s.t('stackGame')),
+        actions: [if (!running) const HowToButton(titleKey: 'stackGame')],
+      ),
       body: Column(
         children: [
           Padding(

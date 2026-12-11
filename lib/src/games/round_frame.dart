@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'how_to.dart';
 
 /// Shared frame for timed games: score and time on top, a thin time bar,
 /// the play field, and the result card when the round is over.
@@ -21,6 +22,8 @@ class RoundFrame extends StatelessWidget {
     required this.onPlayAgain,
     required this.field,
     this.scoreKey,
+    this.onPause,
+    this.onResume,
   });
 
   final String titleKey;
@@ -36,12 +39,21 @@ class RoundFrame extends StatelessWidget {
   final Widget field;
   final Key? scoreKey;
 
+  /// Pause/resume the clock while the rules are open.
+  final VoidCallback? onPause;
+  final VoidCallback? onResume;
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final newBest = !running && earned != null && score > (best ?? 0);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t(titleKey))),
+      appBar: AppBar(
+        title: Text(s.t(titleKey)),
+        actions: [
+          HowToButton(titleKey: titleKey, onOpen: onPause, onClose: onResume),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

@@ -8,6 +8,7 @@ import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'how_to.dart';
 
 /// Memory Cards: 16 cards, 8 pairs. Score = 5 per pair + bonus for few moves.
 /// The server turns the score into coins (and checks the round time).
@@ -119,7 +120,10 @@ class _MemoryScreenState extends State<MemoryScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('memoryGame'))),
+      appBar: AppBar(
+        title: Text(s.t('memoryGame')),
+        actions: const [HowToButton(titleKey: 'memoryGame')],
+      ),
       body: Column(
         children: [
           Padding(

@@ -63,14 +63,14 @@ class GamesScreen extends StatelessWidget {
           FutureBuilder<Map<String, int>>(
             key: ValueKey(app.balance),
             future: app.repo.bestScores().catchError((_) => <String, int>{}),
-            builder: (context, snap) => _grid(s, snap.data ?? const {}),
+            builder: (context, snap) => _grid(s, app, snap.data ?? const {}),
           ),
         ],
       ),
     );
   }
 
-  Widget _grid(S s, Map<String, int> bests) => GridView.count(
+  Widget _grid(S s, AppState app, Map<String, int> bests) => GridView.count(
     crossAxisCount: 2,
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
@@ -78,8 +78,9 @@ class GamesScreen extends StatelessWidget {
     crossAxisSpacing: 8,
     childAspectRatio: 0.72,
     children: [
-      for (final GameInfo g in gamesCatalog)
+      for (final GameInfo g in favouritesFirst(gamesCatalog, app.favGames))
         Stack(
+          key: ValueKey('tile_${g.id}'),
           children: [
             Positioned.fill(
               child: GamePoster(game: g, best: bests[g.id]),
@@ -93,6 +94,20 @@ class GamesScreen extends StatelessWidget {
                   s.t(g.descKey),
                   maxLines: 3,
                   style: const TextStyle(fontSize: 11, color: Colors.white70),
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              top: 4,
+              end: 4,
+              child: IconButton(
+                key: Key('fav_${g.id}'),
+                tooltip: s.t(app.isFavGame(g.id) ? 'unpinGame' : 'pinGame'),
+                onPressed: () => app.toggleFavGame(g.id),
+                icon: Icon(
+                  app.isFavGame(g.id) ? VIcons.heartFill : VIcons.heart,
+                  color: Colors.white,
+                  size: 20,
                 ),
               ),
             ),

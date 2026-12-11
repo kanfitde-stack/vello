@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'how_to.dart';
 
 /// Tap Rush: a circle appears at a random spot; tap it before it moves.
 /// 30-second round. Score is sent to the server, which decides the coins.
@@ -87,7 +88,10 @@ class _TapRushScreenState extends State<TapRushScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('tapRush'))),
+      appBar: AppBar(
+        title: Text(s.t('tapRush')),
+        actions: [if (!_running) const HowToButton(titleKey: 'tapRush')],
+      ),
       body: Column(
         children: [
           Padding(

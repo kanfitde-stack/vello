@@ -137,6 +137,8 @@ class ReactionScreenState extends State<ReactionScreen>
     };
     return RoundFrame(
       titleKey: 'reaction',
+      onPause: pauseRound,
+      onResume: resumeRound,
       score: score,
       scoreKey: const Key('rx_score'),
       secondsLeft: secondsLeft,

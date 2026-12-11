@@ -56,6 +56,27 @@ enum PayoutMethod { paypal, giftCard }
 
 enum WithdrawalStatus { pending, reviewing, approved, paid, rejected }
 
+/// Plain-text receipt of one cash out, for support or the player's records.
+/// [t] looks up labels so the receipt is in the app's language.
+String withdrawalReceipt(Withdrawal w, String Function(String) t) {
+  final d = w.createdAt.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final usd = (w.coins / 1000).toStringAsFixed(2);
+  final method = w.method == PayoutMethod.giftCard
+      ? '${t('giftCard')}${w.brand == null ? '' : ' (${w.brand})'}'
+      : 'PayPal';
+  return [
+    'Vello',
+    '${t('rcptId')}: ${w.id}',
+    '${t('rcptAmount')}: \$$usd (${w.coins})',
+    '${t('rcptMethod')}: $method',
+    '${t('rcptTo')}: ${w.destination}',
+    '${t('rcptStatus')}: ${t('step_${w.status.name}')}',
+    '${t('rcptDate')}: ${d.year}-${two(d.month)}-${two(d.day)} '
+        '${two(d.hour)}:${two(d.minute)}',
+  ].join('\n');
+}
+
 class Withdrawal {
   const Withdrawal({
     required this.id,

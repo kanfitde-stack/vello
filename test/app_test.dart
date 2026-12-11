@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vello/src/app.dart';
 import 'package:vello/src/data/auth_gateway.dart';
@@ -16,6 +17,7 @@ import 'package:vello/src/games/reaction_screen.dart';
 import 'package:vello/src/games/pattern_screen.dart';
 import 'package:vello/src/games/number_rush_screen.dart';
 import 'package:vello/src/data/economy.dart';
+import 'package:vello/src/data/games_catalog.dart';
 import 'package:vello/src/data/models.dart';
 import 'package:vello/src/screens/home_screen.dart' show greetingKey;
 import 'package:vello/src/screens/admin_screen.dart' show AdminPlayerScreen;
@@ -1783,6 +1785,119 @@ void main() {
     await tester.tap(find.text('Claim'));
     await tester.pumpAndSettle();
     expect(story().active, isFalse);
+  });
+  test('favourites come first, each group keeps catalogue order', () {
+    final ids = favouritesFirst(gamesCatalog, {
+      'number_rush',
+      'memory',
+    }).map((g) => g.id).toList();
+    expect(ids.take(2), ['memory', 'number_rush']);
+    expect(ids.length, gamesCatalog.length);
+    expect(ids[2], 'tap_rush');
+  });
+
+  test('cash out receipt lists id, amount, method, status and date', () {
+    final w = Withdrawal(
+      id: 'abc-123',
+      coins: 25000,
+      method: PayoutMethod.giftCard,
+      destination: 'me@x.co',
+      status: WithdrawalStatus.reviewing,
+      createdAt: DateTime(2026, 12, 5, 9, 7),
+      brand: 'Amazon',
+    );
+    final r = withdrawalReceipt(w, (k) => k);
+    expect(r, contains('rcptId: abc-123'));
+    expect(r, contains('rcptAmount: \$25.00 (25000)'));
+    expect(r, contains('rcptMethod: giftCard (Amazon)'));
+    expect(r, contains('rcptStatus: step_reviewing'));
+    expect(r, contains('rcptDate: 2026-12-05 09:07'));
+  });
+
+  testWidgets('pin a game to the top, then read how to play it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    final fav = find.byKey(const Key('fav_number_rush'));
+    await tester.ensureVisible(fav);
+    await tester.pumpAndSettle();
+    await tester.tap(fav);
+    await tester.pumpAndSettle();
+    final rush = tester.getTopLeft(
+      find.byKey(const ValueKey('tile_number_rush')),
+    );
+    final tap = tester.getTopLeft(find.byKey(const ValueKey('tile_tap_rush')));
+    expect(rush.dy, lessThanOrEqualTo(tap.dy));
+    expect(find.byKey(const Key('fav_number_rush')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('tile_number_rush')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tile_number_rush')));
+    await tester.pumpAndSettle();
+    String timeText() =>
+        tester.widget<Text>(find.textContaining('Time: ')).data!;
+    final before = timeText();
+    await tester.tap(find.byKey(const Key('howto')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('howto_sheet')), findsOneWidget);
+    // The clock is paused while the rules are open.
+    await tester.pump(const Duration(seconds: 5));
+    expect(timeText(), before);
+    expect(find.textContaining('1 to 16 in order'), findsOneWidget);
+    expect(find.textContaining('up to 300 game coins'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('howto_ok')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('howto_sheet')), findsNothing);
+  });
+
+  testWidgets('every game screen has a how to play button', (tester) async {
+    for (final g in gamesCatalog.where((g) => g.route != null)) {
+      await pumpApp(tester);
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).push(g.route!);
+      await tester.pumpAndSettle();
+      if (find.byKey(const Key('howto')).evaluate().isEmpty) {
+        // Games with their own clock show the rules between rounds.
+        await tester.pump(const Duration(seconds: 50));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byKey(const Key('howto')), findsOneWidget, reason: g.id);
+    }
+  });
+
+  testWidgets('cash out detail copies a receipt', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    repo.debugCredit(10000);
+    final w = await repo.requestWithdrawal(
+      coins: 10000,
+      method: PayoutMethod.paypal,
+      destination: 'me@x.co',
+    );
+    await state.refresh();
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Withdrawals').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('wd_${w.id}')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('wd_copy')));
+    await tester.tap(find.byKey(const Key('wd_copy')));
+    await tester.pumpAndSettle();
+    expect(find.text('Receipt copied'), findsOneWidget);
+    expect(copied, contains(w.id));
+    expect(copied, contains('Amount: \$10.00'));
+    expect(copied, contains('Method: PayPal'));
   });
 }
 

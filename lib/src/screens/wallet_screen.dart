@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
@@ -495,6 +496,21 @@ Future<void> showWithdrawalDetail(BuildContext context, Withdrawal w) {
                 style: TextStyle(color: VelloColors.muted),
               ),
             ],
+            const SizedBox(height: 8),
+            TextButton.icon(
+              key: const Key('wd_copy'),
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                await Clipboard.setData(
+                  ClipboardData(text: withdrawalReceipt(w, s.t)),
+                );
+                messenger.showSnackBar(
+                  SnackBar(content: Text(s.t('receiptCopied'))),
+                );
+              },
+              icon: const Icon(VIcons.copyFill, size: 16),
+              label: Text(s.t('copyReceipt')),
+            ),
             if (w.status == WithdrawalStatus.pending) ...[
               const SizedBox(height: 14),
               SizedBox(

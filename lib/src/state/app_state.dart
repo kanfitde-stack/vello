@@ -174,6 +174,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _kFavGames = 'fav_games';
+  Set<String> _memFav = {};
+
+  /// Games the player pinned to the top of the Games tab.
+  Set<String> get favGames =>
+      _prefs?.getStringList(_kFavGames)?.toSet() ?? _memFav;
+  bool isFavGame(String id) => favGames.contains(id);
+  void toggleFavGame(String id) {
+    final next = {...favGames};
+    if (!next.remove(id)) next.add(id);
+    _memFav = next;
+    _prefs?.setStringList(_kFavGames, next.toList());
+    notifyListeners();
+  }
+
   static const _kLastGame = 'last_game';
   String? _memLastGame;
 

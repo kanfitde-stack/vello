@@ -8,6 +8,7 @@ import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'how_to.dart';
 
 /// One falling thing: a coin (+1) or a bomb (-3).
 class FallingItem {
@@ -131,7 +132,10 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('coinCatch'))),
+      appBar: AppBar(
+        title: Text(s.t('coinCatch')),
+        actions: [if (!_running) const HowToButton(titleKey: 'coinCatch')],
+      ),
       body: Column(
         children: [
           Padding(

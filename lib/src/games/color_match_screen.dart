@@ -8,6 +8,7 @@ import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'how_to.dart';
 
 /// Color Match: a color name is shown in a different ink color.
 /// Tap the INK color, not the word. 30 seconds; +1 per correct answer,
@@ -110,7 +111,10 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('colorGame'))),
+      appBar: AppBar(
+        title: Text(s.t('colorGame')),
+        actions: [if (!_running) const HowToButton(titleKey: 'colorGame')],
+      ),
       body: Column(
         children: [
           Padding(

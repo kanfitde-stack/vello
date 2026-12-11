@@ -927,6 +927,62 @@ class S {
       'خلصت عملات الألعاب لليوم. الجولات تبقى للمتعة لين بكرة.',
       'Today\'s game coins are used up. Rounds are just for fun until tomorrow.',
     ],
+    'howToPlay': ['طريقة اللعب', 'How to play'],
+    'gotIt': ['تمام', 'Got it'],
+    'howtoCoins': [
+      'كل 5 نقاط = عملة، وأقصى شي {n} عملة في الجولة.',
+      'Every 5 points = 1 coin, up to {n} coins a round.',
+    ],
+    'howtoCap': [
+      'تقدر تجمع لين {n} عملة من الألعاب كل يوم.',
+      'You can earn up to {n} game coins a day.',
+    ],
+    'howto_tap_rush': [
+      'اضغط الدائرة قبل ما تنط لمكان ثاني. كل ضغطة صح = نقطة.',
+      'Tap the circle before it jumps somewhere else. Each hit is 1 point.',
+    ],
+    'howto_memory': [
+      'اقلب كرتين ودوّر على الزوج. كل زوج = 5 نقاط، وإذا خلصت بأقل من 40 حركة تاخذ زيادة.',
+      'Flip two cards to find a pair. Each pair is 5 points, and finishing in under 40 moves adds a bonus.',
+    ],
+    'howto_color_match': [
+      'اضغط لون الكتابة مو معنى الكلمة. كل جواب صح = نقطة، وكل 5 ورا بعض نقطة زيادة.',
+      'Tap the ink color, not the word. Each right answer is 1 point, plus 1 extra for every 5 in a row.',
+    ],
+    'howto_coin_catch': [
+      'اضغط على المسار عشان تحرك السلة. العملة +1 والقنبلة -3.',
+      'Tap a lane to move the basket. A coin is +1, a bomb is -3.',
+    ],
+    'howto_stack': [
+      'اضغط عشان تنزّل القطعة. فوق القطعة اللي تحتها بالضبط = 2 نقطة، جزء منها = نقطة.',
+      'Tap to drop the block. A perfect drop is 2 points, a partial one is 1.',
+    ],
+    'howto_quick_math': [
+      'العملية صح ولا خطأ؟ كل جواب صح = نقطة، وكل 5 ورا بعض نقطة زيادة.',
+      'Is the sum right or wrong? Each right answer is 1 point, plus 1 extra for every 5 in a row.',
+    ],
+    'howto_reaction': [
+      'انتظر لين تصير الشاشة وردية واضغط. كل ما كنت أسرع تاخذ نقاط أكثر، لين 5 نقاط.',
+      'Wait for the screen to turn pink, then tap. The faster you are, the more points, up to 5.',
+    ],
+    'howto_pattern': [
+      'شوف المربعات وهي تنور، وبعدين اضغطها بنفس الترتيب. كل مربع في السلسلة = 2 نقطة.',
+      'Watch the tiles light up, then tap them in the same order. Each tile in the sequence is 2 points.',
+    ],
+    'howto_number_rush': [
+      'اضغط الأرقام من 1 لين 16 بالترتيب. كل ضغطة صح = نقطة، وإذا خلصت اللوحة تاخذ 2 زيادة.',
+      'Tap the numbers 1 to 16 in order. Each right tap is 1 point, and clearing the grid adds 2.',
+    ],
+    'pinGame': ['ثبّت فوق', 'Pin to top'],
+    'unpinGame': ['شيل التثبيت', 'Unpin'],
+    'copyReceipt': ['انسخ الإيصال', 'Copy receipt'],
+    'receiptCopied': ['تم نسخ الإيصال', 'Receipt copied'],
+    'rcptId': ['رقم الطلب', 'Request ID'],
+    'rcptAmount': ['المبلغ', 'Amount'],
+    'rcptMethod': ['الطريقة', 'Method'],
+    'rcptTo': ['إلى', 'To'],
+    'rcptStatus': ['الحالة', 'Status'],
+    'rcptDate': ['التاريخ', 'Date'],
   };
 
   String t(String key) {
