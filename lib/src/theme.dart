@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'icons.dart';
+
 /// Vello look: true black, white type, flat surfaces, hairline dividers,
 /// one hot accent (pink) and one cool accent (cyan). Gold is only for coins.
 class VelloPalette {
@@ -327,11 +329,14 @@ class SectionHeader extends StatelessWidget {
       padding: padding,
       child: Row(
         children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
           ),
-          const Spacer(),
           if (action != null)
             GestureDetector(
               onTap: onAction,
@@ -381,7 +386,11 @@ class StoryCircle extends StatelessWidget {
     this.active = true,
     this.onTap,
     this.size = 66,
+    this.badge,
   });
+
+  /// Small count on the circle (e.g. achievements ready to claim).
+  final int? badge;
   final IconData icon;
   final Color color;
   final String label;
@@ -397,29 +406,60 @@ class StoryCircle extends StatelessWidget {
         width: size + 10,
         child: Column(
           children: [
-            Container(
-              width: size,
-              height: size,
-              padding: const EdgeInsets.all(2.5),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: active ? VelloColors.ring : null,
-                color: active ? null : VelloColors.line,
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: VelloColors.bg,
-                ),
-                child: Container(
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: size,
+                  height: size,
+                  padding: const EdgeInsets.all(2.5),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: color,
+                    gradient: active ? VelloColors.ring : null,
+                    color: active ? null : VelloColors.line,
                   ),
-                  child: Icon(icon, color: Colors.white, size: size * 0.4),
+                  child: Container(
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: VelloColors.bg,
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: color,
+                      ),
+                      child: Icon(icon, color: Colors.white, size: size * 0.4),
+                    ),
+                  ),
                 ),
-              ),
+                if (badge != null && badge! > 0)
+                  PositionedDirectional(
+                    top: -2,
+                    end: -2,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 22),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: VelloColors.pink,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: VelloColors.bg, width: 2),
+                      ),
+                      child: Text(
+                        '$badge',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 4),
             Text(
@@ -498,4 +538,120 @@ class _MarkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MarkPainter old) => true;
+}
+
+/// Icon and colour for an avatar id (see avatarIds). Unknown or null ids
+/// get the default.
+(IconData, Color) avatarStyle(String? id) => switch (id) {
+  'cat' => (VIcons.catFill, const Color(0xFFFF2D6F)),
+  'ghost' => (VIcons.ghostFill, const Color(0xFF6C3BFF)),
+  'alien' => (VIcons.alienFill, const Color(0xFF00B37E)),
+  'robot' => (VIcons.robotFill, const Color(0xFF2F6FD6)),
+  'crown' => (VIcons.crownFill, const Color(0xFFC98A00)),
+  'rocket' => (VIcons.rocketFill, const Color(0xFF0FB5C9)),
+  'lightning' => (VIcons.lightningFill, const Color(0xFFFF9500)),
+  _ => (VIcons.pawPrintFill, const Color(0xFFFF5A36)),
+};
+
+/// Round avatar: white icon on its colour.
+class Avatar extends StatelessWidget {
+  const Avatar(this.id, {super.key, this.size = 40});
+  final String? id;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color) = avatarStyle(id);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: Icon(icon, color: Colors.white, size: size * 0.5),
+    );
+  }
+}
+
+/// An empty list is an invitation: icon, one line, and the next step.
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.action,
+    this.onAction,
+  });
+  final IconData icon;
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 44, color: VelloColors.muted),
+          const SizedBox(height: 12),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: VelloColors.muted, height: 1.4),
+          ),
+          if (action != null) ...[
+            const SizedBox(height: 16),
+            FilledButton(onPressed: onAction, child: Text(action!)),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Loading placeholder: grey blocks in the shape of what is coming,
+/// breathing slowly instead of a spinner.
+class Skeleton extends StatefulWidget {
+  const Skeleton({super.key, this.blocks = const [128, 64, 128, 64]});
+
+  /// Heights of the blocks, top to bottom.
+  final List<double> blocks;
+
+  @override
+  State<Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    key: const Key('skeleton'),
+    opacity: Tween(begin: 0.45, end: 1.0).animate(_c),
+    child: ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: [
+        for (final h in widget.blocks)
+          Container(
+            height: h,
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: VelloColors.card,
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+      ],
+    ),
+  );
 }

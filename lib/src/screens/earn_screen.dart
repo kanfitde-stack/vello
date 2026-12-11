@@ -56,10 +56,11 @@ class _TaskList extends StatelessWidget {
     return FutureBuilder<List<EarnTask>>(
       future: app.repo.earnTasks(),
       builder: (context, snap) {
-        if (!snap.hasData)
+        if (!snap.hasData) {
           return const Center(
             child: CircularProgressIndicator(color: VelloColors.pink),
           );
+        }
         final tasks = snap.data!.where((t) => t.isSurvey).toList();
         if (tasks.isEmpty) return Center(child: Text(s.t('noTasks')));
         return ListView.separated(

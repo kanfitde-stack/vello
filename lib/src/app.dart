@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import 'games/color_match_screen.dart';
@@ -14,10 +15,20 @@ import 'screens/profile_screen.dart';
 import 'screens/shell.dart';
 import 'screens/wallet_screen.dart';
 import 'games/coin_catch_screen.dart';
+import 'games/stack_screen.dart';
+import 'games/quick_math_screen.dart';
+import 'games/reaction_screen.dart';
+import 'games/number_rush_screen.dart';
+import 'games/odd_one_screen.dart';
+import 'games/pattern_screen.dart';
+import 'screens/achievements_screen.dart';
+import 'screens/admin_screen.dart';
+import 'screens/spin_screen.dart';
 import 'screens/leaderboard_screen.dart';
 import 'screens/offers_screen.dart';
 import 'screens/settings_screens.dart';
 import 'screens/withdraw_screen.dart';
+import 'l10n/strings.dart';
 import 'state/app_state.dart';
 import 'theme.dart';
 
@@ -96,6 +107,27 @@ class _VelloAppState extends State<VelloApp> {
         path: '/leaderboard',
         builder: (_, _) => const LeaderboardScreen(),
       ),
+      GoRoute(path: '/play/stack', builder: (_, _) => const StackScreen()),
+      GoRoute(path: '/spin', builder: (_, _) => const SpinScreen()),
+      GoRoute(
+        path: '/play/quick-math',
+        builder: (_, _) => const QuickMathScreen(),
+      ),
+      GoRoute(
+        path: '/play/reaction',
+        builder: (_, _) => const ReactionScreen(),
+      ),
+      GoRoute(
+        path: '/achievements',
+        builder: (_, _) => const AchievementsScreen(),
+      ),
+      GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
+      GoRoute(path: '/play/pattern', builder: (_, _) => const PatternScreen()),
+      GoRoute(
+        path: '/play/number-rush',
+        builder: (_, _) => const NumberRushScreen(),
+      ),
+      GoRoute(path: '/play/odd-one', builder: (_, _) => const OddOneScreen()),
       GoRoute(path: '/withdraw', builder: (_, _) => const WithdrawScreen()),
       GoRoute(
         path: '/notifications',
@@ -157,5 +189,68 @@ class _VelloAppState extends State<VelloApp> {
     supportedLocales: const [Locale('ar'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     routerConfig: _router,
+    builder: (context, child) {
+      final page = widget.state.updateRequired
+          ? const UpdateRequiredScreen()
+          : child!;
+      if (!widget.state.pref('text_large', def: false)) return page;
+      final mq = MediaQuery.of(context);
+      return MediaQuery(
+        data: mq.copyWith(
+          textScaler: TextScaler.linear(
+            (mq.textScaler.scale(1) * 1.15).clamp(1.0, 2.0),
+          ),
+        ),
+        child: page,
+      );
+    },
   );
+
+  @override
+  void initState() {
+    super.initState();
+    // Dates use 0-9 like every other number in the app.
+    DateFormat.useNativeDigitsByDefaultFor('ar', false);
+    widget.state.loadConfig();
+  }
+}
+
+/// Shown instead of the app when the server says this version is too old
+/// (for example after a change to how coins are paid).
+class UpdateRequiredScreen extends StatelessWidget {
+  const UpdateRequiredScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            key: const Key('update_required'),
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const VelloMark(size: 64, tile: true),
+              const SizedBox(height: 24),
+              Text(
+                s.t('updateTitle'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                s.t('updateBody'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: VelloColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

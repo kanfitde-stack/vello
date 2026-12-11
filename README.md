@@ -43,10 +43,10 @@ supabase/
 ## Screens
 
 Onboarding (3 pages) · Login (email code, Google, Apple) · Home (stories row, balance, 7-day check-in, top offers,
-game posters) · Games (Tap Rush, Memory Cards, Color Match) · Earn ("Play & earn" game offers with
+game posters, lucky spin) · Games (Tap Rush, Memory Cards, Color Match, Coin Catch, Stack) · Earn ("Play & earn" game offers with
 per-step rewards like "reach level 15: +900", surveys, rewarded ads) · Wallet (history, cash-out status) · Rewards store (PayPal, Amazon,
 Google Play, App Store, Steam, Visa; \$10-\$100) · Profile (stats, invite code,
-help/FAQ) · Notifications.
+help/FAQ) · Notifications · Owner panel (Settings, admins only).
 
 ## Game offers ("Play & earn")
 
@@ -66,7 +66,8 @@ preview catalog (`demoGameOffers`) with no logos.
 | Minimum withdrawal | 10,000 coins (\$10) |
 | Game round | 1 coin per 5 points, max 20 |
 | Games per day | max 300 coins |
-| Daily bonus | 10 coins |
+| Daily bonus | 10 to 60 coins (7-day streak) |
+| Lucky spin | 1 free spin a day: 5 to 500 coins, server draws the prize |
 | Rewarded ad | 5 coins, max 10 a day |
 | Referral | 200 coins each, once the invited friend earns 1,000 |
 
@@ -80,6 +81,21 @@ survey/offer coins only come from the signed provider postback.
   Cloud and Apple Developer).
 - Replace AdMob test ids with Vello's own and set the SSV callback URL.
 - Pick and integrate survey + offerwall providers.
-- Payout fulfilment (PayPal Payouts / gift-card provider) and an admin screen for
-  reviewing withdrawals. Needs a business account.
+- Payout fulfilment (PayPal Payouts / gift-card provider). Needs a business
+  account. Until then the owner pays by hand and marks requests paid in the
+  in-app Owner panel.
 - Play Integrity / App Attest, rewarded ads, privacy policy and terms.
+
+## Owner panel
+
+Settings shows "Owner panel" only to accounts in the `admins` table (the
+server checks every call; others get `forbidden`). It lists open cash out
+requests with account age, where the coins came from, earlier payouts and
+other accounts paying to the same address, plus buttons to mark paid, reject
+(refunds the coins, the player sees the reason), approve, or ban. Every action
+is written to `admin_log`. Make an account an owner in the SQL editor:
+
+```sql
+insert into public.admins (user_id)
+  select id from auth.users where email = 'you@example.com';
+```

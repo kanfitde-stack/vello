@@ -8,6 +8,9 @@ import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'challenge_button.dart';
+import 'how_to.dart';
+import 'feel.dart';
 
 /// Color Match: a color name is shown in a different ink color.
 /// Tap the INK color, not the word. 30 seconds; +1 per correct answer,
@@ -61,6 +64,7 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
   }
 
   Future<void> _start() async {
+    AppScope.of(context).rememberGame('color_match');
     final id = await AppScope.of(context).repo.startGame('color_match');
     if (!mounted) return;
     setState(() {
@@ -87,7 +91,9 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
         _streak++;
         if (_streak % 5 == 0) score++;
         _lastRight = true;
+        feel(context, _streak % 5 == 0 ? Feel.good : Feel.tap);
       } else {
+        feel(context, Feel.bad);
         _streak = 0;
         _lastRight = false;
       }
@@ -109,7 +115,10 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('colorGame'))),
+      appBar: AppBar(
+        title: Text(s.t('colorGame')),
+        actions: [if (!_running) const HowToButton(titleKey: 'colorGame')],
+      ),
       body: Column(
         children: [
           Padding(
@@ -231,6 +240,8 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
                           onPressed: _start,
                           child: Text(s.t('playAgain')),
                         ),
+                        const SizedBox(height: 8),
+                        ChallengeButton(titleKey: 'colorGame', score: score),
                       ],
                     ),
                   ),

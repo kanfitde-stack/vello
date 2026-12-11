@@ -8,6 +8,9 @@ import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'challenge_button.dart';
+import 'how_to.dart';
+import 'feel.dart';
 
 /// Memory Cards: 16 cards, 8 pairs. Score = 5 per pair + bonus for few moves.
 /// The server turns the score into coins (and checks the round time).
@@ -61,6 +64,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
   }
 
   Future<void> _start() async {
+    AppScope.of(context).rememberGame('memory');
     final id = await AppScope.of(context).repo.startGame('memory');
     if (!mounted) return;
     setState(() {
@@ -77,14 +81,16 @@ class _MemoryScreenState extends State<MemoryScreen> {
   }
 
   Future<void> _flip(int index) async {
-    if (_busy || _over || _matched.contains(index) || _open.contains(index))
+    if (_busy || _over || _matched.contains(index) || _open.contains(index)) {
       return;
+    }
     setState(() => _open.add(index));
     if (_open.length < 2) return;
 
     _moves++;
     final [a, b] = _open;
     if (_cards[a] == _cards[b]) {
+      feel(context, Feel.good);
       setState(() {
         _matched.addAll([a, b]);
         _open.clear();
@@ -92,6 +98,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
       if (_matched.length == _cards.length) await _finish();
     } else {
       _busy = true;
+      feel(context, Feel.bad);
       await Future<void>.delayed(const Duration(milliseconds: 700));
       if (!mounted) return;
       setState(() {
@@ -118,7 +125,10 @@ class _MemoryScreenState extends State<MemoryScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('memoryGame'))),
+      appBar: AppBar(
+        title: Text(s.t('memoryGame')),
+        actions: const [HowToButton(titleKey: 'memoryGame')],
+      ),
       body: Column(
         children: [
           Padding(
@@ -171,6 +181,14 @@ class _MemoryScreenState extends State<MemoryScreen> {
                         FilledButton(
                           onPressed: _start,
                           child: Text(s.t('playAgain')),
+                        ),
+                        const SizedBox(height: 8),
+                        ChallengeButton(
+                          titleKey: 'memoryGame',
+                          score: MemoryScreen.scoreFor(
+                            pairs: _matched.length ~/ 2,
+                            moves: _moves,
+                          ),
                         ),
                       ],
                     ),

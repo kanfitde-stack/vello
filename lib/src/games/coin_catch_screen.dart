@@ -8,6 +8,9 @@ import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'challenge_button.dart';
+import 'how_to.dart';
+import 'feel.dart';
 
 /// One falling thing: a coin (+1) or a bomb (-3).
 class FallingItem {
@@ -67,6 +70,7 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
   }
 
   Future<void> _start() async {
+    AppScope.of(context).rememberGame('coin_catch');
     final id = await AppScope.of(context).repo.startGame('coin_catch');
     if (!mounted) return;
     setState(() {
@@ -102,8 +106,10 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
           if (it.bomb) {
             score = max(0, score - 3);
             _hit = true;
+            feel(context, Feel.bad);
           } else {
             score++;
+            feel(context, Feel.tap);
           }
         }
         return true;
@@ -130,7 +136,10 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('coinCatch'))),
+      appBar: AppBar(
+        title: Text(s.t('coinCatch')),
+        actions: [if (!_running) const HowToButton(titleKey: 'coinCatch')],
+      ),
       body: Column(
         children: [
           Padding(
@@ -274,6 +283,8 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
           ],
           const SizedBox(height: 24),
           FilledButton(onPressed: _start, child: Text(s.t('playAgain'))),
+          const SizedBox(height: 8),
+          ChallengeButton(titleKey: 'coinCatch', score: score),
         ],
       ),
     );

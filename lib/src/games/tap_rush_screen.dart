@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'challenge_button.dart';
+import 'how_to.dart';
+import 'feel.dart';
 
 /// Tap Rush: a circle appears at a random spot; tap it before it moves.
 /// 30-second round. Score is sent to the server, which decides the coins.
@@ -41,6 +44,7 @@ class _TapRushScreenState extends State<TapRushScreen> {
   }
 
   Future<void> _start() async {
+    AppScope.of(context).rememberGame('tap_rush');
     final id = await AppScope.of(context).repo.startGame('tap_rush');
     if (!mounted) return;
     setState(() {
@@ -66,6 +70,7 @@ class _TapRushScreenState extends State<TapRushScreen> {
 
   void _hit() {
     if (!_running) return;
+    feel(context, Feel.tap);
     setState(() {
       _score += 1;
       _moveTarget();
@@ -86,7 +91,10 @@ class _TapRushScreenState extends State<TapRushScreen> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('tapRush'))),
+      appBar: AppBar(
+        title: Text(s.t('tapRush')),
+        actions: [if (!_running) const HowToButton(titleKey: 'tapRush')],
+      ),
       body: Column(
         children: [
           Padding(
@@ -144,6 +152,8 @@ class _TapRushScreenState extends State<TapRushScreen> {
                           onPressed: _start,
                           child: Text(s.t('playAgain')),
                         ),
+                        const SizedBox(height: 8),
+                        ChallengeButton(titleKey: 'tapRush', score: _score),
                       ],
                     ),
                   ),
