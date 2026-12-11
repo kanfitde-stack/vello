@@ -120,4 +120,5 @@ abstract final class VIcons {
   static const eyeSlash = IconData(0xe224, fontFamily: 'PhosphorRegular');
   static const listNumbersFill = IconData(0xe2f6, fontFamily: 'PhosphorFill');
   static const diceFiveFill = IconData(0xe1ee, fontFamily: 'PhosphorFill');
+  static const downloadSimple = IconData(0xe20c, fontFamily: 'PhosphorRegular');
 }

@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/economy.dart';
+import '../data/models.dart';
 import '../l10n/strings.dart';
+import '../state/app_state.dart';
 import '../theme.dart';
 
 /// Shared frame for timed games: score and time on top, a thin time bar,
@@ -104,6 +107,21 @@ class RoundFrame extends StatelessWidget {
                             earned!,
                             size: 30,
                             weight: FontWeight.w900,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            s
+                                .t('roundCap')
+                                .replaceAll(
+                                  '{n}',
+                                  '${gameCoinsToday(AppScope.of(context).history, DateTime.now()).clamp(0, Economy.dailyGameCap)}',
+                                )
+                                .replaceAll('{max}', '${Economy.dailyGameCap}'),
+                            key: const Key('round_cap'),
+                            style: TextStyle(
+                              color: VelloColors.muted,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                         const SizedBox(height: 24),

@@ -733,6 +733,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Round over'), findsOneWidget);
     expect(state.balance, Economy.coinsForScore(18));
+    expect(
+      find.text(
+        'Game coins today: ${Economy.coinsForScore(18)} of ${Economy.dailyGameCap}',
+      ),
+      findsOneWidget,
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.fling(
@@ -819,6 +825,38 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('surprise_me')), findsNothing);
+  });
+
+  testWidgets('profile shows member since; security copies my data', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(500);
+    await state.refresh();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('joined')), findsOneWidget);
+    expect(find.textContaining('Member since'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('open_security')));
+    await tester.tap(find.byKey(const Key('open_security')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('copy_my_data')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your data was copied'), findsOneWidget);
+    expect(copied, contains('"invite_code": "VELLO7K2"'));
+    expect(copied, contains('"amount": 500'));
   });
 
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {

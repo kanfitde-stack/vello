@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 enum CoinSource {
   game,
   survey,
@@ -196,7 +198,11 @@ class Profile {
     this.totalEarned = 0,
     this.gamesPlayed = 0,
     this.avatar,
+    this.joinedAt,
   });
+
+  /// When the account was created (null if unknown).
+  final DateTime? joinedAt;
 
   final String referralCode;
   final String? displayName;
@@ -697,6 +703,47 @@ String gameOfDay(DateTime now) {
 }
 
 const gameOfDayBonus = 10;
+
+/// Everything the app knows about the player, as readable JSON they can
+/// copy (Settings > Security > Copy my data).
+String myDataJson(
+  Profile p,
+  List<LedgerEntry> history,
+  List<Withdrawal> withdrawals,
+  DateTime now,
+) => const JsonEncoder.withIndent('  ').convert({
+  'exported_at': now.toUtc().toIso8601String(),
+  'profile': {
+    'name': p.displayName,
+    'avatar': p.avatar,
+    'invite_code': p.referralCode,
+    'invited_by': p.referredBy,
+    'joined_at': p.joinedAt?.toUtc().toIso8601String(),
+    'total_earned': p.totalEarned,
+    'rounds_played': p.gamesPlayed,
+  },
+  'coins': [
+    for (final e in history)
+      {
+        'amount': e.amount,
+        'source': e.source.name,
+        'at': e.createdAt.toUtc().toIso8601String(),
+      },
+  ],
+  'cash_outs': [
+    for (final w in withdrawals)
+      {
+        'id': w.id,
+        'coins': w.coins,
+        'method': w.method.name,
+        'brand': w.brand,
+        'sent_to': w.destination,
+        'status': w.status.name,
+        'reason': w.rejectReason,
+        'at': w.createdAt.toUtc().toIso8601String(),
+      },
+  ],
+});
 
 /// Hours left to keep the daily streak, when it is at risk: the player has
 /// a streak, hasn't claimed today, and the day ends within [window] hours.

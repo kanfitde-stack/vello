@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import 'games/color_match_screen.dart';
@@ -206,6 +207,8 @@ class _VelloAppState extends State<VelloApp> {
   @override
   void initState() {
     super.initState();
+    // Dates use 0-9 like every other number in the app.
+    DateFormat.useNativeDigitsByDefaultFor('ar', false);
     widget.state.loadConfig();
   }
 }

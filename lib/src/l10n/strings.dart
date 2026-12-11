@@ -872,6 +872,17 @@ class S {
     ],
     'claimNow': ['خذها', 'Claim'],
     'surpriseMe': ['فاجئني بلعبة', 'Surprise me'],
+    'memberSince': ['معنا من {d}', 'Member since {d}'],
+    'copyMyData': ['انسخ بياناتي', 'Copy my data'],
+    'copyMyDataDesc': [
+      'كل بياناتك بملف نصي تقدر تحفظه',
+      'All your data as text you can save',
+    ],
+    'dataCopied': ['انسخت بياناتك', 'Your data was copied'],
+    'roundCap': [
+      'عملات الألعاب اليوم: {n} من {max}',
+      'Game coins today: {n} of {max}',
+    ],
   };
 
   String t(String key) {

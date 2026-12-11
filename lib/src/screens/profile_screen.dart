@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
@@ -122,6 +123,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
+                if (p.joinedAt != null)
+                  Center(
+                    child: Text(
+                      s
+                          .t('memberSince')
+                          .replaceAll(
+                            '{d}',
+                            DateFormat.yMMM(s.lang)
+                                .format(p.joinedAt!.toLocal()),
+                          ),
+                      key: const Key('joined'),
+                      style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                    ),
+                  ),
                 Center(
                   child: TextButton.icon(
                     key: const Key('edit_profile'),

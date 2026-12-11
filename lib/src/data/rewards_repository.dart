@@ -190,6 +190,7 @@ class DemoRewardsRepository implements RewardsRepository {
     : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
+  late final DateTime _joined = _clock();
   final List<LedgerEntry> _ledger = [];
   final List<Withdrawal> _withdrawals = [];
   final Map<String, DateTime> _sessions = {};
@@ -510,6 +511,7 @@ class DemoRewardsRepository implements RewardsRepository {
         .where((e) => e.amount > 0 && e.source != CoinSource.adjustment)
         .fold(0, (a, e) => a + e.amount),
     gamesPlayed: _gamesPlayed,
+    joinedAt: _joined,
   );
 
   @override
@@ -1374,6 +1376,7 @@ class SupabaseRewardsRepository implements RewardsRepository {
       referredBy: row['referred_by_code'] as String?,
       totalEarned: (row['total_earned'] as int?) ?? 0,
       gamesPlayed: (row['games_played'] as int?) ?? 0,
+      joinedAt: DateTime.tryParse(row['joined_at'] as String? ?? ''),
     );
   }
 

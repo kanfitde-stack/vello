@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
 
+import '../data/models.dart';
 import '../l10n/legal.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
@@ -383,6 +384,29 @@ class SecurityScreen extends StatelessWidget {
                 subtitle: s.t('signOutAllDesc'),
                 onTap: () => app.auth!.signOutEverywhere(),
               ),
+            _Tile(
+              key: const Key('copy_my_data'),
+              icon: VIcons.downloadSimple,
+              title: s.t('copyMyData'),
+              subtitle: s.t('copyMyDataDesc'),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final p = await app.repo.profile();
+                await Clipboard.setData(
+                  ClipboardData(
+                    text: myDataJson(
+                      p,
+                      app.history,
+                      app.withdrawals,
+                      DateTime.now(),
+                    ),
+                  ),
+                );
+                messenger.showSnackBar(
+                  SnackBar(content: Text(s.t('dataCopied'))),
+                );
+              },
+            ),
             _Tile(
               key: const Key('delete_account'),
               icon: VIcons.trash,
