@@ -1,9 +1,12 @@
+import 'dart:math';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/economy.dart';
 import '../data/games_catalog.dart';
 import '../data/models.dart';
+import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -33,6 +36,30 @@ class GamesScreen extends StatelessWidget {
           const BoostBanner(margin: EdgeInsets.fromLTRB(0, 0, 0, 12)),
           const _GameOfDayCard(),
           const _DailyCapMeter(),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OutlinedButton.icon(
+              key: const Key('surprise_me'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+                side: BorderSide(color: VelloColors.line),
+                foregroundColor: VelloColors.text,
+              ),
+              onPressed: () {
+                final playable = [
+                  for (final g in gamesCatalog)
+                    if (g.route != null) g,
+                ];
+                final g = playable[Random().nextInt(playable.length)];
+                context.push(g.route!);
+              },
+              icon: const Icon(VIcons.diceFiveFill, color: VelloColors.pink),
+              label: Text(
+                s.t('surpriseMe'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
           FutureBuilder<Map<String, int>>(
             key: ValueKey(app.balance),
             future: app.repo.bestScores().catchError((_) => <String, int>{}),

@@ -223,6 +223,38 @@ void main() {
     expect(r.usdCents, 1000);
   });
 
+  test('streakHoursLeft: only with a streak, unclaimed, near day end', () {
+    const st = DailyStatus(streak: 3, claimedToday: false);
+    final late = DateTime.utc(2026, 12, 10, 21, 30);
+    expect(streakHoursLeft(st, late), 3);
+    expect(streakHoursLeft(st, DateTime.utc(2026, 12, 10, 12)), isNull);
+    expect(
+      streakHoursLeft(const DailyStatus(streak: 3, claimedToday: true), late),
+      isNull,
+    );
+    expect(
+      streakHoursLeft(const DailyStatus(streak: 0, claimedToday: false), late),
+      isNull,
+    );
+  });
+
+  test('earnings breakdown skips cash outs and adjustments', () async {
+    final repo = DemoRewardsRepository()..debugCredit(10000);
+    final id = await repo.startGame('quick_math');
+    await repo.finishGame(id, 40);
+    final rows = await repo.earningsBreakdown();
+    expect(rows.map((r) => r.$1), isNot(contains(CoinSource.adjustment)));
+    expect(rows.map((r) => r.$1), contains(CoinSource.game));
+    expect(
+      parseBreakdown([
+        {'source': 'offer', 'coins': 100},
+        {'source': 'game', 'coins': 35},
+        {'source': 'nope', 'coins': 5},
+      ]),
+      [(CoinSource.offer, 100), (CoinSource.game, 35)],
+    );
+  });
+
   group('Cancel cash out (demo)', () {
     test('cancel pending refunds once; 4th open request is refused', () async {
       final repo = DemoRewardsRepository()..debugCredit(40000);

@@ -65,6 +65,9 @@ abstract class RewardsRepository {
   /// The last paid cash outs of all players (masked names), newest first.
   Future<List<RecentPayout>> recentPayouts();
 
+  /// Coins earned per source in the last 30 days, biggest first.
+  Future<List<(CoinSource, int)>> earningsBreakdown();
+
   Future<Profile> profile();
 
   /// Links this account to a friend's invite code (once). Both get a bonus
@@ -571,6 +574,24 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<List<GameOffer>> gameOffers() async => [
     for (final o in demoGameOffers) o.withDone(_offerProgress[o.id] ?? 0),
   ];
+
+  @override
+  Future<List<(CoinSource, int)>> earningsBreakdown() async {
+    final from = _clock().subtract(const Duration(days: 30));
+    final sums = <String, int>{};
+    for (final e in _ledger) {
+      if (e.amount <= 0 || e.createdAt.isBefore(from)) continue;
+      if (e.source == CoinSource.withdrawal ||
+          e.source == CoinSource.adjustment) {
+        continue;
+      }
+      sums[e.source.name] = (sums[e.source.name] ?? 0) + e.amount;
+    }
+    return parseBreakdown([
+      for (final MapEntry(:key, :value) in sums.entries)
+        {'source': key, 'coins': value},
+    ]);
+  }
 
   @override
   Future<List<RecentPayout>> recentPayouts() async {
@@ -1635,4 +1656,8 @@ class SupabaseRewardsRepository implements RewardsRepository {
         RecentPayout.fromJson(Map<String, dynamic>.from(r as Map)),
     ];
   }
+
+  @override
+  Future<List<(CoinSource, int)>> earningsBreakdown() async =>
+      parseBreakdown(await _rpc<List<dynamic>>('my_earnings_breakdown'));
 }

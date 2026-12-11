@@ -698,6 +698,40 @@ String gameOfDay(DateTime now) {
 
 const gameOfDayBonus = 10;
 
+/// Hours left to keep the daily streak, when it is at risk: the player has
+/// a streak, hasn't claimed today, and the day ends within [window] hours.
+/// The day ends at midnight UTC like the server (local midnight in demo).
+int? streakHoursLeft(
+  DailyStatus st,
+  DateTime now, {
+  bool localDay = false,
+  int window = 6,
+}) {
+  if (st.claimedToday || st.streak <= 0) return null;
+  final n = localDay ? now : now.toUtc();
+  final end = localDay
+      ? DateTime(n.year, n.month, n.day + 1)
+      : DateTime.utc(n.year, n.month, n.day + 1);
+  final left = end.difference(n);
+  if (left > Duration(hours: window)) return null;
+  return left.inMinutes ~/ 60 + 1;
+}
+
+/// Turns the server's breakdown rows into coins per source, biggest first.
+List<(CoinSource, int)> parseBreakdown(List<dynamic> rows) {
+  final out = <(CoinSource, int)>[];
+  for (final r in rows) {
+    final m = Map<String, dynamic>.from(r as Map);
+    final src = CoinSource.values
+        .where((c) => c.name == m['source'])
+        .firstOrNull;
+    final coins = (m['coins'] as num).toInt();
+    if (src != null && coins > 0) out.add((src, coins));
+  }
+  out.sort((a, b) => b.$2.compareTo(a.$2));
+  return out;
+}
+
 /// A recently paid cash out, as other players see it: masked name only.
 class RecentPayout {
   const RecentPayout({

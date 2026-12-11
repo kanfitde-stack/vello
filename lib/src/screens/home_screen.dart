@@ -63,6 +63,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               const BoostBanner(),
+              const _StreakRisk(),
               // Stories row: daily bonus + games.
               SizedBox(
                 height: 98,
@@ -164,6 +165,63 @@ class HomeScreen extends StatelessWidget {
       SnackBar(
         content: Text(got > 0 ? '+$got ${s.t('coins')}' : s.t('claimed')),
       ),
+    );
+  }
+}
+
+/// Evening nudge: the streak ends soon and today's bonus isn't claimed.
+class _StreakRisk extends StatelessWidget {
+  const _StreakRisk();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<DailyStatus>(
+      key: ValueKey(app.balance),
+      future: app.repo.dailyStatus(),
+      builder: (context, snap) {
+        final st = snap.data;
+        if (st == null) return const SizedBox.shrink();
+        final hours = streakHoursLeft(
+          st,
+          DateTime.now(),
+          localDay: app.repo is DemoRewardsRepository,
+        );
+        if (hours == null) return const SizedBox.shrink();
+        return Container(
+          key: const Key('streak_risk'),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+          decoration: BoxDecoration(
+            color: VelloColors.pink.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              const Icon(VIcons.fireFill, color: VelloColors.pink, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  s
+                      .t('streakRisk')
+                      .replaceAll('{n}', '${st.streak}')
+                      .replaceAll('{h}', '$hours'),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton(
+                key: const Key('streak_claim'),
+                onPressed: () => HomeScreen._claimDaily(context),
+                child: Text(s.t('claimNow')),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

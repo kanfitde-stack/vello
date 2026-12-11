@@ -83,6 +83,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       EarningsChart(
                         days: earningsByDay(app.history, DateTime.now()),
                       ),
+                      const _Breakdown(),
                     ],
                   ),
                 ),
@@ -618,5 +619,103 @@ Iterable<Widget> withDayHeaders(
       );
     }
     yield row(e);
+  }
+}
+
+/// "Where your coins come from": one thin stacked bar for the last 30 days,
+/// with a legend that names every source and its coins.
+class _Breakdown extends StatelessWidget {
+  const _Breakdown();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<List<(CoinSource, int)>>(
+      key: ValueKey(app.balance),
+      future: app.repo.earningsBreakdown().catchError(
+        (_) => <(CoinSource, int)>[],
+      ),
+      builder: (context, snap) {
+        final rows = snap.data ?? const <(CoinSource, int)>[];
+        final total = rows.fold(0, (a, r) => a + r.$2);
+        if (total == 0) return const SizedBox.shrink();
+        return Padding(
+          key: const Key('breakdown'),
+          padding: const EdgeInsets.only(top: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.t('coinsFrom'),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                  height: 10,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, (src, coins)) in rows.indexed) ...[
+                        if (i > 0) const SizedBox(width: 2),
+                        Expanded(
+                          flex: (coins * 1000 ~/ total).clamp(8, 1000),
+                          child: ColoredBox(
+                            color: _WalletScreenState.sourceIcons[src]!.$2,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 14,
+                runSpacing: 6,
+                children: [
+                  for (final (src, coins) in rows)
+                    Row(
+                      key: Key('bd_${src.name}'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: _WalletScreenState.sourceIcons[src]!.$2,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          s.t('src_${src.name}'),
+                          style: TextStyle(
+                            color: VelloColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${(coins * 100 / total).round()}%',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

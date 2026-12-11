@@ -83,7 +83,11 @@ void main() {
 
     await tester.tap(find.text('Wallet'));
     await tester.pumpAndSettle();
-    expect(find.text('Survey'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(ListTile), matching: find.text('Survey')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('bd_survey')), findsOneWidget);
   });
 
   testWidgets('rewards store validates email and balance, then submits', (
@@ -784,6 +788,37 @@ void main() {
       (t) => offers.any((o) => o.title == t),
     );
     expect(titles[firstOffer], top.title);
+  });
+
+  testWidgets('wallet shows where coins come from; games has surprise me', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    final id = await repo.startGame('quick_math');
+    await repo.finishGame(id, 40);
+    await state.refresh();
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('breakdown')));
+    expect(find.byKey(const Key('bd_game')), findsOneWidget);
+    final bar = tester.getSize(
+      find
+          .descendant(
+            of: find.byKey(const Key('breakdown')),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(bar.height, 10);
+    expect(bar.width, greaterThan(100));
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('surprise_me')));
+    await tester.tap(find.byKey(const Key('surprise_me')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('surprise_me')), findsNothing);
   });
 
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {

@@ -862,6 +862,16 @@ class S {
     'recentlyPaid': ['انصرف مؤخرًا', 'Recently paid'],
     'cashedOut': ['استلمت', 'Cashed out'],
     'topReward': ['الأعلى مكافأة', 'Top reward'],
+    'coinsFrom': [
+      'من وين تجي عملاتك (آخر 30 يوم)',
+      'Where your coins come from (30 days)',
+    ],
+    'streakRisk': [
+      'سلسلتك {n} أيام تنتهي بعد {h} ساعة. خذ مكافأة اليوم.',
+      'Your {n}-day streak ends in {h}h. Claim today\'s bonus.',
+    ],
+    'claimNow': ['خذها', 'Claim'],
+    'surpriseMe': ['فاجئني بلعبة', 'Surprise me'],
   };
 
   String t(String key) {
