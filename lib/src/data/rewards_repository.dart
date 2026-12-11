@@ -65,6 +65,9 @@ abstract class RewardsRepository {
   /// The last paid cash outs of all players (masked names), newest first.
   Future<List<RecentPayout>> recentPayouts();
 
+  /// This week's board among friends: you, who you invited, who invited you.
+  Future<List<LeaderRow>> friendsLeaderboard();
+
   /// Coins earned per source in the last 30 days, biggest first.
   Future<List<(CoinSource, int)>> earningsBreakdown();
 
@@ -685,6 +688,25 @@ class DemoRewardsRepository implements RewardsRepository {
           coins: r.$2,
           totalEarned: r.$2,
           isMe: r.$3,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<LeaderRow>> friendsLeaderboard() async {
+    final all = await weeklyLeaderboard();
+    final me = all.where((r) => r.isMe).firstOrNull;
+    // Demo friends: two players near the bottom of the board.
+    final friends = all.where((r) => !r.isMe).toList().reversed.take(2);
+    final rows = [?me, ...friends]..sort((a, b) => b.coins.compareTo(a.coins));
+    return [
+      for (final (i, r) in rows.indexed)
+        LeaderRow(
+          rank: i + 1,
+          handle: r.handle,
+          coins: r.coins,
+          totalEarned: r.totalEarned,
+          isMe: r.isMe,
         ),
     ];
   }
@@ -1742,5 +1764,14 @@ class SupabaseRewardsRepository implements RewardsRepository {
       await _db.rpc('my_week_compare') as Map,
     );
     return ((m['this_week'] as num).toInt(), (m['last_week'] as num).toInt());
+  }
+
+  @override
+  Future<List<LeaderRow>> friendsLeaderboard() async {
+    final rows = await _rpc<List<dynamic>>('friends_leaderboard');
+    return [
+      for (final r in rows)
+        LeaderRow.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
   }
 }

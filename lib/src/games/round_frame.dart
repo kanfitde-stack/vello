@@ -97,6 +97,24 @@ class RoundFrame extends StatelessWidget {
                             ),
                           ),
                         const SizedBox(height: 12),
+                        if (earned == 0 &&
+                            gameCoinsToday(
+                                  AppScope.of(context).history,
+                                  DateTime.now(),
+                                ) >=
+                                Economy.dailyGameCap)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Text(
+                              s.t('capReachedRound'),
+                              key: const Key('cap_reached'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: VelloColors.pink,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                         if (earned != null) ...[
                           Text(
                             s.t('youEarned'),

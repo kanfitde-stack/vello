@@ -917,6 +917,16 @@ class S {
       'All missions done: +{n} collected',
     ],
     'balanceAfter': ['رصيدك بعد السحب: {n} عملة', 'Balance after: {n} coins'],
+    'friendsTab': ['أصحابي', 'Friends'],
+    'friendsTitle': ['أصحابي هالأسبوع', 'Friends this week'],
+    'friendsSub': [
+      'أنت واللي دعيتهم واللي دعاك. ادعُ أكثر عشان تتنافسون.',
+      'You, the friends you invited and who invited you. Invite more to compete.',
+    ],
+    'capReachedRound': [
+      'خلصت عملات الألعاب لليوم. الجولات تبقى للمتعة لين بكرة.',
+      'Today\'s game coins are used up. Rounds are just for fun until tomorrow.',
+    ],
   };
 
   String t(String key) {

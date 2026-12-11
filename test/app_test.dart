@@ -1021,6 +1021,54 @@ void main() {
     },
   );
 
+  testWidgets('leaderboard has a friends tab', (tester) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(500);
+    await state.refresh();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_leaders')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('lb_friends')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lb_friends')));
+    await tester.pumpAndSettle();
+    expect(find.text('Friends this week'), findsOneWidget);
+    expect(find.byKey(const Key('weekly_prizes')), findsNothing);
+    final rows = await state.repo.friendsLeaderboard();
+    expect(rows, hasLength(3));
+    expect(rows.where((r) => r.isMe), hasLength(1));
+  });
+
+  testWidgets('a round after the daily cap says it is just for fun', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    for (var i = 0; i < 15; i++) {
+      final id = await repo.startGame('tap_rush');
+      await repo.finishGame(id, 100);
+    }
+    await state.refresh();
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Quick Math'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quick Math'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = tester.state<QuickMathScreenState>(
+      find.byType(QuickMathScreen),
+    );
+    for (var i = 0; i < 10; i++) {
+      game.answer(game.problem.isTrue);
+      await tester.pump();
+    }
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cap_reached')), findsOneWidget);
+  });
+
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {
     final state = await pumpApp(tester);
     await tester.tap(find.text('Profile'));

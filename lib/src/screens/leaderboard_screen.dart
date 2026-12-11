@@ -110,7 +110,8 @@ class LeaderboardScreen extends StatefulWidget {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
-  bool _allTime = false;
+  /// week, all or friends.
+  String _mode = 'week';
 
   @override
   Widget build(BuildContext context) {
@@ -118,31 +119,37 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final app = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.t(_allTime ? 'allTimeTitle' : 'leaderboardTitle')),
+        title: Text(
+          s.t(switch (_mode) {
+            'all' => 'allTimeTitle',
+            'friends' => 'friendsTitle',
+            _ => 'leaderboardTitle',
+          }),
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
-          child: Padding(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Row(
               children: [
-                for (final (all, key, label) in [
-                  (false, 'lb_week', s.t('thisWeek')),
-                  (true, 'lb_all', s.t('allTime')),
-                ]) ...[
-                  if (all) const SizedBox(width: 8),
+                for (final (i, (mode, key, label)) in [
+                  ('week', 'lb_week', s.t('thisWeek')),
+                  ('all', 'lb_all', s.t('allTime')),
+                  ('friends', 'lb_friends', s.t('friendsTab')),
+                ].indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
                   ChoiceChip(
                     key: Key(key),
                     label: Text(label),
-                    selected: _allTime == all,
+                    selected: _mode == mode,
                     showCheckmark: false,
                     selectedColor: VelloColors.text,
                     labelStyle: TextStyle(
-                      color: _allTime == all
-                          ? VelloColors.bg
-                          : VelloColors.text,
+                      color: _mode == mode ? VelloColors.bg : VelloColors.text,
                       fontWeight: FontWeight.w700,
                     ),
-                    onSelected: (_) => setState(() => _allTime = all),
+                    onSelected: (_) => setState(() => _mode = mode),
                   ),
                 ],
               ],
@@ -151,10 +158,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         ),
       ),
       body: FutureBuilder<List<LeaderRow>>(
-        key: ValueKey(_allTime),
-        future: _allTime
-            ? app.repo.allTimeLeaderboard()
-            : app.repo.weeklyLeaderboard(),
+        key: ValueKey(_mode),
+        future: switch (_mode) {
+          'all' => app.repo.allTimeLeaderboard(),
+          'friends' => app.repo.friendsLeaderboard(),
+          _ => app.repo.weeklyLeaderboard(),
+        },
         builder: (context, snap) {
           if (snap.hasError) return Center(child: Text(s.error(snap.error!)));
           if (!snap.hasData) {
@@ -169,11 +178,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Text(
-                  s.t(_allTime ? 'allTimeSub' : 'leaderboardSub'),
+                  s.t(switch (_mode) {
+                    'all' => 'allTimeSub',
+                    'friends' => 'friendsSub',
+                    _ => 'leaderboardSub',
+                  }),
                   style: TextStyle(color: VelloColors.muted, fontSize: 13),
                 ),
               ),
-              if (!_allTime) ...[
+              if (_mode == 'week') ...[
                 const _PrizesCard(),
                 const SizedBox(height: 12),
               ],
