@@ -23,6 +23,12 @@ class AppState extends ChangeNotifier {
        ads = ads ?? FakeAdService(),
        seenOnboarding = seenOnboarding ?? prefs?.getBool(_kOnboarding) ?? false,
        locale = Locale(prefs?.getString(_kLang) ?? 'ar') {
+    // A fresh install has nothing "new" to show; only updates do.
+    if (prefs != null &&
+        prefs.getString(_kWhatsNew) == null &&
+        !this.seenOnboarding) {
+      prefs.setString(_kWhatsNew, appVersion);
+    }
     _authSub = auth?.changes.listen((_) async {
       notifyListeners();
       if (auth!.signedIn) await refresh();
@@ -201,6 +207,18 @@ class AppState extends ChangeNotifier {
     if (!next.remove(id)) next.add(id);
     _memFav = next;
     _prefs?.setStringList(_kFavGames, next.toList());
+    notifyListeners();
+  }
+
+  static const _kWhatsNew = 'whats_new_seen';
+  String? _memWhatsNew;
+
+  /// "What's new" card on home: once per app version, after an update.
+  bool get showWhatsNew =>
+      prompts && (_prefs?.getString(_kWhatsNew) ?? _memWhatsNew) != appVersion;
+  void dismissWhatsNew() {
+    _memWhatsNew = appVersion;
+    _prefs?.setString(_kWhatsNew, appVersion);
     notifyListeners();
   }
 

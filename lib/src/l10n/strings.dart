@@ -1078,6 +1078,19 @@ class S {
     'didYouMean': ['تقصد {email}؟', 'Did you mean {email}?'],
     'goalEta': ['~{n} يوم بسرعتك', '~{n} days at your pace'],
     'goalEtaSoon': ['بكرة بسرعتك', 'Tomorrow at your pace'],
+    'whatsNew': ['الجديد في {v}', 'New in {v}'],
+    'wn_odd_one': [
+      'لعبة جديدة: الشاذ، لقط المربع اللي لونه مختلف',
+      'New game: Odd One Out, spot the different shade',
+    ],
+    'wn_calendar': [
+      'تقويم نشاطك لآخر 5 أسابيع في حسابك',
+      'Your last 5 weeks of activity on your profile',
+    ],
+    'wn_sounds': [
+      'أصوات الألعاب صارت تشتغل، تقدر تطفيها من الإعدادات',
+      'Game sounds now work; turn them off in Settings',
+    ],
   };
 
   String t(String key) {

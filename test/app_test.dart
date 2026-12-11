@@ -28,6 +28,8 @@ import 'package:vello/src/screens/offers_screen.dart' show GameOffersList;
 import 'package:vello/src/screens/spin_screen.dart';
 import 'package:vello/src/screens/onboarding_screen.dart';
 import 'package:vello/src/state/app_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vello/src/version.dart';
 import 'package:vello/src/theme.dart';
 
 Future<AppState> pumpApp(
@@ -2588,6 +2590,43 @@ void main() {
       find.text('~${(left * 7 / 700).ceil()} days at your pace'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('what\'s new shows once after an update and opens the game', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'seen_onboarding': true,
+      'whats_new_seen': '0.1.0',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final state = AppState(DemoRewardsRepository(), prefs: prefs);
+    expect(state.showWhatsNew, isTrue);
+    state.dismissWhatsNew();
+    expect(state.showWhatsNew, isFalse);
+    expect(prefs.getString('whats_new_seen'), appVersion);
+
+    SharedPreferences.setMockInitialValues({});
+    final fresh = AppState(
+      DemoRewardsRepository(),
+      prefs: await SharedPreferences.getInstance(),
+    );
+    expect(fresh.showWhatsNew, isFalse);
+
+    final shown = await pumpApp(tester);
+    shown
+      ..prompts = true
+      ..bump();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('whats_new')), findsOneWidget);
+    expect(find.text('New in $appVersion'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('wn_odd_one')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(OddOneScreen), findsOneWidget);
+    expect(shown.showWhatsNew, isFalse);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
   });
 }
 

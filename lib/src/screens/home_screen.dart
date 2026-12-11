@@ -12,6 +12,7 @@ import '../data/rewards_repository.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../version.dart';
 import 'boost_banner.dart';
 import 'offers_screen.dart';
 
@@ -65,6 +66,7 @@ class HomeScreen extends StatelessWidget {
               const BoostBanner(),
               const _StreakRisk(),
               const _PlayAgain(),
+              const _WhatsNew(),
               const _YesterdayRecap(),
               const _WeekRank(),
               const _InviteNudge(),
@@ -300,6 +302,84 @@ class _WeekRank extends StatelessWidget {
 }
 
 /// Morning recap: what yesterday earned. Closes for the rest of the day.
+/// What changed in this version, once after an update. Points at real
+/// places in the app; closes for good with the x.
+class _WhatsNew extends StatelessWidget {
+  const _WhatsNew();
+
+  static const items = [
+    (VIcons.eyeFill, 'wn_odd_one', '/play/odd-one'),
+    (VIcons.fireFill, 'wn_calendar', '/profile'),
+    (VIcons.speakerHigh, 'wn_sounds', '/settings'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    if (!app.showWhatsNew) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Container(
+        key: const Key('whats_new'),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 4, 8),
+        decoration: BoxDecoration(
+          color: VelloColors.card,
+          borderRadius: BorderRadius.circular(12),
+          border: BorderDirectional(
+            start: BorderSide(color: VelloColors.pink, width: 3),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s.t('whatsNew').replaceAll('{v}', appVersion),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('whats_new_close'),
+                  tooltip: s.t('close'),
+                  onPressed: app.dismissWhatsNew,
+                  icon: Icon(VIcons.x, size: 18, color: VelloColors.muted),
+                ),
+              ],
+            ),
+            for (final (icon, key, route) in items)
+              InkWell(
+                key: Key(key),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  app.dismissWhatsNew();
+                  route == '/profile' ? context.go(route) : context.push(route);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 18, color: VelloColors.pink),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          s.t(key),
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _YesterdayRecap extends StatelessWidget {
   const _YesterdayRecap();
 
