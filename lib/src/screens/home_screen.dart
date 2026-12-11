@@ -900,6 +900,26 @@ class GamePoster extends StatelessWidget {
                           ),
                         ),
                       ),
+                    if (playable && game.isNew)
+                      Container(
+                        key: Key('new_${game.id}'),
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          s.t('newTag'),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
                     if (playable && game.id == gameOfDay(DateTime.now()))
                       Container(
                         key: Key('gotd_${game.id}'),

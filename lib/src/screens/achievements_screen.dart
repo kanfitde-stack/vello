@@ -188,5 +188,6 @@ IconData achievementIcon(String id) => switch (id) {
   'spin_7' => VIcons.pokerChipFill,
   'weekly_1' => VIcons.trophyFill,
   'gotd_7' => VIcons.lightningFill,
+  'all_games' => VIcons.gridFourFill,
   _ => VIcons.medalFill,
 };

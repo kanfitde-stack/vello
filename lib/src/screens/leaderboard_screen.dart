@@ -183,6 +183,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   child: Text(s.t('noLeaders'), textAlign: TextAlign.center),
                 )
               else ...[
+                _ChaseCard(rows),
                 _Podium(rows.take(3).toList()),
                 const SizedBox(height: 8),
                 for (final r in rows.skip(3)) _RowTile(r),
@@ -420,6 +421,56 @@ class _PrizesCard extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Your place and how far the next player is: "340 coins to pass @mira22".
+class _ChaseCard extends StatelessWidget {
+  const _ChaseCard(this.rows);
+  final List<LeaderRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final i = rows.indexWhere((r) => r.isMe);
+    if (i < 0) return const SizedBox.shrink();
+    final me = rows[i];
+    final above = i > 0 ? rows[i - 1] : null;
+    final text = above == null
+        ? s.t('chaseTop')
+        : s
+              .t('chaseNext')
+              .replaceAll('{n}', formatCoins(above.coins - me.coins + 1))
+              .replaceAll('{h}', '‎@${above.handle}');
+    return Container(
+      key: const Key('chase'),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: VelloColors.pink.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Text(
+            '#${me.rank}',
+            textDirection: TextDirection.ltr,
+            style: const TextStyle(
+              color: VelloColors.pink,
+              fontSize: 26,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),

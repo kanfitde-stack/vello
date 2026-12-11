@@ -883,6 +883,17 @@ class S {
       'عملات الألعاب اليوم: {n} من {max}',
       'Game coins today: {n} of {max}',
     ],
+    'ach_all_games': ['جرّبت كل شي', 'Tried them all'],
+    'ach_all_games_d': [
+      'سجّل نقاط في كل الألعاب التسع',
+      'Score in all 9 games',
+    ],
+    'newTag': ['جديد', 'New'],
+    'chaseTop': [
+      'أنت الأول! حافظ على مكانك.',
+      'You\'re on top. Keep your spot!',
+    ],
+    'chaseNext': ['باقي لك {n} عملة وتتعدى {h}', '{n} coins to pass {h}'],
   };
 
   String t(String key) {

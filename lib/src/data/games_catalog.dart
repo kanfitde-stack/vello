@@ -10,6 +10,7 @@ class GameInfo {
     required this.icon,
     required this.color,
     this.route,
+    this.isNew = false,
   });
 
   final String id;
@@ -20,6 +21,9 @@ class GameInfo {
 
   /// Null while the game is not built yet ("coming soon").
   final String? route;
+
+  /// Shows a "New" tag on the poster.
+  final bool isNew;
 }
 
 const gamesCatalog = <GameInfo>[
@@ -92,7 +96,8 @@ const gamesCatalog = <GameInfo>[
     titleKey: 'numberRush',
     descKey: 'numberRushDesc',
     icon: VIcons.listNumbersFill,
-    color: Color(0xFF2F6FD6),
+    color: Color(0xFFB0368F),
     route: '/play/number-rush',
+    isNew: true,
   ),
 ];

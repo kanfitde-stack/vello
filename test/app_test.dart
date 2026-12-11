@@ -859,6 +859,29 @@ void main() {
     expect(copied, contains('"amount": 500'));
   });
 
+  testWidgets('leaderboard tells you how far the next player is', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(2000);
+    await state.refresh();
+    final rows = await state.repo.allTimeLeaderboard();
+    final i = rows.indexWhere((r) => r.isMe);
+    final gap = rows[i - 1].coins - rows[i].coins + 1;
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_leaders')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lb_all')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chase')), findsOneWidget);
+    expect(
+      find.textContaining('${formatCoins(gap)} coins to pass'),
+      findsOneWidget,
+    );
+    expect(find.text('#${rows[i].rank}'), findsOneWidget);
+  });
+
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {
     final state = await pumpApp(tester);
     await tester.tap(find.text('Profile'));

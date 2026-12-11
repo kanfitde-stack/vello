@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vello/src/data/economy.dart';
+import 'package:vello/src/data/games_catalog.dart';
 import 'package:vello/src/data/models.dart';
 import 'package:vello/src/data/rewards_repository.dart';
 import 'package:vello/src/games/stack_logic.dart';
@@ -255,6 +256,19 @@ void main() {
     );
   });
 
+  test('all_games achievement needs a score in every game', () async {
+    final repo = DemoRewardsRepository();
+    for (final g in gamesCatalog.skip(1)) {
+      final id = await repo.startGame(g.id);
+      await repo.finishGame(id, 5);
+    }
+    expect(await repo.claimAchievement('all_games'), 0);
+    final id = await repo.startGame(gamesCatalog.first.id);
+    await repo.finishGame(id, 5);
+    expect(await repo.claimAchievement('all_games'), 75);
+    expect(gamesCatalog.length, 9);
+  });
+
   group('Cancel cash out (demo)', () {
     test('cancel pending refunds once; 4th open request is refused', () async {
       final repo = DemoRewardsRepository()..debugCredit(40000);
@@ -407,7 +421,7 @@ void main() {
   });
   group('Achievements and bests', () {
     test('table matches the server', () {
-      expect(Economy.achievements.length, 14);
+      expect(Economy.achievements.length, 15);
       expect(Economy.achievements.first, ('first_game', 1, 10));
     });
 
