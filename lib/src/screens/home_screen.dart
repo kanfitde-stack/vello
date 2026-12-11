@@ -86,12 +86,25 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const _SpinStory(),
-                    StoryCircle(
-                      key: const Key('story_achievements'),
-                      icon: VIcons.medalFill,
-                      color: const Color(0xFFC98A00),
-                      label: s.t('achievements'),
-                      onTap: () => context.push('/achievements'),
+                    FutureBuilder<List<Achievement>>(
+                      key: ValueKey('ach_${app.balance}'),
+                      future: app.repo.achievements().catchError(
+                        (_) => <Achievement>[],
+                      ),
+                      builder: (context, snap) {
+                        final ready = (snap.data ?? const <Achievement>[])
+                            .where((a) => a.ready)
+                            .length;
+                        return StoryCircle(
+                          key: const Key('story_achievements'),
+                          icon: VIcons.medalFill,
+                          color: const Color(0xFFC98A00),
+                          label: s.t('achievements'),
+                          active: ready > 0,
+                          badge: ready,
+                          onTap: () => context.push('/achievements'),
+                        );
+                      },
                     ),
                     StoryCircle(
                       key: const Key('story_leaders'),

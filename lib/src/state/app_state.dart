@@ -159,6 +159,21 @@ class AppState extends ChangeNotifier {
   bool get hideBalance => pref('hide_balance', def: false);
   void toggleHideBalance() => setPref('hide_balance', !hideBalance);
 
+  static const _kSaved = 'saved_offers';
+  Set<String> _memSaved = {};
+
+  /// Offers the player saved for later.
+  Set<String> get savedOffers =>
+      _prefs?.getStringList(_kSaved)?.toSet() ?? _memSaved;
+  bool isSaved(String offerId) => savedOffers.contains(offerId);
+  void toggleSaved(String offerId) {
+    final next = {...savedOffers};
+    if (!next.remove(offerId)) next.add(offerId);
+    _memSaved = next;
+    _prefs?.setStringList(_kSaved, next.toList());
+    notifyListeners();
+  }
+
   static const _kLastGame = 'last_game';
   String? _memLastGame;
 

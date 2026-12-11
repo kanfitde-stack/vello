@@ -19,6 +19,7 @@ import 'package:vello/src/data/economy.dart';
 import 'package:vello/src/data/models.dart';
 import 'package:vello/src/screens/home_screen.dart' show greetingKey;
 import 'package:vello/src/screens/admin_screen.dart' show AdminPlayerScreen;
+import 'package:vello/src/screens/offers_screen.dart' show GameOffersList;
 import 'package:vello/src/screens/spin_screen.dart';
 import 'package:vello/src/state/app_state.dart';
 import 'package:vello/src/theme.dart';
@@ -949,6 +950,57 @@ void main() {
     expect(find.byKey(const Key('week_pct')), findsNothing);
   });
 
+  testWidgets('offers can be saved and filtered; achievements story badge', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('story_achievements')),
+        matching: find.text('1'),
+      ),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const Key('nav_earn')));
+    await tester.pumpAndSettle();
+    final offers = await state.repo.gameOffers();
+    final first = offers.first;
+    await tester.ensureVisible(find.byKey(Key('save_${first.id}')));
+    await tester.tap(find.byKey(Key('save_${first.id}')));
+    await tester.pumpAndSettle();
+    expect(state.isSaved(first.id), isTrue);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('filter_saved')),
+      -200,
+      scrollable: find
+          .descendant(
+            of: find.byType(GameOffersList),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(find.byKey(const Key('filter_saved')));
+    await tester.tap(find.byKey(const Key('filter_saved')));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved (1)'), findsOneWidget);
+    expect(find.text(first.title), findsWidgets);
+    expect(find.text(offers.last.title), findsNothing);
+    // A first round makes "first_game" claimable: the story shows 1.
+    final repo = state.repo as DemoRewardsRepository;
+    final id = await repo.startGame('quick_math');
+    await repo.finishGame(id, 10);
+    await state.refresh();
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('story_achievements')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {
     final state = await pumpApp(tester);
     await tester.tap(find.text('Profile'));
@@ -1058,6 +1110,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('offers_none')), findsOneWidget);
     await tester.enterText(find.byKey(const Key('offer_search')), '');
+    await tester.ensureVisible(find.byKey(const Key('genre_genre_shooter')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('genre_genre_shooter')));
     await tester.pumpAndSettle();
     expect(find.text('Call of Duty: Mobile'), findsOneWidget);

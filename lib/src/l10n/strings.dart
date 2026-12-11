@@ -905,6 +905,9 @@ class S {
     'weekUp': ['أكثر بـ {p}% من الأسبوع اللي فات', 'up {p}% on last week'],
     'weekDown': ['أقل بـ {p}% من الأسبوع اللي فات', 'down {p}% on last week'],
     'playAgainGame': ['ارجع العب {g}', 'Play {g} again'],
+    'saveOffer': ['احفظ العرض', 'Save offer'],
+    'unsaveOffer': ['شيله من المحفوظة', 'Remove from saved'],
+    'savedOffers': ['المحفوظة', 'Saved'],
   };
 
   String t(String key) {

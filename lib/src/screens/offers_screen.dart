@@ -169,7 +169,10 @@ class GameOfferCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  if (tappable)
+                    _SaveButton(offer.id)
+                  else
+                    const SizedBox(width: 8),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -192,6 +195,33 @@ class GameOfferCard extends StatelessWidget {
             ),
             if (showProgress && offer.doneSteps > 0) _Progress(offer),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SaveButton extends StatelessWidget {
+  const _SaveButton(this.offerId);
+  final String offerId;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final on = app.isSaved(offerId);
+    return IconButton(
+      key: Key('save_$offerId'),
+      tooltip: s.t(on ? 'unsaveOffer' : 'saveOffer'),
+      onPressed: () => app.toggleSaved(offerId),
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+        child: Icon(
+          on ? VIcons.heartFill : VIcons.heart,
+          key: ValueKey(on),
+          color: on ? VelloColors.pink : VelloColors.muted,
+          size: 22,
         ),
       ),
     );
@@ -307,6 +337,9 @@ class _GameOffersListState extends State<GameOffersList> {
   /// Biggest total reward first instead of the default order.
   bool _topFirst = false;
 
+  /// Only offers the player saved.
+  bool _savedOnly = false;
+
   @override
   void dispose() {
     _search.dispose();
@@ -340,7 +373,10 @@ class _GameOffersListState extends State<GameOffersList> {
           );
         }
         final genres = {for (final o in all) o.genre}.toList();
-        final offers = all.where((o) => _matches(s, o)).toList();
+        final offers = all
+            .where((o) => _matches(s, o))
+            .where((o) => !_savedOnly || app.isSaved(o.id))
+            .toList();
         if (_topFirst) {
           offers.sort((a, b) => b.totalCoins.compareTo(a.totalCoins));
         }
@@ -445,6 +481,29 @@ class _GameOffersListState extends State<GameOffersList> {
                         fontSize: 13,
                       ),
                       onSelected: (v) => setState(() => _topFirst = v),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: FilterChip(
+                      key: const Key('filter_saved'),
+                      avatar: Icon(
+                        VIcons.heartFill,
+                        size: 16,
+                        color: _savedOnly ? Colors.white : VelloColors.pink,
+                      ),
+                      label: Text(
+                        '${s.t('savedOffers')} (${app.savedOffers.length})',
+                      ),
+                      selected: _savedOnly,
+                      showCheckmark: false,
+                      selectedColor: VelloColors.pink,
+                      labelStyle: TextStyle(
+                        color: _savedOnly ? Colors.white : VelloColors.text,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                      onSelected: (v) => setState(() => _savedOnly = v),
                     ),
                   ),
                   chip(null),

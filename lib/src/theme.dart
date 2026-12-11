@@ -386,7 +386,11 @@ class StoryCircle extends StatelessWidget {
     this.active = true,
     this.onTap,
     this.size = 66,
+    this.badge,
   });
+
+  /// Small count on the circle (e.g. achievements ready to claim).
+  final int? badge;
   final IconData icon;
   final Color color;
   final String label;
@@ -402,29 +406,60 @@ class StoryCircle extends StatelessWidget {
         width: size + 10,
         child: Column(
           children: [
-            Container(
-              width: size,
-              height: size,
-              padding: const EdgeInsets.all(2.5),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: active ? VelloColors.ring : null,
-                color: active ? null : VelloColors.line,
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: VelloColors.bg,
-                ),
-                child: Container(
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: size,
+                  height: size,
+                  padding: const EdgeInsets.all(2.5),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: color,
+                    gradient: active ? VelloColors.ring : null,
+                    color: active ? null : VelloColors.line,
                   ),
-                  child: Icon(icon, color: Colors.white, size: size * 0.4),
+                  child: Container(
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: VelloColors.bg,
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: color,
+                      ),
+                      child: Icon(icon, color: Colors.white, size: size * 0.4),
+                    ),
+                  ),
                 ),
-              ),
+                if (badge != null && badge! > 0)
+                  PositionedDirectional(
+                    top: -2,
+                    end: -2,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 22),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: VelloColors.pink,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: VelloColors.bg, width: 2),
+                      ),
+                      child: Text(
+                        '$badge',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 4),
             Text(
