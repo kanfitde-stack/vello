@@ -61,6 +61,7 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
   }
 
   Future<void> _start() async {
+    AppScope.of(context).rememberGame('color_match');
     final id = await AppScope.of(context).repo.startGame('color_match');
     if (!mounted) return;
     setState(() {

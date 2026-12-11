@@ -64,6 +64,7 @@ class HomeScreen extends StatelessWidget {
                 ),
               const BoostBanner(),
               const _StreakRisk(),
+              const _PlayAgain(),
               // Stories row: daily bonus + games.
               SizedBox(
                 height: 98,
@@ -164,6 +165,53 @@ class HomeScreen extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(got > 0 ? '+$got ${s.t('coins')}' : s.t('claimed')),
+      ),
+    );
+  }
+}
+
+/// One tap back into the game played last.
+class _PlayAgain extends StatelessWidget {
+  const _PlayAgain();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final id = app.lastGame;
+    final g = gamesCatalog.where((x) => x.id == id).firstOrNull;
+    if (g == null || g.route == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Material(
+        color: VelloColors.card,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: const Key('play_again_home'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => context.push(g.route!),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+            child: Row(
+              children: [
+                AppIcon(g.icon, color: g.color, size: 36),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    s.t('playAgainGame').replaceAll('{g}', s.t(g.titleKey)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Icon(VIcons.playFill, color: g.color, size: 20),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

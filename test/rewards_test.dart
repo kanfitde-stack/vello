@@ -269,6 +269,14 @@ void main() {
     expect(gamesCatalog.length, 9);
   });
 
+  test('weekChangePercent and demo weekCompare', () async {
+    expect(weekChangePercent(150, 100), 50);
+    expect(weekChangePercent(50, 100), -50);
+    expect(weekChangePercent(10, 0), isNull);
+    final repo = DemoRewardsRepository()..debugCredit(300);
+    expect(await repo.weekCompare(), (300, 0));
+  });
+
   group('Cancel cash out (demo)', () {
     test('cancel pending refunds once; 4th open request is refused', () async {
       final repo = DemoRewardsRepository()..debugCredit(40000);

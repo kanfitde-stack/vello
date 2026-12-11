@@ -67,6 +67,7 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
   }
 
   Future<void> _start() async {
+    AppScope.of(context).rememberGame('coin_catch');
     final id = await AppScope.of(context).repo.startGame('coin_catch');
     if (!mounted) return;
     setState(() {

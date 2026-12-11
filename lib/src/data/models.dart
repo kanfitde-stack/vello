@@ -712,6 +712,11 @@ String gameOfDay(DateTime now) {
 
 const gameOfDayBonus = 10;
 
+/// Change from last week to this week in percent, or null when last week
+/// had nothing to compare with.
+int? weekChangePercent(int thisWeek, int lastWeek) =>
+    lastWeek <= 0 ? null : ((thisWeek - lastWeek) * 100 / lastWeek).round();
+
 /// Everything the app knows about the player, as readable JSON they can
 /// copy (Settings > Security > Copy my data).
 String myDataJson(

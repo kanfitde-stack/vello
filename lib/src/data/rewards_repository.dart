@@ -68,6 +68,9 @@ abstract class RewardsRepository {
   /// Coins earned per source in the last 30 days, biggest first.
   Future<List<(CoinSource, int)>> earningsBreakdown();
 
+  /// Coins earned this week (from Monday UTC) and the week before.
+  Future<(int, int)> weekCompare();
+
   Future<Profile> profile();
 
   /// Links this account to a friend's invite code (once). Both get a bonus
@@ -579,6 +582,27 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<List<GameOffer>> gameOffers() async => [
     for (final o in demoGameOffers) o.withDone(_offerProgress[o.id] ?? 0),
   ];
+
+  @override
+  Future<(int, int)> weekCompare() async {
+    final wk = weekStartUtc(_clock());
+    final prev = wk.subtract(const Duration(days: 7));
+    var thisWeek = 0, lastWeek = 0;
+    for (final e in _ledger) {
+      if (e.amount <= 0 ||
+          e.source == CoinSource.withdrawal ||
+          e.source == CoinSource.adjustment) {
+        continue;
+      }
+      final t = e.createdAt.toUtc();
+      if (!t.isBefore(wk)) {
+        thisWeek += e.amount;
+      } else if (!t.isBefore(prev)) {
+        lastWeek += e.amount;
+      }
+    }
+    return (thisWeek, lastWeek);
+  }
 
   @override
   Future<List<(CoinSource, int)>> earningsBreakdown() async {
@@ -1703,5 +1727,13 @@ class SupabaseRewardsRepository implements RewardsRepository {
       for (final r in rows)
         AdminPlayer.fromJson(Map<String, dynamic>.from(r as Map)),
     ];
+  }
+
+  @override
+  Future<(int, int)> weekCompare() async {
+    final m = Map<String, dynamic>.from(
+      await _db.rpc('my_week_compare') as Map,
+    );
+    return ((m['this_week'] as num).toInt(), (m['last_week'] as num).toInt());
   }
 }

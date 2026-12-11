@@ -159,6 +159,18 @@ class AppState extends ChangeNotifier {
   bool get hideBalance => pref('hide_balance', def: false);
   void toggleHideBalance() => setPref('hide_balance', !hideBalance);
 
+  static const _kLastGame = 'last_game';
+  String? _memLastGame;
+
+  /// The game played most recently, offered again on home.
+  String? get lastGame => _prefs?.getString(_kLastGame) ?? _memLastGame;
+  void rememberGame(String id) {
+    if (lastGame == id) return;
+    _memLastGame = id;
+    _prefs?.setString(_kLastGame, id);
+    notifyListeners();
+  }
+
   static const _kEmail = 'last_payout_email';
   String? _memEmail;
 

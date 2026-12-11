@@ -86,6 +86,7 @@ class StackScreenState extends State<StackScreen> {
   }
 
   Future<void> _start() async {
+    AppScope.of(context).rememberGame('stack');
     final id = await AppScope.of(context).repo.startGame('stack');
     if (!mounted) return;
     setState(() {

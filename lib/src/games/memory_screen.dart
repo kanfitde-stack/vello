@@ -61,6 +61,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
   }
 
   Future<void> _start() async {
+    AppScope.of(context).rememberGame('memory');
     final id = await AppScope.of(context).repo.startGame('memory');
     if (!mounted) return;
     setState(() {

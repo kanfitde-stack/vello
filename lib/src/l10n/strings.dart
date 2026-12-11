@@ -901,6 +901,10 @@ class S {
       '{g} rounds today · account {d} days old',
     ],
     'admFlagged': ['ربح عالي، راجعه', 'High earnings, check it'],
+    'thisWeekCoins': ['هالأسبوع {n} عملة', 'This week {n} coins'],
+    'weekUp': ['أكثر بـ {p}% من الأسبوع اللي فات', 'up {p}% on last week'],
+    'weekDown': ['أقل بـ {p}% من الأسبوع اللي فات', 'down {p}% on last week'],
+    'playAgainGame': ['ارجع العب {g}', 'Play {g} again'],
   };
 
   String t(String key) {

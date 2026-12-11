@@ -41,6 +41,7 @@ class _TapRushScreenState extends State<TapRushScreen> {
   }
 
   Future<void> _start() async {
+    AppScope.of(context).rememberGame('tap_rush');
     final id = await AppScope.of(context).repo.startGame('tap_rush');
     if (!mounted) return;
     setState(() {

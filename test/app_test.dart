@@ -933,6 +933,22 @@ void main() {
     expect(find.text('Round over'), findsOneWidget);
   });
 
+  testWidgets('home offers the last game again; wallet shows this week', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    expect(find.byKey(const Key('play_again_home')), findsNothing);
+    (state.repo as DemoRewardsRepository).debugCredit(300);
+    await state.refresh();
+    state.rememberGame('number_rush');
+    await tester.pumpAndSettle();
+    expect(find.text('Play Number Rush again'), findsOneWidget);
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    expect(find.text('This week 300 coins'), findsOneWidget);
+    expect(find.byKey(const Key('week_pct')), findsNothing);
+  });
+
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {
     final state = await pumpApp(tester);
     await tester.tap(find.text('Profile'));

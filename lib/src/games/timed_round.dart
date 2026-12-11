@@ -73,6 +73,7 @@ mixin TimedRound<T extends StatefulWidget> on State<T> {
 
   Future<void> startRound() async {
     final repo = AppScope.of(context).repo;
+    AppScope.of(context).rememberGame(gameId);
     final id = await repo.startGame(gameId);
     final bests = await repo.bestScores().catchError((_) => <String, int>{});
     if (!mounted) return;

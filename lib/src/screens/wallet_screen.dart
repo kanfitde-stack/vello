@@ -79,6 +79,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         ),
                       ),
                       _Eta(app),
+                      const _WeekCompare(),
                       const SizedBox(height: 20),
                       EarningsChart(
                         days: earningsByDay(app.history, DateTime.now()),
@@ -712,6 +713,68 @@ class _Breakdown extends StatelessWidget {
                     ),
                 ],
               ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// "This week 1,200 · up 25% on last week".
+class _WeekCompare extends StatelessWidget {
+  const _WeekCompare();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<(int, int)>(
+      key: ValueKey(app.balance),
+      future: app.repo.weekCompare().catchError((_) => (0, 0)),
+      builder: (context, snap) {
+        final (now, before) = snap.data ?? (0, 0);
+        if (now == 0 && before == 0) return const SizedBox.shrink();
+        final pct = weekChangePercent(now, before);
+        final up = pct != null && pct >= 0;
+        return Padding(
+          key: const Key('week_compare'),
+          padding: const EdgeInsets.only(top: 14),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                s.t('thisWeekCoins').replaceAll('{n}', formatCoins(now)),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (pct != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  key: const Key('week_pct'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (up ? VelloColors.green : VelloColors.pink)
+                        .withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    s
+                        .t(up ? 'weekUp' : 'weekDown')
+                        .replaceAll('{p}', '${pct.abs()}'),
+                    style: TextStyle(
+                      color: up ? VelloColors.green : VelloColors.pink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         );
