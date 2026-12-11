@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import 'challenge_button.dart';
 import 'how_to.dart';
+import 'feel.dart';
 
 /// Tap Rush: a circle appears at a random spot; tap it before it moves.
 /// 30-second round. Score is sent to the server, which decides the coins.
@@ -69,6 +70,7 @@ class _TapRushScreenState extends State<TapRushScreen> {
 
   void _hit() {
     if (!_running) return;
+    feel(context, Feel.tap);
     setState(() {
       _score += 1;
       _moveTarget();

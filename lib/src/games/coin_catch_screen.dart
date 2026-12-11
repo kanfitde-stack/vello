@@ -10,6 +10,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import 'challenge_button.dart';
 import 'how_to.dart';
+import 'feel.dart';
 
 /// One falling thing: a coin (+1) or a bomb (-3).
 class FallingItem {
@@ -105,8 +106,10 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
           if (it.bomb) {
             score = max(0, score - 3);
             _hit = true;
+            feel(context, Feel.bad);
           } else {
             score++;
+            feel(context, Feel.tap);
           }
         }
         return true;

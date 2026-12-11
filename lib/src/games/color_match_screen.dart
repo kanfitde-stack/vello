@@ -10,6 +10,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import 'challenge_button.dart';
 import 'how_to.dart';
+import 'feel.dart';
 
 /// Color Match: a color name is shown in a different ink color.
 /// Tap the INK color, not the word. 30 seconds; +1 per correct answer,
@@ -90,7 +91,9 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
         _streak++;
         if (_streak % 5 == 0) score++;
         _lastRight = true;
+        feel(context, _streak % 5 == 0 ? Feel.good : Feel.tap);
       } else {
+        feel(context, Feel.bad);
         _streak = 0;
         _lastRight = false;
       }

@@ -2540,6 +2540,31 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets('tap rush clicks on every hit when sounds are on', (
+    tester,
+  ) async {
+    final sounds = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemSound.play') sounds.add(call.arguments);
+        return null;
+      },
+    );
+    await pumpApp(tester);
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .push('/play/tap-rush');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const Key('target')));
+      await tester.pump();
+    }
+    expect(sounds.length, 3);
+    await tester.pump(const Duration(seconds: 40));
+    await tester.pumpAndSettle();
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {

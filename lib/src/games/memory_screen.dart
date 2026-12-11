@@ -10,6 +10,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import 'challenge_button.dart';
 import 'how_to.dart';
+import 'feel.dart';
 
 /// Memory Cards: 16 cards, 8 pairs. Score = 5 per pair + bonus for few moves.
 /// The server turns the score into coins (and checks the round time).
@@ -89,6 +90,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
     _moves++;
     final [a, b] = _open;
     if (_cards[a] == _cards[b]) {
+      feel(context, Feel.good);
       setState(() {
         _matched.addAll([a, b]);
         _open.clear();
@@ -96,6 +98,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
       if (_matched.length == _cards.length) await _finish();
     } else {
       _busy = true;
+      feel(context, Feel.bad);
       await Future<void>.delayed(const Duration(milliseconds: 700));
       if (!mounted) return;
       setState(() {
