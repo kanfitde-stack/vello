@@ -753,8 +753,10 @@ class _ActivityCalendarState extends State<_ActivityCalendar> {
               GridView.count(
                 crossAxisCount: 7,
                 shrinkWrap: true,
-                mainAxisSpacing: 5,
-                crossAxisSpacing: 5,
+                // Wide, short cells: a strip, not a wall of squares.
+                childAspectRatio: 1.8,
+                mainAxisSpacing: 4,
+                crossAxisSpacing: 4,
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
                   for (final d in days)
@@ -778,7 +780,7 @@ class _ActivityCalendarState extends State<_ActivityCalendar> {
                                       1,
                                     ][level],
                                   ),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(5),
                             border: isToday
                                 ? Border.all(color: VelloColors.text, width: 2)
                                 : null,
