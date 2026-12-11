@@ -239,6 +239,12 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => context.push('/help'),
             ),
             _Tile(
+              key: const Key('replay_tour'),
+              icon: VIcons.playFill,
+              title: s.t('replayTour'),
+              onTap: () => app.replayOnboarding(),
+            ),
+            _Tile(
               icon: VIcons.fileText,
               title: s.t('terms'),
               onTap: () => context.push('/legal/terms'),

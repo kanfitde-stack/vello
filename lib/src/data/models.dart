@@ -990,6 +990,18 @@ class WeeklyChallenge {
 }
 
 /// Monday 00:00 UTC of the week holding [now].
+/// Time left until the weekly board starts over (Monday 00:00 UTC).
+Duration weekResetIn(DateTime now) =>
+    weekStartUtc(now).add(const Duration(days: 7)).difference(now.toUtc());
+
+/// "2d 5h" / "5h 12m" style text for [d], using [t] for the unit labels.
+String shortDuration(Duration d, String Function(String) t) {
+  if (d.isNegative) d = Duration.zero;
+  final days = d.inDays, hours = d.inHours % 24, mins = d.inMinutes % 60;
+  if (days > 0) return '$days${t('unitD')} $hours${t('unitH')}';
+  return '$hours${t('unitH')} $mins${t('unitM')}';
+}
+
 DateTime weekStartUtc(DateTime now) {
   final u = now.toUtc();
   final day = DateTime.utc(u.year, u.month, u.day);

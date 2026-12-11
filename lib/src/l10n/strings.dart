@@ -1011,6 +1011,11 @@ class S {
       'أضف ملاحظة خاصة (اللاعب ما يشوفها)',
       'Add a private note (the player never sees it)',
     ],
+    'resetsIn': ['يبدأ من جديد بعد {t}', 'Starts over in {t}'],
+    'unitD': ['ي', 'd'],
+    'unitH': ['س', 'h'],
+    'unitM': ['د', 'm'],
+    'replayTour': ['شوف جولة التعريف مرة ثانية', 'Show the welcome tour again'],
   };
 
   String t(String key) {

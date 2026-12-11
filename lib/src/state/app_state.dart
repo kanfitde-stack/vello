@@ -297,6 +297,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows the welcome tour again (from Settings).
+  Future<void> replayOnboarding() async {
+    seenOnboarding = false;
+    await _prefs?.setBool(_kOnboarding, false);
+    notifyListeners();
+  }
+
   Future<void> completeOnboarding() async {
     seenOnboarding = true;
     await _prefs?.setBool(_kOnboarding, true);

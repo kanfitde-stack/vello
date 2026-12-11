@@ -23,6 +23,7 @@ import 'package:vello/src/screens/home_screen.dart' show greetingKey;
 import 'package:vello/src/screens/admin_screen.dart' show AdminPlayerScreen;
 import 'package:vello/src/screens/offers_screen.dart' show GameOffersList;
 import 'package:vello/src/screens/spin_screen.dart';
+import 'package:vello/src/screens/onboarding_screen.dart';
 import 'package:vello/src/state/app_state.dart';
 import 'package:vello/src/theme.dart';
 
@@ -2071,6 +2072,47 @@ void main() {
     await tester.tap(find.byKey(const Key('adm_note_save')));
     await tester.pumpAndSettle();
     expect(find.text('watch offers'), findsOneWidget);
+  });
+  test('weekly board resets next Monday 00:00 UTC', () {
+    // Thursday 2026-12-10 12:30 UTC -> Monday 2026-12-14 00:00 UTC.
+    final d = weekResetIn(DateTime.utc(2026, 12, 10, 12, 30));
+    expect(d, const Duration(days: 3, hours: 11, minutes: 30));
+    expect(shortDuration(d, (k) => k.substring(4).toLowerCase()), '3d 11h');
+    expect(
+      shortDuration(const Duration(hours: 5, minutes: 7), (k) => k[4]),
+      '5H 7M',
+    );
+    // Monday 00:00 exactly: a full week left.
+    expect(weekResetIn(DateTime.utc(2026, 12, 14)), const Duration(days: 7));
+  });
+
+  testWidgets('weekly board shows when it starts over', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_leaders')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Starts over in'), findsOneWidget);
+  });
+
+  testWidgets('settings can show the welcome tour again', (tester) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.byKey(const Key('replay_tour')),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('replay_tour')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('replay_tour')));
+    await tester.pumpAndSettle();
+    expect(state.seenOnboarding, isFalse);
+    expect(find.byType(OnboardingScreen), findsOneWidget);
   });
 }
 

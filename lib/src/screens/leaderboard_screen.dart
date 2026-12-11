@@ -187,6 +187,28 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 ),
               ),
               if (_mode == 'week') ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      Icon(VIcons.timerFill, size: 16, color: VelloColors.pink),
+                      const SizedBox(width: 6),
+                      Text(
+                        s
+                            .t('resetsIn')
+                            .replaceAll(
+                              '{t}',
+                              shortDuration(weekResetIn(DateTime.now()), s.t),
+                            ),
+                        key: const Key('lb_reset'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const _PrizesCard(),
                 const SizedBox(height: 12),
               ],
