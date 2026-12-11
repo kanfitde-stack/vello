@@ -67,6 +67,7 @@ class HomeScreen extends StatelessWidget {
               const _PlayAgain(),
               const _YesterdayRecap(),
               const _WeekRank(),
+              const _InviteNudge(),
               // Stories row: daily bonus + games.
               SizedBox(
                 height: 98,
@@ -181,6 +182,67 @@ class HomeScreen extends StatelessWidget {
       SnackBar(
         content: Text(got > 0 ? '+$got ${s.t('coins')}' : s.t('claimed')),
       ),
+    );
+  }
+}
+
+/// Invite nudge for players who haven't invited anyone yet.
+class _InviteNudge extends StatelessWidget {
+  const _InviteNudge();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    if (app.balance <= 0) return const SizedBox.shrink();
+    return FutureBuilder<List<Invite>>(
+      future: app.repo.invites().catchError((_) => <Invite>[]),
+      builder: (context, snap) {
+        if (!snap.hasData || snap.data!.isNotEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Material(
+            color: VelloColors.card,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              key: const Key('invite_nudge'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => context.go('/profile'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      VIcons.usersThreeFill,
+                      color: VelloColors.cyan,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        s.t('inviteNudge'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? VIcons.caretLeftBold
+                          : VIcons.caretRightBold,
+                      size: 16,
+                      color: VelloColors.muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

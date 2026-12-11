@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -635,7 +636,35 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
     }
     final isDemo = AppScope.of(context).repo is DemoRewardsRepository;
     return Scaffold(
-      appBar: AppBar(title: Text(offer.title)),
+      appBar: AppBar(
+        title: Text(offer.title),
+        actions: [
+          IconButton(
+            key: const Key('offer_share'),
+            tooltip: s.t('shareOffer'),
+            icon: const Icon(VIcons.shareFatFill),
+            onPressed: () async {
+              final app = AppScope.of(context);
+              final messenger = ScaffoldMessenger.of(context);
+              var code = '';
+              try {
+                code = (await app.repo.profile()).referralCode;
+              } catch (_) {
+                // Offline: share without a code.
+              }
+              final text = s
+                  .t(code.isEmpty ? 'shareOfferNoCode' : 'shareOfferText')
+                  .replaceAll('{game}', offer.title)
+                  .replaceAll('{n}', formatCoins(offer.totalCoins))
+                  .replaceAll('{code}', code);
+              await Clipboard.setData(ClipboardData(text: text));
+              messenger.showSnackBar(
+                SnackBar(content: Text(s.t('challengeCopied'))),
+              );
+            },
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [

@@ -1036,6 +1036,19 @@ class S {
       'Your rank still counts, but you show as "player" with no public card.',
     ],
     'privacyGroup': ['الخصوصية', 'Privacy'],
+    'shareOffer': ['شارك العرض', 'Share offer'],
+    'shareOfferText': [
+      'العب {game} على Vello واكسب لين {n} عملة. سجّل بكودي {code} وناخذ مكافأة أنا وأنت.',
+      'Play {game} on Vello and earn up to {n} coins. Join with my code {code} and we both get a bonus.',
+    ],
+    'shareOfferNoCode': [
+      'العب {game} على Vello واكسب لين {n} عملة.',
+      'Play {game} on Vello and earn up to {n} coins.',
+    ],
+    'inviteNudge': [
+      'ادعُ صديق وتاخذون 200 عملة أنت وهو',
+      'Invite a friend and you both get 200 coins',
+    ],
   };
 
   String t(String key) {

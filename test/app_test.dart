@@ -1612,6 +1612,12 @@ void main() {
     await tester.tap(find.byKey(const Key('weekly_claim')));
     await tester.pumpAndSettle();
     expect(state.balance, before + 100);
+    // Cards above can change height once the balance moves.
+    await tester.scrollUntilVisible(
+      find.text('Claimed, see you next week'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Claimed, see you next week'), findsOneWidget);
   });
 
@@ -2255,6 +2261,46 @@ void main() {
     expect((await repo.profile()).hideOnBoards, isTrue);
     final me = (await repo.weeklyLeaderboard()).firstWhere((r) => r.isMe);
     expect(me.handle, startsWith('player_'));
+  });
+  testWidgets('offer detail shares the game with my invite code', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    await pumpApp(tester);
+    final offer = demoGameOffers.first;
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .push('/offer/${offer.id}');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('offer_share')));
+    await tester.pumpAndSettle();
+    expect(copied, contains('Play ${offer.title} on Vello'));
+    expect(copied, contains(formatCoins(offer.totalCoins)));
+    expect(copied, contains('VELLO7K2'));
+  });
+
+  testWidgets('home nudges to invite a friend once there are coins', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    expect(find.byKey(const Key('invite_nudge')), findsNothing);
+    (state.repo as DemoRewardsRepository).debugCredit(50);
+    await state.refresh();
+    await tester.pumpAndSettle();
+    final nudge = find.byKey(const Key('invite_nudge'));
+    await tester.ensureVisible(nudge);
+    await tester.pumpAndSettle();
+    await tester.tap(nudge);
+    await tester.pumpAndSettle();
+    expect(find.text('Invite friends'), findsWidgets);
   });
 }
 
