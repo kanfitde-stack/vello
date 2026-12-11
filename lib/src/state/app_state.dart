@@ -189,6 +189,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _kRecapSeen = 'recap_seen';
+  String? _memRecap;
+
+  /// Day (yyyy-mm-dd) the player closed the "yesterday" recap.
+  String? get recapSeen => _prefs?.getString(_kRecapSeen) ?? _memRecap;
+  void dismissRecap(String day) {
+    _memRecap = day;
+    _prefs?.setString(_kRecapSeen, day);
+    notifyListeners();
+  }
+
   static const _kLastGame = 'last_game';
   String? _memLastGame;
 

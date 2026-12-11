@@ -8,6 +8,7 @@ import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'challenge_button.dart';
 import 'how_to.dart';
 
 /// Memory Cards: 16 cards, 8 pairs. Score = 5 per pair + bonus for few moves.
@@ -176,6 +177,14 @@ class _MemoryScreenState extends State<MemoryScreen> {
                         FilledButton(
                           onPressed: _start,
                           child: Text(s.t('playAgain')),
+                        ),
+                        const SizedBox(height: 8),
+                        ChallengeButton(
+                          titleKey: 'memoryGame',
+                          score: MemoryScreen.scoreFor(
+                            pairs: _matched.length ~/ 2,
+                            moves: _moves,
+                          ),
                         ),
                       ],
                     ),

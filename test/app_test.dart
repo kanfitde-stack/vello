@@ -1899,6 +1899,78 @@ void main() {
     expect(copied, contains('Amount: \$10.00'));
     expect(copied, contains('Method: PayPal'));
   });
+  test('yesterday counts earnings of the day before only', () {
+    final now = DateTime(2026, 12, 11, 9);
+    LedgerEntry e(int a, CoinSource src, DateTime t) =>
+        LedgerEntry(amount: a, source: src, createdAt: t);
+    final h = [
+      e(30, CoinSource.game, DateTime(2026, 12, 10, 8)),
+      e(20, CoinSource.offer, DateTime(2026, 12, 10, 23, 59)),
+      e(-10000, CoinSource.withdrawal, DateTime(2026, 12, 10, 12)),
+      e(500, CoinSource.adjustment, DateTime(2026, 12, 10, 12)),
+      e(99, CoinSource.game, DateTime(2026, 12, 11, 1)),
+      e(77, CoinSource.game, DateTime(2026, 12, 9, 23)),
+    ];
+    expect(coinsYesterday(h, now), 50);
+  });
+
+  test('challenge text fills game, score and code', () {
+    expect(
+      challengeText(
+        template: '{score} in {game}, code {code}',
+        game: 'Tap Rush',
+        score: 12,
+        code: 'VELLO7K2',
+      ),
+      '12 in Tap Rush, code VELLO7K2',
+    );
+  });
+
+  testWidgets('home shows yesterday recap until closed', (tester) async {
+    var t = DateTime.now().subtract(const Duration(days: 1));
+    final repo = DemoRewardsRepository(clock: () => t)..gameOfDayOn = false;
+    repo.debugCredit(140);
+    t = DateTime.now();
+    await pumpApp(tester, repo: repo);
+    expect(find.byKey(const Key('recap')), findsOneWidget);
+    expect(find.text('You earned yesterday'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('recap_close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('recap')), findsNothing);
+  });
+
+  testWidgets('after a round, challenge a friend copies score and code', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tap Rush'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    for (var i = 0; i < 7; i++) {
+      await tester.tap(find.byKey(const Key('target')));
+      await tester.pump();
+    }
+    expect(find.byKey(const Key('challenge')), findsNothing);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('challenge')));
+    await tester.pumpAndSettle();
+    expect(find.text('Challenge copied, send it to a friend'), findsOneWidget);
+    expect(copied, contains('I scored 7 in Tap Rush'));
+    expect(copied, contains('VELLO7K2'));
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {

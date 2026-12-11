@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'challenge_button.dart';
 import 'how_to.dart';
 
 /// Shared frame for timed games: score and time on top, a thin time bar,
@@ -159,6 +160,8 @@ class RoundFrame extends StatelessWidget {
                           onPressed: onPlayAgain,
                           child: Text(s.t('playAgain')),
                         ),
+                        const SizedBox(height: 8),
+                        ChallengeButton(titleKey: titleKey, score: score),
                       ],
                     ),
                   ),

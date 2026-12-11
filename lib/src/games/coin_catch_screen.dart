@@ -8,6 +8,7 @@ import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'challenge_button.dart';
 import 'how_to.dart';
 
 /// One falling thing: a coin (+1) or a bomb (-3).
@@ -279,6 +280,8 @@ class CoinCatchScreenState extends State<CoinCatchScreen> {
           ],
           const SizedBox(height: 24),
           FilledButton(onPressed: _start, child: Text(s.t('playAgain'))),
+          const SizedBox(height: 8),
+          ChallengeButton(titleKey: 'coinCatch', score: score),
         ],
       ),
     );

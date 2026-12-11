@@ -849,6 +849,35 @@ int paidOutCents(List<Withdrawal> ws) => ws
 
 /// Coins from games since midnight UTC, the day the server's daily game
 /// cap counts in.
+/// Coins earned (not cash outs or corrections) on the local calendar day
+/// before [now].
+int coinsYesterday(List<LedgerEntry> history, DateTime now) {
+  final l = now.toLocal();
+  final end = DateTime(l.year, l.month, l.day);
+  final start = DateTime(l.year, l.month, l.day - 1);
+  return history
+      .where(
+        (e) =>
+            e.amount > 0 &&
+            e.source != CoinSource.withdrawal &&
+            e.source != CoinSource.adjustment &&
+            !e.createdAt.toLocal().isBefore(start) &&
+            e.createdAt.toLocal().isBefore(end),
+      )
+      .fold(0, (sum, e) => sum + e.amount);
+}
+
+/// Text a player sends a friend after a round: score, game and invite code.
+String challengeText({
+  required String template,
+  required String game,
+  required int score,
+  required String code,
+}) => template
+    .replaceAll('{game}', game)
+    .replaceAll('{score}', '$score')
+    .replaceAll('{code}', code);
+
 int gameCoinsToday(List<LedgerEntry> history, DateTime now) {
   final u = now.toUtc();
   final start = DateTime.utc(u.year, u.month, u.day);

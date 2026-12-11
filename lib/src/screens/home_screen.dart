@@ -65,6 +65,7 @@ class HomeScreen extends StatelessWidget {
               const BoostBanner(),
               const _StreakRisk(),
               const _PlayAgain(),
+              const _YesterdayRecap(),
               // Stories row: daily bonus + games.
               SizedBox(
                 height: 98,
@@ -178,6 +179,61 @@ class HomeScreen extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(got > 0 ? '+$got ${s.t('coins')}' : s.t('claimed')),
+      ),
+    );
+  }
+}
+
+/// Morning recap: what yesterday earned. Closes for the rest of the day.
+class _YesterdayRecap extends StatelessWidget {
+  const _YesterdayRecap();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final now = DateTime.now();
+    final today =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+    final coins = coinsYesterday(app.history, now);
+    if (coins <= 0 || app.recapSeen == today) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      child: Container(
+        key: const Key('recap'),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 10),
+        decoration: BoxDecoration(
+          color: VelloColors.card,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.t('recapTitle'),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                  ),
+                  const SizedBox(height: 2),
+                  CoinAmount(coins, size: 20, weight: FontWeight.w900),
+                ],
+              ),
+            ),
+            Text(
+              s.t('recapBeatIt'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            IconButton(
+              key: const Key('recap_close'),
+              tooltip: s.t('close'),
+              onPressed: () => app.dismissRecap(today),
+              icon: Icon(VIcons.x, size: 18, color: VelloColors.muted),
+            ),
+          ],
+        ),
       ),
     );
   }

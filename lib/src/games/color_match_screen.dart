@@ -8,6 +8,7 @@ import '../icons.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'challenge_button.dart';
 import 'how_to.dart';
 
 /// Color Match: a color name is shown in a different ink color.
@@ -236,6 +237,8 @@ class ColorMatchScreenState extends State<ColorMatchScreen> {
                           onPressed: _start,
                           child: Text(s.t('playAgain')),
                         ),
+                        const SizedBox(height: 8),
+                        ChallengeButton(titleKey: 'colorGame', score: score),
                       ],
                     ),
                   ),

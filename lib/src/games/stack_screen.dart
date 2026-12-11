@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'challenge_button.dart';
 import 'how_to.dart';
 import 'stack_logic.dart';
 
@@ -326,6 +327,8 @@ class StackScreenState extends State<StackScreen> {
           ],
           const SizedBox(height: 24),
           FilledButton(onPressed: _start, child: Text(s.t('playAgain'))),
+          const SizedBox(height: 8),
+          ChallengeButton(titleKey: 'stackGame', score: score),
         ],
       ),
     );

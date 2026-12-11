@@ -983,6 +983,22 @@ class S {
     'rcptTo': ['إلى', 'To'],
     'rcptStatus': ['الحالة', 'Status'],
     'rcptDate': ['التاريخ', 'Date'],
+    'challengeFriend': ['تحدَّ صديق', 'Challenge a friend'],
+    'challengeCopied': [
+      'تم نسخ التحدي، أرسله لصديقك',
+      'Challenge copied, send it to a friend',
+    ],
+    'challengeText': [
+      'جبت {score} نقطة في {game} على Vello. تقدر تغلبني؟ سجّل بكودي {code} وناخذ مكافأة أنا وأنت.',
+      'I scored {score} in {game} on Vello. Can you beat me? Join with my code {code} and we both get a bonus.',
+    ],
+    'challengeNoCode': [
+      'جبت {score} نقطة في {game} على Vello. تقدر تغلبني؟',
+      'I scored {score} in {game} on Vello. Can you beat me?',
+    ],
+    'recapTitle': ['كسبت أمس', 'You earned yesterday'],
+    'recapBeatIt': ['اليوم أكثر؟', 'Beat it today?'],
+    'close': ['إغلاق', 'Close'],
   };
 
   String t(String key) {
