@@ -869,6 +869,7 @@ class DemoRewardsRepository implements RewardsRepository {
       'weekly_1' => count((e) => (e.note ?? '').startsWith('weekly:')),
       'gotd_7' => count((e) => (e.note ?? '').startsWith('gotd:')),
       'all_games' => _stats.values.where((g) => g.best > 0).length,
+      'sharp_eye' => _stats['odd_one']?.best ?? 0,
       'streak_7' => _streak >= 7 ? 1 : 0,
       'earn_1k' || 'earn_10k' => earned,
       'first_cashout' =>

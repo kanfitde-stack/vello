@@ -446,7 +446,7 @@ void main() {
   });
   group('Achievements and bests', () {
     test('table matches the server', () {
-      expect(Economy.achievements.length, 15);
+      expect(Economy.achievements.length, 16);
       expect(Economy.achievements.first, ('first_game', 1, 10));
     });
 
@@ -589,5 +589,16 @@ void main() {
       expect(isOlderVersion('0.10.0', '0.9.9'), isFalse);
       expect(isOlderVersion('1.0.0', '1.0.0'), isFalse);
     });
+  });
+
+  test('sharp_eye unlocks at 20 in one Odd One Out round', () async {
+    final repo = DemoRewardsRepository();
+    var id = await repo.startGame('odd_one');
+    await repo.finishGame(id, 19);
+    expect(await repo.claimAchievement('sharp_eye'), 0);
+    id = await repo.startGame('odd_one');
+    await repo.finishGame(id, 20);
+    expect(await repo.claimAchievement('sharp_eye'), 40);
+    expect(await repo.claimAchievement('sharp_eye'), 0);
   });
 }

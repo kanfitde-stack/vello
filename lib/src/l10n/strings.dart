@@ -888,6 +888,11 @@ class S {
       'سجّل نقاط في 9 ألعاب مختلفة',
       'Score in 9 different games',
     ],
+    'ach_sharp_eye': ['عين صقر', 'Sharp eye'],
+    'ach_sharp_eye_d': [
+      'سجّل 20 في جولة وحدة من لعبة الشاذ',
+      'Score 20 in one Odd One Out round',
+    ],
     'newTag': ['جديد', 'New'],
     'chaseTop': [
       'أنت الأول! حافظ على مكانك.',

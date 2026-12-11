@@ -80,6 +80,7 @@ class Economy {
     ('weekly_1', 1, 50),
     ('gotd_7', 7, 40),
     ('all_games', 9, 75),
+    ('sharp_eye', 20, 40),
   ];
 
   static double coinsToUsd(int coins) => coins / coinsPerUsd;
