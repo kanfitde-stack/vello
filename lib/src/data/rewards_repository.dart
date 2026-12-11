@@ -164,6 +164,9 @@ abstract class RewardsRepository {
   });
   Future<List<PromoCode>> adminPromos();
   Future<List<AdminPlayer>> adminFindPlayers(String query);
+
+  /// The 10 players who earned the most today.
+  Future<List<AdminPlayer>> adminTopEarners();
   Future<AdminPlayer> adminPlayer(String userId);
   Future<void> adminAdjustCoins(String userId, int amount, String reason);
   Future<void> adminSetConfig(String key, String value);
@@ -938,6 +941,34 @@ class DemoRewardsRepository implements RewardsRepository {
   );
 
   @override
+  Future<List<AdminPlayer>> adminTopEarners() async {
+    final now = _clock();
+    final start = DateTime(now.year, now.month, now.day);
+    final today = _ledger
+        .where(
+          (e) =>
+              e.amount > 0 &&
+              e.source != CoinSource.adjustment &&
+              e.source != CoinSource.withdrawal &&
+              !e.createdAt.isBefore(start),
+        )
+        .fold(0, (a, e) => a + e.amount);
+    if (today == 0) return const [];
+    final me = _me();
+    return [
+      AdminPlayer(
+        userId: me.userId,
+        handle: me.handle,
+        email: me.email,
+        isBanned: me.isBanned,
+        balance: me.balance,
+        games: _gameDates.where((d) => !d.isBefore(start)).length,
+        todayCoins: today,
+      ),
+    ];
+  }
+
+  @override
   Future<List<AdminPlayer>> adminFindPlayers(String query) async {
     final q = query.trim().toLowerCase();
     if (q.length < 2) return const [];
@@ -1664,4 +1695,13 @@ class SupabaseRewardsRepository implements RewardsRepository {
   @override
   Future<List<(CoinSource, int)>> earningsBreakdown() async =>
       parseBreakdown(await _rpc<List<dynamic>>('my_earnings_breakdown'));
+
+  @override
+  Future<List<AdminPlayer>> adminTopEarners() async {
+    final rows = await _rpc<List<dynamic>>('admin_top_earners');
+    return [
+      for (final r in rows)
+        AdminPlayer.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
 }

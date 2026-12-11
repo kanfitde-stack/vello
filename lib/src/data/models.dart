@@ -580,8 +580,15 @@ class AdminPlayer {
     this.balance = 0,
     this.games = 0,
     this.ledger = const [],
+    this.todayCoins = 0,
   });
   final String userId;
+
+  /// Coins earned today (top earners list only).
+  final int todayCoins;
+
+  /// Unusually high for one day: worth a look before paying out.
+  bool get flagged => todayCoins >= 1500;
   final String handle;
   final String? email;
   final bool isBanned;
@@ -598,6 +605,7 @@ class AdminPlayer {
     accountDays: (m['account_days'] as num?)?.toInt() ?? 0,
     balance: (m['balance'] as num?)?.toInt() ?? 0,
     games: (m['games'] as num?)?.toInt() ?? 0,
+    todayCoins: (m['today_coins'] as num?)?.toInt() ?? 0,
     ledger: [
       for (final r in (m['ledger'] as List?) ?? const [])
         LedgerEntry.fromMap(Map<String, dynamic>.from(r as Map)),

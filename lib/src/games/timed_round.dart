@@ -19,6 +19,10 @@ mixin TimedRound<T extends StatefulWidget> on State<T> {
   void onTick();
 
   Timer? _timer;
+  AppLifecycleListener? _life;
+
+  /// True while the app is in the background mid-round; the clock waits.
+  bool paused = false;
   String? _sessionId;
   int score = 0;
   int ticks = 0;
@@ -38,7 +42,33 @@ mixin TimedRound<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     _timer?.cancel();
+    _life?.dispose();
     super.dispose();
+  }
+
+  /// Stops the clock (app went to the background). A phone call no longer
+  /// eats the round.
+  void pauseRound() {
+    if (!running || paused) return;
+    _timer?.cancel();
+    setState(() => paused = true);
+  }
+
+  void resumeRound() {
+    if (!paused) return;
+    setState(() => paused = false);
+    if (running) _startClock();
+  }
+
+  void _startClock() {
+    _timer?.cancel();
+    _timer = Timer.periodic(tick, (_) {
+      setState(() {
+        ticks++;
+        onTick();
+      });
+      if (secondsLeft <= 0) _finish();
+    });
   }
 
   Future<void> startRound() async {
@@ -55,13 +85,9 @@ mixin TimedRound<T extends StatefulWidget> on State<T> {
       running = true;
       onRoundStart();
     });
-    _timer = Timer.periodic(tick, (_) {
-      setState(() {
-        ticks++;
-        onTick();
-      });
-      if (secondsLeft <= 0) _finish();
-    });
+    _life ??= AppLifecycleListener(onHide: pauseRound, onShow: resumeRound);
+    paused = false;
+    _startClock();
   }
 
   Future<void> _finish() async {

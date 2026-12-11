@@ -894,6 +894,13 @@ class S {
       'You\'re on top. Keep your spot!',
     ],
     'chaseNext': ['باقي لك {n} عملة وتتعدى {h}', '{n} coins to pass {h}'],
+    'admTopToday': ['الأكثر ربحًا اليوم', 'Top earners today'],
+    'admTopNone': ['ما أحد ربح شي اليوم للحين', 'Nobody has earned today yet'],
+    'admTopSub': [
+      '{g} جولة اليوم · حسابه من {d} يوم',
+      '{g} rounds today · account {d} days old',
+    ],
+    'admFlagged': ['ربح عالي، راجعه', 'High earnings, check it'],
   };
 
   String t(String key) {

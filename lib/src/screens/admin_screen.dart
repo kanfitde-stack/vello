@@ -593,6 +593,7 @@ class _PlayersTabState extends State<_PlayersTab>
           ),
         ),
         const SizedBox(height: 12),
+        if (_results == null) const _TopEarners(),
         if (_results != null)
           FutureBuilder<List<AdminPlayer>>(
             future: _results,
@@ -643,6 +644,108 @@ class _PlayersTabState extends State<_PlayersTab>
             },
           ),
       ],
+    );
+  }
+}
+
+/// Today's top earners, shown before any search. Big days get a flag.
+class _TopEarners extends StatelessWidget {
+  const _TopEarners();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<List<AdminPlayer>>(
+      future: app.repo.adminTopEarners(),
+      builder: (context, snap) {
+        if (snap.hasError) return Text(s.error(snap.error!));
+        final list = snap.data;
+        if (list == null) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return Column(
+          key: const Key('adm_top'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(
+              s.t('admTopToday'),
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+            ),
+            if (list.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  s.t('admTopNone'),
+                  style: TextStyle(color: VelloColors.muted),
+                ),
+              ),
+            for (final (i, p) in list.indexed)
+              ListTile(
+                key: Key('adm_top_$i'),
+                contentPadding: EdgeInsets.zero,
+                leading: SizedBox(
+                  width: 28,
+                  child: Text(
+                    '${i + 1}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: VelloColors.muted,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '‎@${p.handle}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (p.flagged) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        VIcons.flagFill,
+                        key: Key('adm_flag_$i'),
+                        size: 14,
+                        color: VelloColors.pink,
+                        semanticLabel: s.t('admFlagged'),
+                      ),
+                    ],
+                    if (p.isBanned) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        s.t('admFlag_banned'),
+                        style: const TextStyle(
+                          color: VelloColors.pink,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                subtitle: Text(
+                  s
+                      .t('admTopSub')
+                      .replaceAll('{g}', '${p.games}')
+                      .replaceAll('{d}', '${p.accountDays}'),
+                  style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                ),
+                trailing: CoinAmount(p.todayCoins, size: 14),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AdminPlayerScreen(userId: p.userId),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -765,10 +868,15 @@ class _AdminPlayerScreenState extends State<AdminPlayerScreen> {
               Row(
                 children: [
                   CoinAmount(p.balance, size: 26, weight: FontWeight.w900),
-                  const Spacer(),
-                  Text(
-                    '${s.t('gamesPlayed')}: ${p.games}',
-                    style: TextStyle(color: VelloColors.muted),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '${s.t('gamesPlayed')}: ${p.games}',
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: VelloColors.muted),
+                    ),
                   ),
                 ],
               ),

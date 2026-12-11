@@ -18,6 +18,7 @@ import 'package:vello/src/games/number_rush_screen.dart';
 import 'package:vello/src/data/economy.dart';
 import 'package:vello/src/data/models.dart';
 import 'package:vello/src/screens/home_screen.dart' show greetingKey;
+import 'package:vello/src/screens/admin_screen.dart' show AdminPlayerScreen;
 import 'package:vello/src/screens/spin_screen.dart';
 import 'package:vello/src/state/app_state.dart';
 import 'package:vello/src/theme.dart';
@@ -880,6 +881,56 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('#${rows[i].rank}'), findsOneWidget);
+  });
+
+  testWidgets('owner sees today\'s top earners with a flag on big days', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(2000);
+    await state.refresh();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_admin')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_tab_players')));
+    await tester.pumpAndSettle();
+    expect(find.text('Top earners today'), findsOneWidget);
+    expect(find.byKey(const Key('adm_top_0')), findsOneWidget);
+    expect(find.byKey(const Key('adm_flag_0')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('adm_top_0')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdminPlayerScreen), findsOneWidget);
+  });
+
+  testWidgets('the round clock waits while the app is in the background', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Games'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Quick Math'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quick Math'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final game = tester.state<QuickMathScreenState>(
+      find.byType(QuickMathScreen),
+    );
+    await tester.pump(const Duration(seconds: 5));
+    final left = game.secondsLeft;
+    game.pauseRound();
+    await tester.pump(const Duration(seconds: 20));
+    expect(game.paused, isTrue);
+    expect(game.secondsLeft, left);
+    game.resumeRound();
+    await tester.pump(const Duration(seconds: 3));
+    expect(game.secondsLeft, left - 3);
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(find.text('Round over'), findsOneWidget);
   });
 
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {
