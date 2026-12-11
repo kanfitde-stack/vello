@@ -46,6 +46,12 @@ class _VelloAppState extends State<VelloApp> {
     refreshListenable: widget.state,
     redirect: (context, state) {
       final loc = state.matchedLocation;
+      // Web: Supabase returns from the email link with its tokens in the URL
+      // fragment, which the hash router would read as a page.
+      if (state.uri.toString().contains('access_token=') ||
+          state.uri.toString().contains('error_description=')) {
+        return '/home';
+      }
       if (!widget.state.seenOnboarding)
         return loc == '/welcome' ? null : '/welcome';
       if (widget.state.needsLogin) return loc == '/login' ? null : '/login';

@@ -369,6 +369,16 @@ class S {
     'or': ['أو', 'or'],
     'emailHint': ['إيميلك', 'Your email'],
     'sendLink': ['أرسل رابط الدخول', 'Send sign-in link'],
+    'pasteLinkHint': ['الصق رابط الإيميل هنا', 'Paste the email link here'],
+    'pasteLinkHelp': [
+      'في تطبيق الإيميل اضغط مطوّل على الرابط، اختر "نسخ"، وارجع الصقه هنا.',
+      'In your mail app, long-press the link, tap Copy, then paste it here.',
+    ],
+    'signInWithLink': ['ادخل بالرابط', 'Sign in with the link'],
+    'err_bad_link': [
+      'هذا مو رابط دخول Vello، انسخ الرابط من الإيميل كامل',
+      'That is not a Vello sign-in link. Copy the whole link from the email',
+    ],
     'resendLink': ['أرسل الرابط مرة ثانية', 'Send the link again'],
     'linkSentTo': [
       'أرسلنا رابط الدخول إلى {e}',
@@ -395,6 +405,10 @@ class S {
     'watchAd': ['شاهد إعلان', 'Watch an ad'],
     'watchAdDesc': ['فيديو قصير مقابل {n} عملات', 'Short video for {n} coins'],
     'adsLeft': ['باقي لك {n} اليوم', '{n} left today'],
+    'adsAppOnly': [
+      'الإعلانات متوفرة في تطبيق الجوال بس',
+      'Ads are only available in the mobile app',
+    ],
     'empty': ['ما فيه شيء للحين', 'Nothing yet'],
     'demoMode': ['وضع التجربة: العملات وهمية', 'Demo mode: coins are not real'],
     'language': ['English', 'العربية'],

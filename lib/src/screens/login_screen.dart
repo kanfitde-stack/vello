@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
@@ -19,6 +20,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
+  final _link = TextEditingController();
   bool _linkSent = false;
   bool _busy = false;
   String? _error;
@@ -26,6 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {
     _email.dispose();
+    _link.dispose();
     super.dispose();
   }
 
@@ -131,6 +134,35 @@ class _LoginScreenState extends State<LoginScreen> {
                 s.t('linkHelp'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: VelloColors.muted, fontSize: 13),
+              ),
+            ],
+            // The iPhone home-screen version can't receive the link, so the
+            // user pastes it here instead.
+            if (_linkSent && kIsWeb) ...[
+              const SizedBox(height: 18),
+              TextField(
+                key: const Key('login_link'),
+                controller: _link,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                decoration: InputDecoration(hintText: s.t('pasteLinkHint')),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                s.t('pasteLinkHelp'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: VelloColors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 50,
+                child: FilledButton(
+                  key: const Key('login_link_submit'),
+                  onPressed: _busy
+                      ? null
+                      : () => _do(() => auth.signInWithPastedLink(_link.text)),
+                  child: Text(s.t('signInWithLink')),
+                ),
               ),
             ],
             if (_error != null) ...[

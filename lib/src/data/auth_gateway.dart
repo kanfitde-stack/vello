@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 
 import 'rewards_repository.dart';
@@ -11,6 +13,10 @@ abstract class AuthGateway {
   /// Emails a sign-in link. Opening it on the phone signs the user in
   /// through the `app.vello://login-callback` deep link.
   Future<void> sendEmailLink(String email);
+
+  /// Signs in with the link from the email, pasted into the app. Needed on
+  /// the iPhone home-screen version, which cannot receive the link itself.
+  Future<void> signInWithPastedLink(String link);
   Future<void> signInWithGoogle();
   Future<void> signInWithApple();
   Future<void> signOut();
@@ -34,7 +40,12 @@ class SupabaseAuthGateway implements AuthGateway {
   SupabaseAuthGateway(this._db);
   final SupabaseClient _db;
 
-  static const redirect = 'app.vello://login-callback';
+  static const _appRedirect = 'app.vello://login-callback';
+
+  /// On the web (iPhone home-screen version) the link must come back to the
+  /// page itself; supabase_flutter reads the session from the URL on load.
+  static String get redirect =>
+      kIsWeb ? '${Uri.base.origin}${Uri.base.path}' : _appRedirect;
 
   @override
   bool get signedIn => _db.auth.currentSession != null;
@@ -64,6 +75,13 @@ class SupabaseAuthGateway implements AuthGateway {
       emailRedirectTo: redirect,
     ),
   );
+
+  @override
+  Future<void> signInWithPastedLink(String link) => _guard(() async {
+    final token = emailLinkToken(link);
+    if (token == null) throw AuthException('bad_link');
+    await _db.auth.verifyOTP(tokenHash: token, type: OtpType.email);
+  });
 
   @override
   Future<void> signInWithGoogle() => _guard(
@@ -103,6 +121,12 @@ class FakeAuthGateway implements AuthGateway {
   @override
   Future<void> sendEmailLink(String email) async => sentTo = email;
 
+  @override
+  Future<void> signInWithPastedLink(String link) async {
+    if (emailLinkToken(link) == null) throw AuthException('bad_link');
+    openEmailLink();
+  }
+
   /// Simulates the user tapping the link in the email.
   void openEmailLink() {
     _signedIn = true;
@@ -129,4 +153,15 @@ class FakeAuthGateway implements AuthGateway {
 
   @override
   String? get email => _signedIn ? sentTo : null;
+}
+
+/// The one-time token in a Supabase sign-in email link
+/// (`.../auth/v1/verify?token=...&type=magiclink&redirect_to=...`), or null
+/// if [link] is not such a link.
+String? emailLinkToken(String link) {
+  final uri = Uri.tryParse(link.trim());
+  if (uri == null || !uri.path.endsWith('/auth/v1/verify')) return null;
+  final token = uri.queryParameters['token'];
+  if (token == null || token.isEmpty || token.startsWith('pkce_')) return null;
+  return token;
 }

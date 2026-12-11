@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
@@ -119,6 +120,11 @@ class _WatchAdTileState extends State<WatchAdTile> {
     final app = AppScope.of(context);
     final s = S.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    if (kIsWeb) {
+      // AdMob has no web SDK: never pretend an ad was watched.
+      messenger.showSnackBar(SnackBar(content: Text(s.t('adsAppOnly'))));
+      return;
+    }
     setState(() => _busy = true);
     try {
       final watched = await app.ads.showRewarded(userId: app.repo.userId);
