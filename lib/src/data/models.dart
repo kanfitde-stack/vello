@@ -231,7 +231,11 @@ class Profile {
     this.gamesPlayed = 0,
     this.avatar,
     this.joinedAt,
+    this.hideOnBoards = false,
   });
+
+  /// Shown as an anonymous player on leaderboards, with no public card.
+  final bool hideOnBoards;
 
   /// When the account was created (null if unknown).
   final DateTime? joinedAt;

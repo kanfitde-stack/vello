@@ -2221,6 +2221,29 @@ void main() {
     expect(find.text(formatCoins(fourth.totalEarned)), findsWidgets);
     expect(find.text('Earned all time'), findsOneWidget);
   });
+  testWidgets('hide my name on leaderboards from Security', (tester) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    repo.debugCredit(300);
+    await state.refresh();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('open_security')));
+    await tester.tap(find.byKey(const Key('open_security')));
+    await tester.pumpAndSettle();
+    final tile = find.byKey(const Key('hide_on_boards'));
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    expect((await repo.profile()).hideOnBoards, isTrue);
+    final me = (await repo.weeklyLeaderboard()).firstWhere((r) => r.isMe);
+    expect(me.handle, startsWith('player_'));
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {

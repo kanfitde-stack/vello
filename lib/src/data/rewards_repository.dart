@@ -141,6 +141,9 @@ abstract class RewardsRepository {
   /// Changes the display name and/or avatar (null keeps the current one).
   Future<void> updateProfile({String? name, String? avatar});
 
+  /// Stay on leaderboards anonymously (no name, no public card).
+  Future<void> setBoardPrivacy(bool hide);
+
   /// Friends who joined with this player's code.
   Future<List<Invite>> invites();
 
@@ -537,7 +540,13 @@ class DemoRewardsRepository implements RewardsRepository {
         .fold(0, (a, e) => a + e.amount),
     gamesPlayed: _gamesPlayed,
     joinedAt: _joined,
+    hideOnBoards: _hideOnBoards,
   );
+
+  bool _hideOnBoards = false;
+
+  @override
+  Future<void> setBoardPrivacy(bool hide) async => _hideOnBoards = hide;
 
   @override
   Future<void> applyReferralCode(String code) async {
@@ -781,7 +790,8 @@ class DemoRewardsRepository implements RewardsRepository {
         .fold(0, (a, e) => a + e.amount);
     final rows = <(String, int, int, bool)>[
       for (final (h, c, t) in _demoPlayers) (h, c, t, false),
-      if (mine > 0) ('player', mine, total, true),
+      if (mine > 0)
+        (_hideOnBoards ? 'player_d3m0' : 'player', mine, total, true),
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     return [
       for (final (i, r) in rows.indexed)
@@ -1521,8 +1531,13 @@ class SupabaseRewardsRepository implements RewardsRepository {
       totalEarned: (row['total_earned'] as int?) ?? 0,
       gamesPlayed: (row['games_played'] as int?) ?? 0,
       joinedAt: DateTime.tryParse(row['joined_at'] as String? ?? ''),
+      hideOnBoards: row['hide_on_boards'] as bool? ?? false,
     );
   }
+
+  @override
+  Future<void> setBoardPrivacy(bool hide) =>
+      _rpc<void>('set_board_privacy', {'p_hide': hide});
 
   @override
   Future<void> applyReferralCode(String code) =>

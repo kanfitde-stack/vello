@@ -1030,6 +1030,12 @@ class S {
     ],
     'playerNotFound': ['ما لقينا هذا اللاعب', 'Player not found'],
     'cardEarned': ['كسب من البداية', 'Earned all time'],
+    'hideOnBoards': ['أخفِ اسمي في الأبطال', 'Hide my name on leaderboards'],
+    'hideOnBoardsDesc': [
+      'ترتيبك يبقى محسوب، بس يطلع اسمك "player" وبدون بطاقة.',
+      'Your rank still counts, but you show as "player" with no public card.',
+    ],
+    'privacyGroup': ['الخصوصية', 'Privacy'],
   };
 
   String t(String key) {

@@ -278,6 +278,68 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+/// "Hide my name on leaderboards": rank still counts, name and card don't.
+class _BoardPrivacyTile extends StatefulWidget {
+  const _BoardPrivacyTile();
+
+  @override
+  State<_BoardPrivacyTile> createState() => _BoardPrivacyTileState();
+}
+
+class _BoardPrivacyTileState extends State<_BoardPrivacyTile> {
+  bool? _hide;
+  bool _busy = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hide != null) return;
+    AppScope.of(context).repo
+        .profile()
+        .then((p) {
+          if (mounted) setState(() => _hide = p.hideOnBoards);
+        })
+        .catchError((_) {});
+  }
+
+  Future<void> _set(bool v) async {
+    final s = S.of(context);
+    final repo = AppScope.of(context).repo;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _busy = true;
+      _hide = v;
+    });
+    try {
+      await repo.setBoardPrivacy(v);
+    } catch (e) {
+      if (mounted) setState(() => _hide = !v);
+      messenger.showSnackBar(SnackBar(content: Text(s.error(e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return SwitchListTile(
+      key: const Key('hide_on_boards'),
+      secondary: Icon(VIcons.eyeSlash, color: VelloColors.text),
+      title: Text(
+        s.t('hideOnBoards'),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        s.t('hideOnBoardsDesc'),
+        style: TextStyle(color: VelloColors.muted, fontSize: 12),
+      ),
+      value: _hide ?? false,
+      onChanged: _hide == null || _busy ? null : _set,
+    );
+  }
+}
+
 class SecurityScreen extends StatelessWidget {
   const SecurityScreen({super.key});
 
@@ -382,6 +444,7 @@ class SecurityScreen extends StatelessWidget {
             ])
               _Tile(icon: icon, title: s.t('protect$i')),
           ]),
+          _Group(s.t('privacyGroup'), const [_BoardPrivacyTile()]),
           _Group(s.t('account'), [
             if (app.auth != null)
               _Tile(
