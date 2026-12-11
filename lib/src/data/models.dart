@@ -44,6 +44,14 @@ class LedgerEntry {
     return 'src_${source.name}';
   }
 
+  /// Reference worth showing to the player and support (a game session,
+  /// offer or request id). Internal markers like "debug" are left out.
+  String? get reference {
+    final n = note;
+    if (n == null || n.isEmpty || n == 'debug' || n == 'admin') return null;
+    return n;
+  }
+
   factory LedgerEntry.fromMap(Map<String, dynamic> m) => LedgerEntry(
     amount: m['amount'] as int,
     source: CoinSource.values.byName(m['source'] as String),

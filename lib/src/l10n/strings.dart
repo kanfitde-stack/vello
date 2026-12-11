@@ -1022,6 +1022,12 @@ class S {
       'The server picks every prize with exactly these chances.',
     ],
     'weekRankHome': ['ترتيبك هالأسبوع #{r}', 'You are #{r} this week'],
+    'rcptRef': ['المرجع', 'Reference'],
+    'ledgerReport': ['فيه مشكلة في هذي العملية؟', 'Something wrong with this?'],
+    'ledgerReportText': [
+      'عندي سؤال عن هذي العملية: {what}، {n} عملة، {when}، المرجع {ref}.',
+      'I have a question about this entry: {what}, {n} coins, {when}, reference {ref}.',
+    ],
   };
 
   String t(String key) {

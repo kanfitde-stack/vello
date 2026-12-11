@@ -10,6 +10,7 @@ import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import 'support_sheet.dart';
 
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
@@ -124,6 +125,8 @@ class _WalletScreenState extends State<WalletScreen> {
                           (e) {
                             final (icon, color) = sourceIcons[e.source]!;
                             return ListTile(
+                              key: const Key('ledger_row'),
+                              onTap: () => showLedgerDetail(context, e),
                               leading: AppIcon(icon, color: color, size: 40),
                               title: Text(
                                 s.t(e.labelKey),
@@ -601,6 +604,103 @@ class _Eta extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One history row in full: amount, exact time, reference, and a shortcut
+/// to support with the details filled in.
+Future<void> showLedgerDetail(BuildContext context, LedgerEntry e) {
+  final s = S.of(context);
+  final when = DateFormat.yMMMMd(s.lang)
+      .add_Hms()
+      .format(e.createdAt.toLocal());
+  final (icon, color) = _WalletScreenState.sourceIcons[e.source]!;
+  final ref = e.reference;
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: VelloColors.card,
+    builder: (c) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: Column(
+          key: const Key('ledger_detail'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                AppIcon(icon, color: color, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    s.t(e.labelKey),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${e.amount > 0 ? '+' : ''}${formatCoins(e.amount)}',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: e.amount >= 0 ? VelloColors.green : VelloColors.text,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(when, style: TextStyle(color: VelloColors.muted)),
+            if (ref != null) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${s.t('rcptRef')}: $ref',
+                      key: const Key('ledger_ref'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('ledger_copy'),
+                    tooltip: s.t('copy'),
+                    icon: const Icon(VIcons.copyFill, size: 16),
+                    onPressed: () =>
+                        Clipboard.setData(ClipboardData(text: ref)),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                key: const Key('ledger_report'),
+                onPressed: () {
+                  Navigator.pop(c);
+                  showSupportForm(
+                    context,
+                    topic: 'coins',
+                    text: s
+                        .t('ledgerReportText')
+                        .replaceAll('{what}', s.t(e.labelKey))
+                        .replaceAll('{n}', formatCoins(e.amount))
+                        .replaceAll('{when}', when)
+                        .replaceAll('{ref}', ref ?? '-'),
+                  );
+                },
+                child: Text(s.t('ledgerReport')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Rows grouped under "Today", "Yesterday" or the date.

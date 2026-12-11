@@ -2148,6 +2148,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Top players this week'), findsWidgets);
   });
+  test('ledger reference hides internal markers', () {
+    LedgerEntry e(String? n) => LedgerEntry(
+      amount: 5,
+      source: CoinSource.offer,
+      createdAt: DateTime(2026),
+      note: n,
+    );
+    expect(e(null).reference, isNull);
+    expect(e('debug').reference, isNull);
+    expect(e('admin').reference, isNull);
+    expect(e('Minecraft').reference, 'Minecraft');
+  });
+
+  testWidgets('history row opens its detail and can go to support', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    final offer = (await repo.gameOffers()).first;
+    repo.completeNextOfferStep(offer.id);
+    await state.refresh();
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const Key('ledger_row')).first;
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ledger_detail')), findsOneWidget);
+    expect(find.text('Reference: ${offer.title}'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ledger_report')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is EditableText &&
+            w.controller.text.contains('reference ${offer.title}'),
+      ),
+      findsOneWidget,
+    );
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {
