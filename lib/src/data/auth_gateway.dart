@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 
 import 'rewards_repository.dart';
@@ -8,8 +10,13 @@ import 'rewards_repository.dart';
 abstract class AuthGateway {
   bool get signedIn;
   Stream<bool> get changes;
-  Future<void> sendEmailCode(String email);
-  Future<void> verifyEmailCode(String email, String code);
+  /// Emails a sign-in link. Opening it on the phone signs the user in
+  /// through the `app.vello://login-callback` deep link.
+  Future<void> sendEmailLink(String email);
+
+  /// Signs in with the link from the email, pasted into the app. Needed on
+  /// the iPhone home-screen version, which cannot receive the link itself.
+  Future<void> signInWithPastedLink(String link);
   Future<void> signInWithGoogle();
   Future<void> signInWithApple();
   Future<void> signOut();
@@ -25,7 +32,7 @@ class AuthException extends RewardsException {
   AuthException(super.code);
 }
 
-/// Supabase Auth. Google and Apple use the OAuth redirect flow and come back
+/// Supabase Auth. The email link, Google and Apple use the OAuth redirect flow and come back
 /// through the `app.vello://login-callback` deep link (configured in
 /// AndroidManifest.xml and Info.plist). Each provider must also be enabled
 /// in the Supabase dashboard (Authentication > Providers).
@@ -33,7 +40,12 @@ class SupabaseAuthGateway implements AuthGateway {
   SupabaseAuthGateway(this._db);
   final SupabaseClient _db;
 
-  static const redirect = 'app.vello://login-callback';
+  static const _appRedirect = 'app.vello://login-callback';
+
+  /// On the web (iPhone home-screen version) the link must come back to the
+  /// page itself; supabase_flutter reads the session from the URL on load.
+  static String get redirect =>
+      kIsWeb ? '${Uri.base.origin}${Uri.base.path}' : _appRedirect;
 
   @override
   bool get signedIn => _db.auth.currentSession != null;
@@ -52,18 +64,23 @@ class SupabaseAuthGateway implements AuthGateway {
     }
   }
 
+  /// Uses Supabase's default email templates, which only carry a link
+  /// (editing them to show a code needs custom SMTP). supabase_flutter
+  /// picks up the deep link and finishes the sign-in by itself.
   @override
-  Future<void> sendEmailCode(String email) => _guard(
-    () => _db.auth.signInWithOtp(email: email.trim(), shouldCreateUser: true),
+  Future<void> sendEmailLink(String email) => _guard(
+    () => _db.auth.signInWithOtp(
+      email: email.trim(),
+      shouldCreateUser: true,
+      emailRedirectTo: redirect,
+    ),
   );
 
   @override
-  Future<void> verifyEmailCode(String email, String code) => _guard(() async {
-    await _db.auth.verifyOTP(
-      email: email.trim(),
-      token: code.trim(),
-      type: OtpType.email,
-    );
+  Future<void> signInWithPastedLink(String link) => _guard(() async {
+    final token = emailLinkToken(link);
+    if (token == null) throw AuthException('bad_link');
+    await _db.auth.verifyOTP(tokenHash: token, type: OtpType.email);
   });
 
   @override
@@ -102,11 +119,16 @@ class FakeAuthGateway implements AuthGateway {
   Stream<bool> get changes => _ctrl.stream;
 
   @override
-  Future<void> sendEmailCode(String email) async => sentTo = email;
+  Future<void> sendEmailLink(String email) async => sentTo = email;
 
   @override
-  Future<void> verifyEmailCode(String email, String code) async {
-    if (code != '123456') throw AuthException('bad_code');
+  Future<void> signInWithPastedLink(String link) async {
+    if (emailLinkToken(link) == null) throw AuthException('bad_link');
+    openEmailLink();
+  }
+
+  /// Simulates the user tapping the link in the email.
+  void openEmailLink() {
     _signedIn = true;
     _ctrl.add(true);
   }
@@ -131,4 +153,15 @@ class FakeAuthGateway implements AuthGateway {
 
   @override
   String? get email => _signedIn ? sentTo : null;
+}
+
+/// The one-time token in a Supabase sign-in email link
+/// (`.../auth/v1/verify?token=...&type=magiclink&redirect_to=...`), or null
+/// if [link] is not such a link.
+String? emailLinkToken(String link) {
+  final uri = Uri.tryParse(link.trim());
+  if (uri == null || !uri.path.endsWith('/auth/v1/verify')) return null;
+  final token = uri.queryParameters['token'];
+  if (token == null || token.isEmpty || token.startsWith('pkce_')) return null;
+  return token;
 }

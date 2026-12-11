@@ -190,7 +190,7 @@ void main() {
     expect(find.text('Code applied'), findsOneWidget);
   });
 
-  testWidgets('login with email code, then home', (tester) async {
+  testWidgets('login with email link, then home', (tester) async {
     final auth = FakeAuthGateway();
     await pumpApp(tester, auth: auth);
     // Social sign-in stays hidden until its OAuth apps are configured.
@@ -202,12 +202,8 @@ void main() {
     await tester.tap(find.byKey(const Key('login_submit')));
     await tester.pumpAndSettle();
     expect(auth.sentTo, 'me@example.com');
-    await tester.enterText(find.byKey(const Key('login_code')), '000000');
-    await tester.tap(find.byKey(const Key('login_submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('Wrong or expired code'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('login_code')), '123456');
-    await tester.tap(find.byKey(const Key('login_submit')));
+    expect(find.text('We sent a sign-in link to me@example.com'), findsOneWidget);
+    auth.openEmailLink();
     await tester.pumpAndSettle();
     expect(find.text('Your balance'), findsOneWidget);
   });

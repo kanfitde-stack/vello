@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
@@ -19,15 +20,15 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
-  final _code = TextEditingController();
-  bool _codeSent = false;
+  final _link = TextEditingController();
+  bool _linkSent = false;
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
     _email.dispose();
-    _code.dispose();
+    _link.dispose();
     super.dispose();
   }
 
@@ -113,31 +114,54 @@ class _LoginScreenState extends State<LoginScreen> {
             TextField(
               key: const Key('login_email'),
               controller: _email,
-              enabled: !_codeSent,
+              enabled: !_linkSent,
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(hintText: s.t('emailHint')),
             ),
-            if (_codeSent) ...[
-              const SizedBox(height: 10),
+            if (_linkSent) ...[
+              const SizedBox(height: 14),
               Text(
-                s.t('codeSentTo').replaceAll('{e}', _email.text.trim()),
-                style: TextStyle(color: VelloColors.muted, fontSize: 13),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                key: const Key('login_code'),
-                controller: _code,
-                keyboardType: TextInputType.number,
-                maxLength: 8,
+                s.t('linkSentTo').replaceAll('{e}', _email.text.trim()),
+                key: const Key('login_link_sent'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 24,
-                  letterSpacing: 8,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
                 ),
-                decoration: const InputDecoration(
-                  hintText: '······',
-                  counterText: '',
+              ),
+              const SizedBox(height: 6),
+              Text(
+                s.t('linkHelp'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: VelloColors.muted, fontSize: 13),
+              ),
+            ],
+            // The iPhone home-screen version can't receive the link, so the
+            // user pastes it here instead.
+            if (_linkSent && kIsWeb) ...[
+              const SizedBox(height: 18),
+              TextField(
+                key: const Key('login_link'),
+                controller: _link,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                decoration: InputDecoration(hintText: s.t('pasteLinkHint')),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                s.t('pasteLinkHelp'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: VelloColors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 50,
+                child: FilledButton(
+                  key: const Key('login_link_submit'),
+                  onPressed: _busy
+                      ? null
+                      : () => _do(() => auth.signInWithPastedLink(_link.text)),
+                  child: Text(s.t('signInWithLink')),
                 ),
               ),
             ],
@@ -158,22 +182,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             .hasMatch(email)) {
                           throw RewardsException('bad_destination');
                         }
-                        if (!_codeSent) {
-                          await auth.sendEmailCode(email);
-                          setState(() => _codeSent = true);
-                        } else {
-                          await auth.verifyEmailCode(email, _code.text);
-                        }
+                        await auth.sendEmailLink(email);
+                        setState(() => _linkSent = true);
                       }),
-                child: Text(_codeSent ? s.t('verify') : s.t('sendCode')),
+                child: Text(_linkSent ? s.t('resendLink') : s.t('sendLink')),
               ),
             ),
-            if (_codeSent)
+            if (_linkSent)
               TextButton(
-                onPressed: () => setState(() {
-                  _codeSent = false;
-                  _code.clear();
-                }),
+                onPressed: () => setState(() => _linkSent = false),
                 child: Text(
                   s.t('changeEmail'),
                   style: TextStyle(color: VelloColors.muted),

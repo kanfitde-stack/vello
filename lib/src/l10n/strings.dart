@@ -261,8 +261,8 @@ class S {
     'accountDeleted': ['تم حذف الحساب', 'Account deleted'],
     'protectTitle': ['حماية حسابك', 'Keep your account safe'],
     'protect1': [
-      'لا تعطي أحد رمز الدخول اللي يوصلك على الإيميل. فريق Vello ما يطلبه أبداً.',
-      'Never share the sign-in code we email you. Vello staff will never ask for it.',
+      'لا تعطي أحد رابط الدخول اللي يوصلك على الإيميل. فريق Vello ما يطلبه أبداً.',
+      'Never share the sign-in link we email you. Vello staff will never ask for it.',
     ],
     'protect2': [
       'حساب واحد لكل شخص وجهاز. الحسابات المكررة تنوقف.',
@@ -368,11 +368,25 @@ class S {
     'continueGoogle': ['المتابعة مع Google', 'Continue with Google'],
     'or': ['أو', 'or'],
     'emailHint': ['إيميلك', 'Your email'],
-    'sendCode': ['أرسل رمز التحقق', 'Send code'],
-    'verify': ['تأكيد', 'Verify'],
-    'codeSentTo': [
-      'أرسلنا رمز من 6 أرقام إلى {e}',
-      'We sent a 6-digit code to {e}',
+    'sendLink': ['أرسل رابط الدخول', 'Send sign-in link'],
+    'pasteLinkHint': ['الصق رابط الإيميل هنا', 'Paste the email link here'],
+    'pasteLinkHelp': [
+      'في تطبيق الإيميل اضغط مطوّل على الرابط، اختر "نسخ"، وارجع الصقه هنا.',
+      'In your mail app, long-press the link, tap Copy, then paste it here.',
+    ],
+    'signInWithLink': ['ادخل بالرابط', 'Sign in with the link'],
+    'err_bad_link': [
+      'هذا مو رابط دخول Vello، انسخ الرابط من الإيميل كامل',
+      'That is not a Vello sign-in link. Copy the whole link from the email',
+    ],
+    'resendLink': ['أرسل الرابط مرة ثانية', 'Send the link again'],
+    'linkSentTo': [
+      'أرسلنا رابط الدخول إلى {e}',
+      'We sent a sign-in link to {e}',
+    ],
+    'linkHelp': [
+      'افتح الإيميل على هذا الجوال واضغط الرابط، وبتدخل التطبيق على طول. ما وصلك؟ شيك مجلد الرسائل غير المرغوبة (Spam).',
+      'Open the email on this phone and tap the link to sign in. Not there? Check your spam folder.',
     ],
     'changeEmail': ['تغيير الإيميل', 'Change email'],
     'loginLegal': [
@@ -391,6 +405,10 @@ class S {
     'watchAd': ['شاهد إعلان', 'Watch an ad'],
     'watchAdDesc': ['فيديو قصير مقابل {n} عملات', 'Short video for {n} coins'],
     'adsLeft': ['باقي لك {n} اليوم', '{n} left today'],
+    'adsAppOnly': [
+      'الإعلانات متوفرة في تطبيق الجوال بس',
+      'Ads are only available in the mobile app',
+    ],
     'empty': ['ما فيه شيء للحين', 'Nothing yet'],
     'demoMode': ['وضع التجربة: العملات وهمية', 'Demo mode: coins are not real'],
     'language': ['English', 'العربية'],

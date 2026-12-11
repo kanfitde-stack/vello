@@ -35,6 +35,11 @@ Future<void> main() async {
     await Supabase.initialize(
       url: _supabaseUrl,
       publishableKey: _supabaseKey,
+      // The web version signs in with a link pasted from the email, which
+      // only works with plain (non-PKCE) tokens.
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: kIsWeb ? AuthFlowType.implicit : AuthFlowType.pkce,
+      ),
     ).timeout(const Duration(seconds: 10));
     final db = Supabase.instance.client;
     repo = SupabaseRewardsRepository(db);
