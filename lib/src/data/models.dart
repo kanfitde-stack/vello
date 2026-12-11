@@ -149,6 +149,9 @@ class OfferStep {
 /// install a store game, reach goals, get coins for each goal. In production
 /// the list, artwork and step wording come from the offerwall provider
 /// (AdGem, ayeT-Studios, Tapjoy...) and the provider's postback credits coins.
+/// Offers that take this many days or fewer count as "quick".
+const quickOfferDays = 7;
+
 class GameOffer {
   const GameOffer({
     required this.id,

@@ -340,6 +340,9 @@ class _GameOffersListState extends State<GameOffersList> {
   /// Only offers the player saved.
   bool _savedOnly = false;
 
+  /// Only offers that can be finished within a week.
+  bool _quickOnly = false;
+
   @override
   void dispose() {
     _search.dispose();
@@ -376,10 +379,19 @@ class _GameOffersListState extends State<GameOffersList> {
         final offers = all
             .where((o) => _matches(s, o))
             .where((o) => !_savedOnly || app.isSaved(o.id))
+            .where((o) => !_quickOnly || o.daysToComplete <= quickOfferDays)
             .toList();
         if (_topFirst) {
           offers.sort((a, b) => b.totalCoins.compareTo(a.totalCoins));
         }
+        // Finished offers go to the end; nothing left to earn there.
+        final sorted = [
+          ...offers.where((o) => !o.finished),
+          ...offers.where((o) => o.finished),
+        ];
+        offers
+          ..clear()
+          ..addAll(sorted);
         Widget chip(String? g) {
           final on = _genre == g;
           return Padding(
@@ -504,6 +516,27 @@ class _GameOffersListState extends State<GameOffersList> {
                         fontSize: 13,
                       ),
                       onSelected: (v) => setState(() => _savedOnly = v),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: FilterChip(
+                      key: const Key('filter_quick'),
+                      avatar: Icon(
+                        VIcons.timerFill,
+                        size: 16,
+                        color: _quickOnly ? VelloColors.bg : VelloColors.cyan,
+                      ),
+                      label: Text(s.t('quickOffers')),
+                      selected: _quickOnly,
+                      showCheckmark: false,
+                      selectedColor: VelloColors.cyan,
+                      labelStyle: TextStyle(
+                        color: _quickOnly ? VelloColors.bg : VelloColors.text,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                      onSelected: (v) => setState(() => _quickOnly = v),
                     ),
                   ),
                   chip(null),

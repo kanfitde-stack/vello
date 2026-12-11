@@ -74,6 +74,9 @@ abstract class RewardsRepository {
   /// Coins earned this week (from Monday UTC) and the week before.
   Future<(int, int)> weekCompare();
 
+  /// Coins earned this calendar month (UTC) and the month before.
+  Future<(int, int)> monthCompare();
+
   Future<Profile> profile();
 
   /// Links this account to a friend's invite code (once). Both get a bonus
@@ -592,6 +595,28 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<List<GameOffer>> gameOffers() async => [
     for (final o in demoGameOffers) o.withDone(_offerProgress[o.id] ?? 0),
   ];
+
+  @override
+  Future<(int, int)> monthCompare() async {
+    final n = _clock().toUtc();
+    final mo = DateTime.utc(n.year, n.month);
+    final prev = DateTime.utc(n.year, n.month - 1);
+    var thisMonth = 0, lastMonth = 0;
+    for (final e in _ledger) {
+      if (e.amount <= 0 ||
+          e.source == CoinSource.withdrawal ||
+          e.source == CoinSource.adjustment) {
+        continue;
+      }
+      final t = e.createdAt.toUtc();
+      if (!t.isBefore(mo)) {
+        thisMonth += e.amount;
+      } else if (!t.isBefore(prev)) {
+        lastMonth += e.amount;
+      }
+    }
+    return (thisMonth, lastMonth);
+  }
 
   @override
   Future<(int, int)> weekCompare() async {
@@ -1756,6 +1781,14 @@ class SupabaseRewardsRepository implements RewardsRepository {
       for (final r in rows)
         AdminPlayer.fromJson(Map<String, dynamic>.from(r as Map)),
     ];
+  }
+
+  @override
+  Future<(int, int)> monthCompare() async {
+    final m = Map<String, dynamic>.from(
+      await _db.rpc('my_month_compare') as Map,
+    );
+    return ((m['this_month'] as num).toInt(), (m['last_month'] as num).toInt());
   }
 
   @override

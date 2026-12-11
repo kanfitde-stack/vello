@@ -1971,6 +1971,70 @@ void main() {
     expect(copied, contains('I scored 7 in Tap Rush'));
     expect(copied, contains('VELLO7K2'));
   });
+  test('month compare splits this month and last month', () async {
+    var t = DateTime.utc(2026, 11, 20);
+    final repo = DemoRewardsRepository(clock: () => t);
+    repo.debugCredit(120);
+    t = DateTime.utc(2026, 12, 3);
+    repo.debugCredit(300);
+    expect(await repo.monthCompare(), (300, 120));
+  });
+
+  testWidgets('wallet shows this month in dollars', (tester) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(300);
+    await state.refresh();
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
+    expect(find.text('This month \$0.30'), findsOneWidget);
+  });
+
+  testWidgets('quick offers filter; finished offers move to the end', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    final offers = await repo.gameOffers();
+    final first = offers.first;
+    while (repo.completeNextOfferStep(first.id) > 0) {}
+    await tester.tap(find.byKey(const Key('nav_earn')));
+    await tester.pumpAndSettle();
+    final list = find
+        .descendant(
+          of: find.byType(GameOffersList),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    // The finished offer is no longer first.
+    await tester.scrollUntilVisible(
+      find.text(offers[1].title).first,
+      200,
+      scrollable: list,
+    );
+    expect(
+      tester.getTopLeft(find.text(offers[1].title).first).dy,
+      lessThan(
+        find.text(first.title).evaluate().isEmpty
+            ? double.infinity
+            : tester.getTopLeft(find.text(first.title).first).dy,
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('filter_quick')),
+      -200,
+      scrollable: list,
+    );
+    await tester.ensureVisible(find.byKey(const Key('filter_quick')));
+    await tester.tap(find.byKey(const Key('filter_quick')));
+    await tester.pumpAndSettle();
+    for (final o in offers) {
+      expect(
+        find.text(o.title),
+        o.daysToComplete <= quickOfferDays ? findsWidgets : findsNothing,
+        reason: o.id,
+      );
+    }
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {

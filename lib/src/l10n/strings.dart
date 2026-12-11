@@ -999,6 +999,12 @@ class S {
     'recapTitle': ['كسبت أمس', 'You earned yesterday'],
     'recapBeatIt': ['اليوم أكثر؟', 'Beat it today?'],
     'close': ['إغلاق', 'Close'],
+    'monthLine': [
+      'هالشهر {now}، الشهر اللي فات {before}',
+      'This month {now}, last month {before}',
+    ],
+    'monthLineFirst': ['هالشهر {now}', 'This month {now}'],
+    'quickOffers': ['تخلص بأسبوع', 'Done in a week'],
   };
 
   String t(String key) {

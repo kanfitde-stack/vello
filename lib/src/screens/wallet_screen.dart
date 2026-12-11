@@ -81,6 +81,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       ),
                       _Eta(app),
                       const _WeekCompare(),
+                      const _MonthLine(),
                       const SizedBox(height: 20),
                       EarningsChart(
                         days: earningsByDay(app.history, DateTime.now()),
@@ -738,6 +739,39 @@ class _Breakdown extends StatelessWidget {
 }
 
 /// "This week 1,200 · up 25% on last week".
+/// This month's coins in dollars, with last month for reference.
+class _MonthLine extends StatelessWidget {
+  const _MonthLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<(int, int)>(
+      key: ValueKey(app.balance),
+      future: app.repo.monthCompare().catchError((_) => (0, 0)),
+      builder: (context, snap) {
+        final (now, before) = snap.data ?? (0, 0);
+        if (now == 0 && before == 0) return const SizedBox.shrink();
+        String usd(int c) =>
+            '\u0024${Economy.coinsToUsd(c).toStringAsFixed(2)}';
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            s
+                .t(before > 0 ? 'monthLine' : 'monthLineFirst')
+                .replaceAll('{now}', usd(now))
+                .replaceAll('{before}', usd(before)),
+            key: const Key('month_line'),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: VelloColors.muted, fontSize: 12),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _WeekCompare extends StatelessWidget {
   const _WeekCompare();
 
