@@ -17,6 +17,8 @@ import 'package:vello/src/games/reaction_screen.dart';
 import 'package:vello/src/games/pattern_screen.dart';
 import 'package:vello/src/games/number_rush_screen.dart';
 import 'package:vello/src/games/odd_one_screen.dart';
+import 'package:vello/src/screens/notifications_screen.dart';
+import 'package:vello/src/screens/wallet_screen.dart';
 import 'package:vello/src/data/economy.dart';
 import 'package:vello/src/data/games_catalog.dart';
 import 'package:vello/src/data/models.dart';
@@ -2346,6 +2348,38 @@ void main() {
     await tester.pump(const Duration(seconds: 31));
     await tester.pumpAndSettle();
     expect(find.text('Round over'), findsOneWidget);
+  });
+
+  test('notification kinds lead to the right screen', () {
+    expect(notificationTarget('cashout_paid'), '/wallet');
+    expect(notificationTarget('cashout_rejected'), '/wallet');
+    expect(notificationTarget('referral'), '/profile');
+    expect(notificationTarget('week_prize'), '/leaderboard');
+    expect(notificationTarget('support_reply'), '/help');
+    expect(notificationTarget('broadcast'), isNull);
+  });
+
+  testWidgets('tapping a paid cash out message opens the wallet', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final repo = state.repo as DemoRewardsRepository;
+    repo.debugCredit(10000);
+    final w = await repo.requestWithdrawal(
+      coins: 10000,
+      method: PayoutMethod.paypal,
+      destination: 'me@x.co',
+    );
+    await repo.adminUpdateWithdrawal(w.id, WithdrawalStatus.paid);
+    await state.refresh();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_notifications')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('msg_go_cashout_paid')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('msg_cashout_paid')));
+    await tester.pumpAndSettle();
+    expect(find.byType(WalletScreen), findsOneWidget);
+    expect(find.byType(NotificationsScreen), findsNothing);
   });
 }
 

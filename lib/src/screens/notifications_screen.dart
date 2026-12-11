@@ -1,5 +1,5 @@
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
@@ -8,6 +8,15 @@ import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+
+/// Where a message leads when tapped; null for plain messages.
+String? notificationTarget(String kind) => switch (kind) {
+  'cashout_paid' || 'cashout_rejected' => '/wallet',
+  'referral' => '/profile',
+  'week_prize' => '/leaderboard',
+  'support_reply' => '/help',
+  _ => null,
+};
 
 /// Messages from Vello (owner broadcasts, cash out paid or rejected, friend
 /// bonus) on top, then the activity feed from the ledger and withdrawals.
@@ -63,6 +72,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
       _ => n.body ?? '',
     };
+  }
+
+  void _open(String route) {
+    // Tabs are switched with go, full screens are pushed on top.
+    if (route == '/wallet' || route == '/profile') {
+      context.go(route);
+    } else {
+      context.push(route);
+    }
   }
 
   @override
@@ -122,63 +140,88 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           : ListView(
               children: [
                 for (final n in messages)
-                  Container(
-                    key: Key('msg_${n.kind}'),
-                    margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: VelloColors.card,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: n.unread ? VelloColors.pink : Colors.transparent,
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CircleAvatar(
-                          radius: 18,
-                          backgroundColor: n.kind == 'cashout_rejected'
-                              ? VelloColors.cardHigh
-                              : VelloColors.pink,
-                          child: Icon(
-                            switch (n.kind) {
-                              'cashout_paid' => VIcons.checkCircleFill,
-                              'cashout_rejected' => VIcons.xCircleFill,
-                              'referral' => VIcons.usersThreeFill,
-                              'week_prize' => VIcons.trophyFill,
-                              'support_reply' => VIcons.chatCircleTextFill,
-                              _ => VIcons.bell,
-                            },
-                            color: Colors.white,
-                            size: 18,
-                          ),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: switch (notificationTarget(n.kind)) {
+                      final r? => () => _open(r),
+                      null => null,
+                    },
+                    child: Container(
+                      key: Key('msg_${n.kind}'),
+                      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: VelloColors.card,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: n.unread
+                              ? VelloColors.pink
+                              : Colors.transparent,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (n.title != null || n.kind == 'support_reply')
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundColor: n.kind == 'cashout_rejected'
+                                ? VelloColors.cardHigh
+                                : VelloColors.pink,
+                            child: Icon(
+                              switch (n.kind) {
+                                'cashout_paid' => VIcons.checkCircleFill,
+                                'cashout_rejected' => VIcons.xCircleFill,
+                                'referral' => VIcons.usersThreeFill,
+                                'week_prize' => VIcons.trophyFill,
+                                'support_reply' => VIcons.chatCircleTextFill,
+                                _ => VIcons.bell,
+                              },
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (n.title != null ||
+                                    n.kind == 'support_reply')
+                                  Text(
+                                    n.title ?? s.t('nSupportReply'),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                Text(_text(s, n)),
+                                const SizedBox(height: 4),
                                 Text(
-                                  n.title ?? s.t('nSupportReply'),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
+                                  fmt.format(n.createdAt.toLocal()),
+                                  style: TextStyle(
+                                    color: VelloColors.muted,
+                                    fontSize: 12,
                                   ),
                                 ),
-                              Text(_text(s, n)),
-                              const SizedBox(height: 4),
-                              Text(
-                                fmt.format(n.createdAt.toLocal()),
-                                style: TextStyle(
-                                  color: VelloColors.muted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          if (notificationTarget(n.kind) != null)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 8,
+                                top: 8,
+                              ),
+                              child: Icon(
+                                Directionality.of(context) == TextDirection.rtl
+                                    ? VIcons.caretLeftBold
+                                    : VIcons.caretRightBold,
+                                key: Key('msg_go_${n.kind}'),
+                                color: VelloColors.muted,
+                                size: 16,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 if (messages.isNotEmpty) const SizedBox(height: 8),
