@@ -1059,6 +1059,15 @@ class S {
       'كل المربعات نفس اللون إلا واحد أفتح شوي. اضغطه = نقطة. كل ما لقيت، تكبر اللوحة ويصعب الفرق.',
       'Every tile is the same colour except one a little lighter. Tap it for 1 point. Each find makes the grid bigger and the difference smaller.',
     ],
+    'undo': ['تراجع', 'Undo'],
+    'offerHidden': ['خفينا {name}', '{name} hidden'],
+    'offerShown': ['رجّعنا {name}', '{name} is back'],
+    'showHiddenOffers': ['العروض المخفية ({n})', 'Hidden offers ({n})'],
+    'hideHiddenOffers': ['خفّها مرة ثانية', 'Hide them again'],
+    'hideOfferTip': [
+      'ما يعجبك عرض؟ اضغط عليه مطولاً عشان تخفيه',
+      'Not for you? Long press an offer to hide it',
+    ],
   };
 
   String t(String key) {

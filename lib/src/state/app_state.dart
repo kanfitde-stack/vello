@@ -174,6 +174,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const _kHidden = 'hidden_offers';
+  Set<String> _memHidden = {};
+
+  /// Offers the player is not interested in; left out of the list.
+  Set<String> get hiddenOffers =>
+      _prefs?.getStringList(_kHidden)?.toSet() ?? _memHidden;
+  bool isHidden(String offerId) => hiddenOffers.contains(offerId);
+  void toggleHidden(String offerId) {
+    final next = {...hiddenOffers};
+    if (!next.remove(offerId)) next.add(offerId);
+    _memHidden = next;
+    _prefs?.setStringList(_kHidden, next.toList());
+    notifyListeners();
+  }
+
   static const _kFavGames = 'fav_games';
   Set<String> _memFav = {};
 

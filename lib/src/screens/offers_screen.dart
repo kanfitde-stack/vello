@@ -67,8 +67,12 @@ class GameOfferCard extends StatelessWidget {
     this.bannerHeight = 128,
     this.tappable = true,
     this.showProgress = true,
+    this.onLongPress,
   });
   final GameOffer offer;
+
+  /// Hide or show again from the list (long press).
+  final VoidCallback? onLongPress;
   final double bannerHeight;
   final bool tappable;
 
@@ -81,6 +85,7 @@ class GameOfferCard extends StatelessWidget {
     return GestureDetector(
       key: Key('offer_${offer.id}'),
       onTap: tappable ? () => context.push('/offer/${offer.id}') : null,
+      onLongPress: onLongPress,
       child: Container(
         decoration: BoxDecoration(
           color: VelloColors.card,
@@ -344,6 +349,36 @@ class _GameOffersListState extends State<GameOffersList> {
   /// Only offers that can be finished within a week.
   bool _quickOnly = false;
 
+  /// Show offers the player hid, dimmed, so they can bring them back.
+  bool _showHidden = false;
+
+  void _toggleHide(AppState app, GameOffer o) {
+    final s = S.of(context);
+    final hiding = !app.isHidden(o.id);
+    app.toggleHidden(o.id);
+    HapticFeedback.selectionClick();
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        key: const Key('hide_snack'),
+        // With an action the snack bar would stay until tapped.
+        persist: false,
+        content: Text(
+          s
+              .t(hiding ? 'offerHidden' : 'offerShown')
+              .replaceAll('{name}', o.title),
+        ),
+        action: hiding
+            ? SnackBarAction(
+                key: const Key('hide_undo'),
+                label: s.t('undo'),
+                onPressed: () => app.toggleHidden(o.id),
+              )
+            : null,
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _search.dispose();
@@ -381,7 +416,9 @@ class _GameOffersListState extends State<GameOffersList> {
             .where((o) => _matches(s, o))
             .where((o) => !_savedOnly || app.isSaved(o.id))
             .where((o) => !_quickOnly || o.daysToComplete <= quickOfferDays)
+            .where((o) => _showHidden || !app.isHidden(o.id))
             .toList();
+        final hiddenCount = all.where((o) => app.isHidden(o.id)).length;
         if (_topFirst) {
           offers.sort((a, b) => b.totalCoins.compareTo(a.totalCoins));
         }
@@ -557,9 +594,44 @@ class _GameOffersListState extends State<GameOffersList> {
                 ),
               ),
             for (final o in offers) ...[
-              GameOfferCard(offer: o),
+              Opacity(
+                opacity: app.isHidden(o.id) ? 0.45 : 1,
+                child: GameOfferCard(
+                  offer: o,
+                  onLongPress: () => _toggleHide(app, o),
+                ),
+              ),
               const SizedBox(height: 14),
             ],
+            if (hiddenCount > 0)
+              Center(
+                child: TextButton.icon(
+                  key: const Key('show_hidden'),
+                  onPressed: () => setState(() => _showHidden = !_showHidden),
+                  icon: Icon(
+                    _showHidden ? VIcons.eyeSlash : VIcons.eye,
+                    size: 18,
+                    color: VelloColors.muted,
+                  ),
+                  label: Text(
+                    _showHidden
+                        ? s.t('hideHiddenOffers')
+                        : s
+                              .t('showHiddenOffers')
+                              .replaceAll('{n}', '$hiddenCount'),
+                    style: TextStyle(color: VelloColors.muted),
+                  ),
+                ),
+              )
+            else if (offers.length > 1)
+              Center(
+                child: Text(
+                  s.t('hideOfferTip'),
+                  key: const Key('hide_tip'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                ),
+              ),
           ],
         );
       },

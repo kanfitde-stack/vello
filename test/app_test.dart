@@ -2381,6 +2381,62 @@ void main() {
     expect(find.byType(WalletScreen), findsOneWidget);
     expect(find.byType(NotificationsScreen), findsNothing);
   });
+
+  testWidgets('long press hides an offer; undo and show hidden bring it back', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('nav_earn')));
+    await tester.pumpAndSettle();
+    final offers = await state.repo.gameOffers();
+    final first = offers.first;
+    final card = find.byKey(Key('offer_${first.id}'));
+    await tester.ensureVisible(card);
+    await tester.longPress(card);
+    await tester.pumpAndSettle();
+    expect(state.isHidden(first.id), isTrue);
+    expect(card, findsNothing);
+    await tester.tap(find.byKey(const Key('hide_undo')));
+    await tester.pumpAndSettle();
+    expect(state.isHidden(first.id), isFalse);
+    await tester.ensureVisible(card);
+    await tester.longPress(card);
+    await tester.pumpAndSettle();
+    expect(state.isHidden(first.id), isTrue);
+    // Let the snack bar go so it does not cover the button.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    final show = find.byKey(const Key('show_hidden'));
+    await tester.scrollUntilVisible(
+      show,
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(GameOffersList),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('Hidden offers (1)'), findsOneWidget);
+    await tester.tap(show);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      card,
+      -300,
+      scrollable: find
+          .descendant(
+            of: find.byType(GameOffersList),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.longPress(card);
+    await tester.pumpAndSettle();
+    expect(state.isHidden(first.id), isFalse);
+    expect(find.byKey(const Key('show_hidden')), findsNothing);
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {
