@@ -190,6 +190,39 @@ void main() {
     expect(gameCoinsToday(h, now), 35);
   });
 
+  test('paidOutCents counts only paid cash outs', () async {
+    final repo = DemoRewardsRepository()..debugCredit(30000);
+    final a = await repo.requestWithdrawal(
+      coins: 10000,
+      method: PayoutMethod.paypal,
+      destination: 'a@b.co',
+    );
+    await repo.requestWithdrawal(
+      coins: 25000 - 10000,
+      method: PayoutMethod.paypal,
+      destination: 'a@b.co',
+    );
+    await repo.adminUpdateWithdrawal(a.id, WithdrawalStatus.paid);
+    expect(paidOutCents(await repo.withdrawals()), 1000);
+    final recent = await repo.recentPayouts();
+    expect(recent.first.name, 'p***');
+    expect(recent.first.usdCents, 1000);
+  });
+
+  test('RecentPayout.fromJson reads the server row', () {
+    final r = RecentPayout.fromJson({
+      'name': 'Z***',
+      'avatar': null,
+      'usd_cents': 1000,
+      'method': 'gift_card',
+      'reward_brand': 'amazon',
+      'paid_at': '2026-12-10T10:00:00Z',
+    });
+    expect(r.method, PayoutMethod.giftCard);
+    expect(r.brand, 'amazon');
+    expect(r.usdCents, 1000);
+  });
+
   group('Cancel cash out (demo)', () {
     test('cancel pending refunds once; 4th open request is refused', () async {
       final repo = DemoRewardsRepository()..debugCredit(40000);

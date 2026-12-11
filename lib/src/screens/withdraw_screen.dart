@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
@@ -239,6 +240,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(color: VelloColors.muted, fontSize: 12),
           ),
+          const RecentPayouts(),
         ],
       ),
     );
@@ -309,5 +311,85 @@ class _RewardTile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// "Recently paid": shows that cash outs really go out. Hidden when empty
+/// or when the list can't load.
+class RecentPayouts extends StatelessWidget {
+  const RecentPayouts({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    final when = DateFormat.MMMd(s.lang).add_Hm();
+    return FutureBuilder<List<RecentPayout>>(
+      future: app.repo.recentPayouts().catchError((_) => <RecentPayout>[]),
+      builder: (context, snap) {
+        final rows = snap.data ?? const <RecentPayout>[];
+        if (rows.isEmpty) return const SizedBox.shrink();
+        return Column(
+          key: const Key('recent_payouts'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(
+              s.t('recentlyPaid'),
+              padding: const EdgeInsets.only(top: 28, bottom: 8),
+            ),
+            for (final r in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Avatar(r.avatar, size: 34),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '‎${r.name}',
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            '${_label(r, s)} · ${when.format(r.paidAt.toLocal())}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: VelloColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      '\$${(r.usdCents / 100).toStringAsFixed(r.usdCents % 100 == 0 ? 0 : 2)}',
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        color: VelloColors.green,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _label(RecentPayout r, S s) {
+    for (final o in rewardOptions) {
+      if (o.brand == r.brand) return o.label;
+    }
+    return r.method == PayoutMethod.paypal ? s.t('paypal') : s.t('giftCard');
   }
 }

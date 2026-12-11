@@ -859,6 +859,9 @@ class S {
       'وصلت حد الألعاب اليوم. ارجع بكرة، والاستبيانات والعروض لسا تعطيك عملات.',
       'You hit today\'s game limit. Come back tomorrow; surveys and offers still pay.',
     ],
+    'recentlyPaid': ['انصرف مؤخرًا', 'Recently paid'],
+    'cashedOut': ['استلمت', 'Cashed out'],
+    'topReward': ['الأعلى مكافأة', 'Top reward'],
   };
 
   String t(String key) {

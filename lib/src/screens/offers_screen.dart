@@ -304,6 +304,9 @@ class _GameOffersListState extends State<GameOffersList> {
   final _search = TextEditingController();
   String? _genre;
 
+  /// Biggest total reward first instead of the default order.
+  bool _topFirst = false;
+
   @override
   void dispose() {
     _search.dispose();
@@ -338,6 +341,9 @@ class _GameOffersListState extends State<GameOffersList> {
         }
         final genres = {for (final o in all) o.genre}.toList();
         final offers = all.where((o) => _matches(s, o)).toList();
+        if (_topFirst) {
+          offers.sort((a, b) => b.totalCoins.compareTo(a.totalCoins));
+        }
         Widget chip(String? g) {
           final on = _genre == g;
           return Padding(
@@ -419,7 +425,31 @@ class _GameOffersListState extends State<GameOffersList> {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: [chip(null), for (final g in genres) chip(g)],
+                children: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: FilterChip(
+                      key: const Key('sort_top'),
+                      avatar: Icon(
+                        VIcons.coinsFill,
+                        size: 16,
+                        color: _topFirst ? VelloColors.bg : VelloColors.gold,
+                      ),
+                      label: Text(s.t('topReward')),
+                      selected: _topFirst,
+                      showCheckmark: false,
+                      selectedColor: VelloColors.gold,
+                      labelStyle: TextStyle(
+                        color: _topFirst ? VelloColors.bg : VelloColors.text,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                      onSelected: (v) => setState(() => _topFirst = v),
+                    ),
+                  ),
+                  chip(null),
+                  for (final g in genres) chip(g),
+                ],
               ),
             ),
             const SizedBox(height: 14),

@@ -743,6 +743,49 @@ void main() {
     );
   });
 
+  testWidgets('rewards store lists recent payouts; offers sort by reward', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Withdraw'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('recent_payouts')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Recently paid'), findsOneWidget);
+    expect(find.text('‎n***'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('recent_payouts')),
+        matching: find.text('\$25'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('offers: top reward sorts the biggest offer first', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    final offers = await state.repo.gameOffers();
+    final top = offers.reduce((a, b) => a.totalCoins >= b.totalCoins ? a : b);
+    await tester.tap(find.byKey(const Key('nav_earn')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('sort_top')));
+    await tester.tap(find.byKey(const Key('sort_top')));
+    await tester.pumpAndSettle();
+    final titles = tester
+        .widgetList<Text>(find.textContaining(RegExp('.+')))
+        .map((t) => t.data)
+        .toList();
+    final firstOffer = titles.indexWhere(
+      (t) => offers.any((o) => o.title == t),
+    );
+    expect(titles[firstOffer], top.title);
+  });
+
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {
     final state = await pumpApp(tester);
     await tester.tap(find.text('Profile'));

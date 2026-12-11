@@ -698,6 +698,40 @@ String gameOfDay(DateTime now) {
 
 const gameOfDayBonus = 10;
 
+/// A recently paid cash out, as other players see it: masked name only.
+class RecentPayout {
+  const RecentPayout({
+    required this.name,
+    required this.usdCents,
+    required this.method,
+    required this.paidAt,
+    this.avatar,
+    this.brand,
+  });
+  final String name;
+  final String? avatar;
+  final int usdCents;
+  final PayoutMethod method;
+  final String? brand;
+  final DateTime paidAt;
+
+  factory RecentPayout.fromJson(Map<String, dynamic> m) => RecentPayout(
+    name: m['name'] as String,
+    avatar: m['avatar'] as String?,
+    usdCents: (m['usd_cents'] as num).toInt(),
+    method: m['method'] == 'gift_card'
+        ? PayoutMethod.giftCard
+        : PayoutMethod.paypal,
+    brand: m['reward_brand'] as String?,
+    paidAt: DateTime.parse(m['paid_at'] as String),
+  );
+}
+
+/// Cents a player has actually received (paid cash outs only).
+int paidOutCents(List<Withdrawal> ws) => ws
+    .where((w) => w.status == WithdrawalStatus.paid)
+    .fold(0, (sum, w) => sum + w.coins ~/ 10);
+
 /// Coins from games since midnight UTC, the day the server's daily game
 /// cap counts in.
 int gameCoinsToday(List<LedgerEntry> history, DateTime now) {

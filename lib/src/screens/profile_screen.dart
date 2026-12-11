@@ -140,8 +140,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     _Stat(value: '${p.gamesPlayed}', label: s.t('gamesPlayed')),
                     _Stat(
-                      value: '${app.withdrawals.length}',
-                      label: s.t('cashouts'),
+                      value:
+                          '‎\$${(paidOutCents(app.withdrawals) / 100).toStringAsFixed(0)}',
+                      label: s.t('cashedOut'),
                     ),
                   ],
                 ),

@@ -62,6 +62,9 @@ abstract class RewardsRepository {
   /// Coins earned ever, top 50 plus me.
   Future<List<LeaderRow>> allTimeLeaderboard();
 
+  /// The last paid cash outs of all players (masked names), newest first.
+  Future<List<RecentPayout>> recentPayouts();
+
   Future<Profile> profile();
 
   /// Links this account to a friend's invite code (once). Both get a bonus
@@ -568,6 +571,45 @@ class DemoRewardsRepository implements RewardsRepository {
   Future<List<GameOffer>> gameOffers() async => [
     for (final o in demoGameOffers) o.withDone(_offerProgress[o.id] ?? 0),
   ];
+
+  @override
+  Future<List<RecentPayout>> recentPayouts() async {
+    final now = _clock();
+    return [
+      for (final w in _withdrawals.where(
+        (w) => w.status == WithdrawalStatus.paid,
+      ))
+        RecentPayout(
+          name: 'p***',
+          usdCents: w.coins ~/ 10,
+          method: w.method,
+          brand: w.brand,
+          paidAt: w.createdAt,
+        ),
+      RecentPayout(
+        name: 'n***',
+        avatar: 'cat',
+        usdCents: 2500,
+        method: PayoutMethod.giftCard,
+        brand: 'amazon',
+        paidAt: now.subtract(const Duration(hours: 3)),
+      ),
+      RecentPayout(
+        name: 'a***',
+        avatar: 'ghost',
+        usdCents: 1000,
+        method: PayoutMethod.paypal,
+        paidAt: now.subtract(const Duration(hours: 9)),
+      ),
+      RecentPayout(
+        name: 'm***',
+        usdCents: 5000,
+        method: PayoutMethod.giftCard,
+        brand: 'google_play',
+        paidAt: now.subtract(const Duration(days: 1, hours: 2)),
+      ),
+    ];
+  }
 
   @override
   Future<List<LeaderRow>> allTimeLeaderboard() async {
@@ -1584,4 +1626,13 @@ class SupabaseRewardsRepository implements RewardsRepository {
   @override
   Future<int> cancelWithdrawal(String id) =>
       _rpc<int>('cancel_withdrawal', {'p_id': id});
+
+  @override
+  Future<List<RecentPayout>> recentPayouts() async {
+    final rows = await _rpc<List<dynamic>>('recent_payouts');
+    return [
+      for (final r in rows)
+        RecentPayout.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  }
 }
