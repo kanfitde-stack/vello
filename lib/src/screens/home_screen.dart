@@ -652,6 +652,7 @@ class _BalanceBlock extends StatelessWidget {
               ],
             ),
           ),
+          if (toNext > 0) _GoalEta(toNext),
           const SizedBox(height: 14),
           Row(
             children: [
@@ -1659,6 +1660,54 @@ class _NoticeState extends State<_Notice> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "~4 days at your pace" next to the goal, from the last 7 days of coins.
+/// Hidden until the player has earned something this week.
+class _GoalEta extends StatefulWidget {
+  const _GoalEta(this.left);
+  final int left;
+
+  @override
+  State<_GoalEta> createState() => _GoalEtaState();
+}
+
+class _GoalEtaState extends State<_GoalEta> {
+  Future<Map<String, int>>? _future;
+  int? _balance;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    if (_future == null || _balance != app.balance) {
+      _balance = app.balance;
+      _future = app.repo.dailyCoins().catchError((_) => <String, int>{});
+    }
+    return FutureBuilder<Map<String, int>>(
+      future: _future,
+      builder: (context, snap) {
+        final days = snap.data == null
+            ? null
+            : daysToGoal(widget.left, snap.data!, DateTime.now());
+        if (days == null || days <= 0) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            days == 1
+                ? s.t('goalEtaSoon')
+                : s.t('goalEta').replaceAll('{n}', '$days'),
+            key: const Key('goal_eta'),
+            style: TextStyle(
+              color: VelloColors.cyan,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        );
+      },
     );
   }
 }

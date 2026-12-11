@@ -827,6 +827,21 @@ String? suggestEmailFix(String email) {
   return best == null ? null : '${email.trim().substring(0, at)}@$best';
 }
 
+/// Days until [left] more coins at the player's pace: the average of the
+/// last 7 UTC days (today included) in [daily], keyed by [utcDayKey].
+/// Null when nothing was earned that week, so there is no pace yet.
+int? daysToGoal(int left, Map<String, int> daily, DateTime now) {
+  if (left <= 0) return 0;
+  final u = now.toUtc();
+  final today = DateTime.utc(u.year, u.month, u.day);
+  var week = 0;
+  for (var i = 0; i < 7; i++) {
+    week += daily[utcDayKey(today.subtract(Duration(days: i)))] ?? 0;
+  }
+  if (week <= 0) return null;
+  return (left * 7 / week).ceil();
+}
+
 const gameOfDayOrder = [
   'tap_rush',
   'memory',

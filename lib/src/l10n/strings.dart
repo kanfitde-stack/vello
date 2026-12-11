@@ -1076,6 +1076,8 @@ class S {
     'activityTitle': ['نشاطك آخر 5 أسابيع', 'Your last 5 weeks'],
     'activeDays': ['{n} من {total} يوم', '{n} of {total} days'],
     'didYouMean': ['تقصد {email}؟', 'Did you mean {email}?'],
+    'goalEta': ['~{n} يوم بسرعتك', '~{n} days at your pace'],
+    'goalEtaSoon': ['بكرة بسرعتك', 'Tomorrow at your pace'],
   };
 
   String t(String key) {

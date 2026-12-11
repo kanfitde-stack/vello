@@ -2565,6 +2565,30 @@ void main() {
     await tester.pump(const Duration(seconds: 40));
     await tester.pumpAndSettle();
   });
+
+  test('days to goal uses the last 7 days as the pace', () {
+    final now = DateTime.utc(2026, 12, 11, 10);
+    String k(int daysAgo) => utcDayKey(now.subtract(Duration(days: daysAgo)));
+    expect(daysToGoal(700, {k(0): 70, k(3): 70}, now), 35);
+    expect(daysToGoal(100, {k(0): 700}, now), 1);
+    expect(daysToGoal(100, {k(8): 700}, now), isNull);
+    expect(daysToGoal(100, {}, now), isNull);
+    expect(daysToGoal(0, {}, now), 0);
+  });
+
+  testWidgets('home shows the days to the cash out goal at your pace', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(700);
+    await state.refresh();
+    await tester.pumpAndSettle();
+    final left = Economy.minWithdrawCoins - 700;
+    expect(
+      find.text('~${(left * 7 / 700).ceil()} days at your pace'),
+      findsOneWidget,
+    );
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {
