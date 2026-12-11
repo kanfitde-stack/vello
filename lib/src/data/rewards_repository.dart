@@ -178,6 +178,9 @@ abstract class RewardsRepository {
   Future<List<AdminPlayer>> adminTopEarners();
   Future<AdminPlayer> adminPlayer(String userId);
   Future<void> adminAdjustCoins(String userId, int amount, String reason);
+
+  /// Saves the owner's private note on a player (empty clears it).
+  Future<void> adminSetNote(String userId, String note);
   Future<void> adminSetConfig(String key, String value);
   Future<List<SupportTicket>> adminTickets();
 
@@ -1016,7 +1019,17 @@ class DemoRewardsRepository implements RewardsRepository {
     balance: _balance,
     games: _gamesPlayed,
     ledger: withLedger ? List.unmodifiable(_ledger) : const [],
+    note: _note,
   );
+
+  String? _note;
+
+  @override
+  Future<void> adminSetNote(String id, String note) async {
+    if (id != userId) throw RewardsException('not_found');
+    final v = note.trim();
+    _note = v.isEmpty ? null : (v.length > 1000 ? v.substring(0, 1000) : v);
+  }
 
   @override
   Future<List<AdminPlayer>> adminTopEarners() async {
@@ -1609,6 +1622,10 @@ class SupabaseRewardsRepository implements RewardsRepository {
         AdminPlayer.fromJson(Map<String, dynamic>.from(r as Map)),
     ];
   }
+
+  @override
+  Future<void> adminSetNote(String userId, String note) =>
+      _rpc<void>('admin_set_note', {'p_user': userId, 'p_note': note});
 
   @override
   Future<AdminPlayer> adminPlayer(String userId) async => AdminPlayer.fromJson(

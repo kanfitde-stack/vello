@@ -826,6 +826,45 @@ class _AdminPlayerScreenState extends State<AdminPlayerScreen> {
     if (mounted) _reload();
   }
 
+  Future<void> _editNote(AdminPlayer p) async {
+    final s = S.of(context);
+    final repo = AppScope.of(context).repo;
+    final messenger = ScaffoldMessenger.of(context);
+    final text = TextEditingController(text: p.note ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(s.t('admNote')),
+        content: TextField(
+          key: const Key('adm_note_field'),
+          controller: text,
+          maxLines: 4,
+          maxLength: 1000,
+          decoration: InputDecoration(hintText: s.t('admNoteHint')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(s.t('cancel')),
+          ),
+          FilledButton(
+            key: const Key('adm_note_save'),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(s.t('save')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await repo.adminSetNote(p.userId, text.text);
+      messenger.showSnackBar(SnackBar(content: Text(s.t('admDoneSaved'))));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(s.error(e))));
+    }
+    if (mounted) _reload();
+  }
+
   Future<void> _ban(AdminPlayer p) async {
     final s = S.of(context);
     final repo = AppScope.of(context).repo;
@@ -898,6 +937,41 @@ class _AdminPlayerScreenState extends State<AdminPlayerScreen> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              Material(
+                color: VelloColors.card,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  key: const Key('adm_note'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _editNote(p),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          VIcons.notePencil,
+                          size: 18,
+                          color: VelloColors.muted,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            p.note ?? s.t('admNoteEmpty'),
+                            style: TextStyle(
+                              color: p.note == null
+                                  ? VelloColors.muted
+                                  : VelloColors.text,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               for (final e in p.ledger)

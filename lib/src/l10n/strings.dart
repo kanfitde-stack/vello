@@ -1005,6 +1005,12 @@ class S {
     ],
     'monthLineFirst': ['هالشهر {now}', 'This month {now}'],
     'quickOffers': ['تخلص بأسبوع', 'Done in a week'],
+    'admNote': ['ملاحظة خاصة', 'Private note'],
+    'admNoteHint': ['مثلاً: تأكدت منه، شخص حقيقي', 'e.g. checked, real person'],
+    'admNoteEmpty': [
+      'أضف ملاحظة خاصة (اللاعب ما يشوفها)',
+      'Add a private note (the player never sees it)',
+    ],
   };
 
   String t(String key) {

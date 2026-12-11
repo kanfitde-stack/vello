@@ -2035,6 +2035,43 @@ void main() {
       );
     }
   });
+  test('admin note: saved trimmed, empty clears (demo)', () async {
+    final repo = DemoRewardsRepository();
+    await repo.adminSetNote(repo.userId, '  checked, real person ');
+    expect((await repo.adminPlayer(repo.userId)).note, 'checked, real person');
+    await repo.adminSetNote(repo.userId, '   ');
+    expect((await repo.adminPlayer(repo.userId)).note, isNull);
+    expect(
+      () => repo.adminSetNote('someone-else', 'x'),
+      throwsA(isA<RewardsException>()),
+    );
+  });
+
+  testWidgets('owner writes a private note on a player', (tester) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(2000);
+    await state.refresh();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open_admin')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_tab_players')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('adm_top_0')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('the player never sees it'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('adm_note')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('adm_note_field')),
+      'watch offers',
+    );
+    await tester.tap(find.byKey(const Key('adm_note_save')));
+    await tester.pumpAndSettle();
+    expect(find.text('watch offers'), findsOneWidget);
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {

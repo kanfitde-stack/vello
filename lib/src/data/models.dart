@@ -605,8 +605,12 @@ class AdminPlayer {
     this.games = 0,
     this.ledger = const [],
     this.todayCoins = 0,
+    this.note,
   });
   final String userId;
+
+  /// Owner's private note on this player.
+  final String? note;
 
   /// Coins earned today (top earners list only).
   final int todayCoins;
@@ -630,6 +634,7 @@ class AdminPlayer {
     balance: (m['balance'] as num?)?.toInt() ?? 0,
     games: (m['games'] as num?)?.toInt() ?? 0,
     todayCoins: (m['today_coins'] as num?)?.toInt() ?? 0,
+    note: m['note'] as String?,
     ledger: [
       for (final r in (m['ledger'] as List?) ?? const [])
         LedgerEntry.fromMap(Map<String, dynamic>.from(r as Map)),

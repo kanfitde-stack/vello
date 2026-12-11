@@ -123,5 +123,6 @@ abstract final class VIcons {
   static const heart = IconData(0xe2a8, fontFamily: 'PhosphorRegular');
   static const shareFatFill = IconData(0xed52, fontFamily: 'PhosphorFill');
   static const x = IconData(0xe4f6, fontFamily: 'PhosphorRegular');
+  static const notePencil = IconData(0xe34c, fontFamily: 'PhosphorRegular');
   static const downloadSimple = IconData(0xe20c, fontFamily: 'PhosphorRegular');
 }
