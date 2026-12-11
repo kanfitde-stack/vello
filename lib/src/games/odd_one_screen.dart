@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
-import '../state/app_state.dart';
 import '../theme.dart';
+import 'feel.dart';
 import 'round_frame.dart';
 import 'timed_round.dart';
 
@@ -90,16 +89,15 @@ class OddOneScreenState extends State<OddOneScreen>
 
   void tapTile(int i) {
     if (!running) return;
-    final vibrate = AppScope.of(context).pref('vibration');
     setState(() {
       if (logic.tap(i)) {
         score += 1;
         _wrong = null;
-        if (vibrate) HapticFeedback.selectionClick();
+        feel(context, Feel.tap);
       } else {
         _wrong = i;
         _flashTicks = 2;
-        if (vibrate) HapticFeedback.heavyImpact();
+        feel(context, Feel.bad);
       }
     });
   }

@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
-import '../state/app_state.dart';
 import '../theme.dart';
+import 'feel.dart';
 import 'round_frame.dart';
 import 'timed_round.dart';
 
@@ -103,18 +102,17 @@ class PatternScreenState extends State<PatternScreen>
   void tapTile(int tile) {
     if (!running || showing) return;
     final result = logic.tap(tile);
-    final vibrate = AppScope.of(context).pref('vibration');
     setState(() {
       _flash = tile;
       switch (result) {
         case PatternTap.right:
-          if (vibrate) HapticFeedback.selectionClick();
+          feel(context, Feel.tap);
         case PatternTap.done:
-          if (vibrate) HapticFeedback.mediumImpact();
+          feel(context, Feel.good);
           score += logic.pointsForSequence;
           _play(logic.seq.length + 1);
         case PatternTap.wrong:
-          if (vibrate) HapticFeedback.heavyImpact();
+          feel(context, Feel.bad);
           _wrong = tile;
           _play(PatternLogic.startLength);
       }

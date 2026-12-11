@@ -1028,8 +1028,9 @@ class _MissionRow extends StatelessWidget {
     final s = S.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final got = await AppScope.of(context).run((r) => r.claimMission(m.id));
-    if (got > 0)
+    if (got > 0) {
       messenger.showSnackBar(SnackBar(content: Text('+$got ${s.t('coins')}')));
+    }
   }
 
   @override

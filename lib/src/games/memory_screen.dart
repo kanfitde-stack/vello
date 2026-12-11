@@ -80,8 +80,9 @@ class _MemoryScreenState extends State<MemoryScreen> {
   }
 
   Future<void> _flip(int index) async {
-    if (_busy || _over || _matched.contains(index) || _open.contains(index))
+    if (_busy || _over || _matched.contains(index) || _open.contains(index)) {
       return;
+    }
     setState(() => _open.add(index));
     if (_open.length < 2) return;
 

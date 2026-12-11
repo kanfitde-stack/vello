@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import 'challenge_button.dart';
+import 'feel.dart';
 import 'how_to.dart';
 import 'stack_logic.dart';
 
@@ -127,22 +127,17 @@ class StackScreenState extends State<StackScreen> {
       width: _width,
       left: moverLeft,
     );
-    final app = AppScope.of(context);
     setState(() {
       score += d.points;
       _flashUntil = _ticks + 12;
       if (d.missed) {
         _flash = 'missed';
-        if (app.pref('vibration')) HapticFeedback.heavyImpact();
+        feel(context, Feel.bad);
         _newTower();
         return;
       }
       _flash = d.perfect ? 'perfect' : null;
-      if (app.pref('vibration')) {
-        d.perfect
-            ? HapticFeedback.mediumImpact()
-            : HapticFeedback.selectionClick();
-      }
+      feel(context, d.perfect ? Feel.good : Feel.tap);
       _tower.add(_Block(d.left, d.width));
       _spawn();
     });

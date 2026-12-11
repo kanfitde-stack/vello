@@ -32,8 +32,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _finish() async {
     await AppScope.of(context).completeOnboarding();
-    if (mounted)
+    if (mounted) {
       context.go(AppScope.of(context).needsLogin ? '/login' : '/home');
+    }
   }
 
   @override

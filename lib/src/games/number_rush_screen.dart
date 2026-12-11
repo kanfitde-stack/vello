@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
-import '../state/app_state.dart';
 import '../theme.dart';
+import 'feel.dart';
 import 'round_frame.dart';
 import 'timed_round.dart';
 
@@ -90,16 +89,15 @@ class NumberRushScreenState extends State<NumberRushScreen>
   void tapNumber(int n) {
     if (!running) return;
     final result = logic.tap(n);
-    final vibrate = AppScope.of(context).pref('vibration');
     setState(() {
       score += logic.points(result);
       switch (result) {
         case RushTap.right:
-          if (vibrate) HapticFeedback.selectionClick();
+          feel(context, Feel.tap);
         case RushTap.cleared:
-          if (vibrate) HapticFeedback.mediumImpact();
+          feel(context, Feel.good);
         case RushTap.wrong:
-          if (vibrate) HapticFeedback.heavyImpact();
+          feel(context, Feel.bad);
           _wrong = n;
           _flashTicks = 2;
       }

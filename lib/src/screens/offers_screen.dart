@@ -682,10 +682,11 @@ class _OfferDetailScreenState extends State<OfferDetailScreen> {
       final coins = repo.completeNextOfferStep(widget.offerId);
       await app.refresh();
       await _load();
-      if (coins > 0)
+      if (coins > 0) {
         messenger.showSnackBar(
           SnackBar(content: Text('+$coins ${s.t('coins')}')),
         );
+      }
       return;
     }
     // Production: open the provider's tracking link for this offer (it sends

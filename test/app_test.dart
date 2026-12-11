@@ -2503,6 +2503,43 @@ void main() {
     expect(tester.widget<TextField>(field).controller!.text, 'me@gmail.com');
     expect(find.byKey(const Key('email_fix')), findsNothing);
   });
+
+  testWidgets(
+    'game sounds: a right tap clicks, a wrong tap does not; off is silent',
+    (tester) async {
+      final sounds = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemSound.play') sounds.add(call.arguments);
+          return null;
+        },
+      );
+      final state = await pumpApp(tester);
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .push('/play/odd-one');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.byKey(const Key('odd_tile')));
+      await tester.pump();
+      expect(sounds, ['SystemSoundType.click']);
+      final wrong = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('tile_'),
+      );
+      await tester.tap(wrong.first);
+      await tester.pump();
+      expect(sounds.length, 1);
+      await state.setPref('sounds', false);
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('odd_tile')));
+      await tester.pump();
+      expect(sounds.length, 1);
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+    },
+  );
 }
 
 class _FlakyRepo extends DemoRewardsRepository {

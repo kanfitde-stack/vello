@@ -1,12 +1,11 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
 import '../l10n/strings.dart';
-import '../state/app_state.dart';
 import '../theme.dart';
+import 'feel.dart';
 import 'round_frame.dart';
 import 'timed_round.dart';
 
@@ -88,9 +87,7 @@ class QuickMathScreenState extends State<QuickMathScreen>
   void answer(bool saysTrue) {
     if (!running) return;
     final ok = saysTrue == problem.isTrue;
-    if (AppScope.of(context).pref('vibration')) {
-      ok ? HapticFeedback.selectionClick() : HapticFeedback.heavyImpact();
-    }
+    feel(context, ok ? Feel.tap : Feel.bad);
     setState(() {
       if (ok) {
         _right++;

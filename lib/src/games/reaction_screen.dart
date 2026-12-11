@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
-import '../state/app_state.dart';
 import '../theme.dart';
+import 'feel.dart';
 import 'round_frame.dart';
 import 'timed_round.dart';
 
@@ -90,19 +89,18 @@ class ReactionScreenState extends State<ReactionScreen>
 
   void tap() {
     if (!running) return;
-    final vibrate = AppScope.of(context).pref('vibration');
     setState(() {
       switch (phase) {
         case ReactionPhase.wait:
           phase = ReactionPhase.early;
           _phaseTicks = 0;
-          if (vibrate) HapticFeedback.heavyImpact();
+          feel(context, Feel.bad);
         case ReactionPhase.go:
           lastMs = _phaseTicks * ReactionScreen.tick.inMilliseconds;
           score += ReactionScreen.pointsFor(lastMs!);
           phase = ReactionPhase.hit;
           _phaseTicks = 0;
-          if (vibrate) HapticFeedback.mediumImpact();
+          feel(context, Feel.good);
         default:
           break;
       }

@@ -889,8 +889,9 @@ class _AdminPlayerScreenState extends State<AdminPlayerScreen> {
         builder: (context, snap) {
           if (snap.hasError) return Center(child: Text(s.error(snap.error!)));
           final p = snap.data;
-          if (p == null)
+          if (p == null) {
             return const Center(child: CircularProgressIndicator());
+          }
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [

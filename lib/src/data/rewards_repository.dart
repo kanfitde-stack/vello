@@ -527,8 +527,9 @@ class DemoRewardsRepository implements RewardsRepository {
 
   @override
   Future<void> afterAdWatched() async {
-    if (_adsToday() >= Economy.adsPerDay)
+    if (_adsToday() >= Economy.adsPerDay) {
       throw RewardsException('daily_ad_limit');
+    }
     _add(Economy.coinsPerAd, CoinSource.ad);
     if (_lastSpin != null && _sameDay(_lastSpin!, _clock())) _adsAfterSpin++;
   }
