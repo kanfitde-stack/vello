@@ -885,8 +885,8 @@ class S {
     ],
     'ach_all_games': ['جرّبت كل شي', 'Tried them all'],
     'ach_all_games_d': [
-      'سجّل نقاط في كل الألعاب التسع',
-      'Score in all 9 games',
+      'سجّل نقاط في 9 ألعاب مختلفة',
+      'Score in 9 different games',
     ],
     'newTag': ['جديد', 'New'],
     'chaseTop': [
@@ -1048,6 +1048,16 @@ class S {
     'inviteNudge': [
       'ادعُ صديق وتاخذون 200 عملة أنت وهو',
       'Invite a friend and you both get 200 coins',
+    ],
+    'oddOne': ['الشاذ', 'Odd One Out'],
+    'oddOneDesc': [
+      'لاقِ المربع اللي لونه مختلف. 30 ثانية.',
+      'Spot the tile with the different shade. 30 seconds.',
+    ],
+    'oddFind': ['أي مربع لونه مختلف؟', 'Which tile is different?'],
+    'howto_odd_one': [
+      'كل المربعات نفس اللون إلا واحد أفتح شوي. اضغطه = نقطة. كل ما لقيت، تكبر اللوحة ويصعب الفرق.',
+      'Every tile is the same colour except one a little lighter. Tap it for 1 point. Each find makes the grid bigger and the difference smaller.',
     ],
   };
 

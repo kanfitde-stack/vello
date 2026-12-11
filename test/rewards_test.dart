@@ -273,9 +273,9 @@ void main() {
     );
   });
 
-  test('all_games achievement needs a score in every game', () async {
+  test('all_games achievement needs a score in 9 different games', () async {
     final repo = DemoRewardsRepository();
-    for (final g in gamesCatalog.skip(1)) {
+    for (final g in gamesCatalog.skip(2)) {
       final id = await repo.startGame(g.id);
       await repo.finishGame(id, 5);
     }
@@ -283,7 +283,7 @@ void main() {
     final id = await repo.startGame(gamesCatalog.first.id);
     await repo.finishGame(id, 5);
     expect(await repo.claimAchievement('all_games'), 75);
-    expect(gamesCatalog.length, 9);
+    expect(gamesCatalog.length, 10);
   });
 
   test('weekChangePercent and demo weekCompare', () async {

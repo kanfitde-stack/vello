@@ -16,6 +16,7 @@ import 'package:vello/src/games/quick_math_screen.dart';
 import 'package:vello/src/games/reaction_screen.dart';
 import 'package:vello/src/games/pattern_screen.dart';
 import 'package:vello/src/games/number_rush_screen.dart';
+import 'package:vello/src/games/odd_one_screen.dart';
 import 'package:vello/src/data/economy.dart';
 import 'package:vello/src/data/games_catalog.dart';
 import 'package:vello/src/data/models.dart';
@@ -2301,6 +2302,50 @@ void main() {
     await tester.tap(nudge);
     await tester.pumpAndSettle();
     expect(find.text('Invite friends'), findsWidgets);
+  });
+
+  test('odd one: right tap scores and grows the grid, wrong tap does not', () {
+    final l = OddOneLogic(Random(3));
+    expect(l.side, 2);
+    expect(l.gap, closeTo(0.20, 1e-9));
+    final wrong = (l.odd + 1) % l.tiles;
+    expect(l.tap(wrong), isFalse);
+    expect(l.found, 0);
+    for (var i = 0; i < 3; i++) {
+      expect(l.tap(l.odd), isTrue);
+    }
+    expect(l.found, 3);
+    expect(l.side, 3);
+    expect(l.gap, lessThan(0.20));
+    expect(l.odd, lessThan(l.tiles));
+    l.found = 100;
+    expect(l.side, OddOneLogic.maxSide);
+    expect(l.gap, 0.05);
+  });
+
+  testWidgets('odd one out: tapping the odd tile scores a point', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .push('/play/odd-one');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('odd_grid_2')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('odd_tile')));
+    await tester.pump();
+    expect(find.text('Score: 1'), findsOneWidget);
+    final other = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('tile_'),
+    );
+    await tester.tap(other.first);
+    await tester.pump();
+    expect(find.text('Score: 1'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(find.text('Round over'), findsOneWidget);
   });
 }
 

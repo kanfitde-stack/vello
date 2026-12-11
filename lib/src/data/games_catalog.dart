@@ -104,6 +104,14 @@ const gamesCatalog = <GameInfo>[
     icon: VIcons.listNumbersFill,
     color: Color(0xFFB0368F),
     route: '/play/number-rush',
+  ),
+  GameInfo(
+    id: 'odd_one',
+    titleKey: 'oddOne',
+    descKey: 'oddOneDesc',
+    icon: VIcons.eyeFill,
+    color: Color(0xFF2F6BFF),
+    route: '/play/odd-one',
     isNew: true,
   ),
 ];
