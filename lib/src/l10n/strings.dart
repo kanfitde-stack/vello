@@ -1016,6 +1016,12 @@ class S {
     'unitH': ['س', 'h'],
     'unitM': ['د', 'm'],
     'replayTour': ['شوف جولة التعريف مرة ثانية', 'Show the welcome tour again'],
+    'prizeChances': ['فرص الجوائز', 'Prize chances'],
+    'prizeChancesSub': [
+      'السيرفر يختار الجائزة بهذي النسب بالضبط، لكل لفّة.',
+      'The server picks every prize with exactly these chances.',
+    ],
+    'weekRankHome': ['ترتيبك هالأسبوع #{r}', 'You are #{r} this week'],
   };
 
   String t(String key) {

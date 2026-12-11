@@ -46,6 +46,12 @@ class Economy {
   static const spinCoins = <int>[5, 10, 15, 20, 30, 50, 100, 500];
   static const spinWeights = <int>[30, 25, 18, 12, 8, 4, 2, 1];
 
+  /// Chance of each spin prize in percent (same order as [spinCoins]).
+  static List<double> spinChances() {
+    final total = spinWeights.fold(0, (a, b) => a + b);
+    return [for (final w in spinWeights) w * 100 / total];
+  }
+
   /// Slot for a roll in [0, 100). Used by demo mode.
   static int pickSpinSlot(double roll) {
     var left = roll;

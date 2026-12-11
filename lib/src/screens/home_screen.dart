@@ -66,6 +66,7 @@ class HomeScreen extends StatelessWidget {
               const _StreakRisk(),
               const _PlayAgain(),
               const _YesterdayRecap(),
+              const _WeekRank(),
               // Stories row: daily bonus + games.
               SizedBox(
                 height: 98,
@@ -180,6 +181,58 @@ class HomeScreen extends StatelessWidget {
       SnackBar(
         content: Text(got > 0 ? '+$got ${s.t('coins')}' : s.t('claimed')),
       ),
+    );
+  }
+}
+
+/// Where the player stands on this week's board, one tap from it.
+class _WeekRank extends StatelessWidget {
+  const _WeekRank();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    return FutureBuilder<List<LeaderRow>>(
+      key: ValueKey(app.balance),
+      future: app.repo.weeklyLeaderboard().catchError((_) => <LeaderRow>[]),
+      builder: (context, snap) {
+        final me = (snap.data ?? const <LeaderRow>[])
+            .where((r) => r.isMe)
+            .firstOrNull;
+        if (me == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Material(
+            color: VelloColors.card,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              key: const Key('week_rank'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => context.push('/leaderboard'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    Icon(VIcons.trophyFill, color: VelloColors.gold, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        s.t('weekRankHome').replaceAll('{r}', '${me.rank}'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    CoinAmount(me.coins, size: 14, weight: FontWeight.w800),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

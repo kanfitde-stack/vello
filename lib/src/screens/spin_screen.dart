@@ -127,12 +127,76 @@ class SpinScreenState extends State<SpinScreen>
     }
   }
 
+  void _showOdds(BuildContext context) {
+    final s = S.of(context);
+    final chances = Economy.spinChances();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: VelloColors.card,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            key: const Key('odds_sheet'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.t('prizeChances'),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                s.t('prizeChancesSub'),
+                style: TextStyle(color: VelloColors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 14),
+              for (var i = 0; i < Economy.spinCoins.length; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      CoinAmount(
+                        Economy.spinCoins[i],
+                        size: 16,
+                        weight: FontWeight.w800,
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${chances[i] % 1 == 0 ? chances[i].toInt() : chances[i].toStringAsFixed(1)}%',
+                        key: Key('odds_$i'),
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final canSpin = _available == true && result == null && !_busy;
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('luckySpin'))),
+      appBar: AppBar(
+        title: Text(s.t('luckySpin')),
+        actions: [
+          IconButton(
+            key: const Key('spin_odds'),
+            tooltip: s.t('prizeChances'),
+            icon: const Icon(VIcons.question),
+            onPressed: () => _showOdds(context),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),

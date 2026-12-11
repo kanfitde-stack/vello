@@ -2114,6 +2114,40 @@ void main() {
     expect(state.seenOnboarding, isFalse);
     expect(find.byType(OnboardingScreen), findsOneWidget);
   });
+  test('spin chances match the weights and add up to 100%', () {
+    final c = Economy.spinChances();
+    expect(c.length, Economy.spinCoins.length);
+    expect(c.first, 30);
+    expect(c.last, 1);
+    expect(c.fold(0.0, (a, b) => a + b), closeTo(100, 1e-9));
+  });
+
+  testWidgets('lucky spin shows the prize chances', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('story_spin')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('spin_odds')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('odds_sheet')), findsOneWidget);
+    expect(find.text('30%'), findsOneWidget);
+    expect(find.text('1%'), findsOneWidget);
+  });
+
+  testWidgets('home shows this week\'s rank and opens the board', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(500);
+    await state.refresh();
+    await tester.pumpAndSettle();
+    final rank = find.byKey(const Key('week_rank'));
+    await tester.ensureVisible(rank);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('this week'), findsWidgets);
+    await tester.tap(rank);
+    await tester.pumpAndSettle();
+    expect(find.text('Top players this week'), findsWidgets);
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {
