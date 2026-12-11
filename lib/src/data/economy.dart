@@ -15,6 +15,9 @@ class Economy {
   /// Max coins all games together can award per day.
   static const int dailyGameCap = 300;
 
+  /// Extra coins for finishing all of today's missions (server: claim_mission).
+  static const int allMissionsBonus = 20;
+
   /// Rewarded video ads.
   static const int coinsPerAd = 5;
   static const int adsPerDay = 10;

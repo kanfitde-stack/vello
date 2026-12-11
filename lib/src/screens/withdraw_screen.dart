@@ -196,6 +196,17 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                 ),
             ],
           ),
+          if (enough)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                s
+                    .t('balanceAfter')
+                    .replaceAll('{n}', formatCoins(balance - _coins)),
+                key: const Key('balance_after'),
+                style: TextStyle(color: VelloColors.muted, fontSize: 12),
+              ),
+            ),
           const SizedBox(height: 20),
           TextField(
             key: const Key('email'),

@@ -797,10 +797,48 @@ class _Missions extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               for (final m in list) _MissionRow(m),
+              _AllMissionsBonus(done: list.every((m) => m.claimed)),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// "Finish all 3: +20". Turns into a tick once collected.
+class _AllMissionsBonus extends StatelessWidget {
+  const _AllMissionsBonus({required this.done});
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Padding(
+      key: const Key('missions_all'),
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        children: [
+          Icon(
+            done ? VIcons.checkCircleFill : VIcons.giftFill,
+            size: 18,
+            color: done ? VelloColors.green : VelloColors.gold,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              s
+                  .t(done ? 'missionsAllDone' : 'missionsAll')
+                  .replaceAll('{n}', '${Economy.allMissionsBonus}'),
+              style: TextStyle(
+                color: done ? VelloColors.green : VelloColors.muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

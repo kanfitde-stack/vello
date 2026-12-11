@@ -1001,6 +1001,26 @@ void main() {
     );
   });
 
+  testWidgets(
+    'home explains the all-missions bonus; store shows balance after',
+    (tester) async {
+      final state = await pumpApp(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('missions_all')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Finish all 3 for +20 extra'), findsOneWidget);
+      (state.repo as DemoRewardsRepository).debugCredit(12000);
+      await state.refresh();
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Withdraw'));
+      await tester.pumpAndSettle();
+      expect(find.text('Balance after: 2,000 coins'), findsOneWidget);
+    },
+  );
+
   testWidgets('owner tools: broadcast, promo, adjust a player', (tester) async {
     final state = await pumpApp(tester);
     await tester.tap(find.text('Profile'));

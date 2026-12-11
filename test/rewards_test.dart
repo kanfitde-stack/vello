@@ -82,6 +82,23 @@ void main() {
       expect(earn.progress, 60);
     });
 
+    test('finishing all missions pays the bonus once', () async {
+      for (var i = 0; i < 3; i++) {
+        final id = await repo.startGame('tap_rush');
+        await repo.finishGame(id, 100);
+      }
+      await repo.afterAdWatched();
+      await repo.afterAdWatched();
+      repo.debugCredit(100);
+      expect(await repo.claimMission('play_3'), 15);
+      expect(await repo.claimMission('ads_2'), 10);
+      expect(
+        await repo.claimMission('earn_100'),
+        20 + Economy.allMissionsBonus,
+      );
+      expect(await repo.claimMission('earn_100'), 0);
+    });
+
     test('withdrawal rules', () async {
       repo.debugCredit(12000);
 

@@ -908,6 +908,15 @@ class S {
     'saveOffer': ['احفظ العرض', 'Save offer'],
     'unsaveOffer': ['شيله من المحفوظة', 'Remove from saved'],
     'savedOffers': ['المحفوظة', 'Saved'],
+    'missionsAll': [
+      'خلّص المهام الثلاث وخذ +{n} زيادة',
+      'Finish all 3 for +{n} extra',
+    ],
+    'missionsAllDone': [
+      'خذت مكافأة المهام +{n} اليوم',
+      'All missions done: +{n} collected',
+    ],
+    'balanceAfter': ['رصيدك بعد السحب: {n} عملة', 'Balance after: {n} coins'],
   };
 
   String t(String key) {

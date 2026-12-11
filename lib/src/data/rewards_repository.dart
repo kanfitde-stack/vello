@@ -419,6 +419,13 @@ class DemoRewardsRepository implements RewardsRepository {
     if (m == null || !m.ready) return 0;
     _missionsClaimed.add('$id:$_todayKey');
     _add(m.coins, CoinSource.daily, 'mission:$id');
+    final all = Economy.missions.every(
+      (x) => _missionsClaimed.contains('${x.$1}:$_todayKey'),
+    );
+    if (all && _missionsClaimed.add('all:$_todayKey')) {
+      _add(Economy.allMissionsBonus, CoinSource.daily, 'missions_all');
+      return m.coins + Economy.allMissionsBonus;
+    }
     return m.coins;
   }
 
