@@ -779,6 +779,54 @@ int activityLevel(int coins) => switch (coins) {
   _ => 4,
 };
 
+/// Mail domains most players use; a near miss is most likely a typo.
+const commonMailDomains = [
+  'gmail.com',
+  'hotmail.com',
+  'outlook.com',
+  'yahoo.com',
+  'icloud.com',
+  'live.com',
+];
+
+int _editDistance(String a, String b) {
+  var prev = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      cur[j] = [
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + cost,
+      ].reduce((x, y) => x < y ? x : y);
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/// The address with its domain fixed when it is one or two letters away
+/// from a common one (gmial.com -> gmail.com), else null. Payouts sent to
+/// a mistyped address are lost, so the cash out screen offers this fix.
+String? suggestEmailFix(String email) {
+  final e = email.trim().toLowerCase();
+  final at = e.lastIndexOf('@');
+  if (at <= 0 || at == e.length - 1) return null;
+  final domain = e.substring(at + 1);
+  if (commonMailDomains.contains(domain)) return null;
+  String? best;
+  var bestD = 3;
+  for (final d in commonMailDomains) {
+    final dist = _editDistance(domain, d);
+    if (dist < bestD) {
+      bestD = dist;
+      best = d;
+    }
+  }
+  return best == null ? null : '${email.trim().substring(0, at)}@$best';
+}
+
 const gameOfDayOrder = [
   'tap_rush',
   'memory',

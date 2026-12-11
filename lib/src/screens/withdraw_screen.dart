@@ -211,6 +211,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
           TextField(
             key: const Key('email'),
             controller: _email,
+            onChanged: (_) => setState(() {}),
             keyboardType: TextInputType.emailAddress,
             decoration: InputDecoration(
               labelText: _reward.method == PayoutMethod.paypal
@@ -219,6 +220,28 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
               prefixIcon: const Icon(VIcons.at),
             ),
           ),
+          if (suggestEmailFix(_email.text) case final fix?)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const Key('email_fix'),
+                onPressed: () => setState(() {
+                  _email.text = fix;
+                  _email.selection = TextSelection.collapsed(
+                    offset: fix.length,
+                  );
+                }),
+                icon: const Icon(VIcons.pencilSimple, size: 18),
+                style: TextButton.styleFrom(
+                  foregroundColor: VelloColors.cyan,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                ),
+                label: Text(
+                  s.t('didYouMean').replaceAll('{email}', '\u2066$fix\u2069'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(

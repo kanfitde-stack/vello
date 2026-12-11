@@ -1070,6 +1070,7 @@ class S {
     ],
     'activityTitle': ['نشاطك آخر 5 أسابيع', 'Your last 5 weeks'],
     'activeDays': ['{n} من {total} يوم', '{n} of {total} days'],
+    'didYouMean': ['تقصد {email}؟', 'Did you mean {email}?'],
   };
 
   String t(String key) {

@@ -2473,6 +2473,36 @@ void main() {
     expect(find.text('1 of $activityDays days'), findsOneWidget);
     expect(find.byKey(Key('day_${utcDayKey(DateTime.now())}')), findsOneWidget);
   });
+
+  test('email typo fix suggests the common domain', () {
+    expect(suggestEmailFix('sara@gmial.com'), 'sara@gmail.com');
+    expect(suggestEmailFix('Sara@hotmial.com'), 'Sara@hotmail.com');
+    expect(suggestEmailFix('a@yaho.com'), 'a@yahoo.com');
+    expect(suggestEmailFix('a@gmail.con'), 'a@gmail.com');
+    expect(suggestEmailFix('a@gmail.com'), isNull);
+    expect(suggestEmailFix('a@company.de'), isNull);
+    expect(suggestEmailFix('no-at-sign'), isNull);
+    expect(suggestEmailFix('a@'), isNull);
+  });
+
+  testWidgets('cash out offers to fix a mistyped email', (tester) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(10000);
+    await state.refresh();
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/withdraw');
+    await tester.pumpAndSettle();
+    final field = find.byKey(const Key('email'));
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'me@gmial.com');
+    await tester.pumpAndSettle();
+    final fix = find.byKey(const Key('email_fix'));
+    expect(fix, findsOneWidget);
+    await tester.ensureVisible(fix);
+    await tester.tap(fix);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, 'me@gmail.com');
+    expect(find.byKey(const Key('email_fix')), findsNothing);
+  });
 }
 
 class _FlakyRepo extends DemoRewardsRepository {
