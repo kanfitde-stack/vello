@@ -1986,7 +1986,7 @@ void main() {
     await state.refresh();
     await tester.tap(find.text('Wallet'));
     await tester.pumpAndSettle();
-    expect(find.text('This month \$0.30'), findsOneWidget);
+    expect(find.text('This month \u2066\$0.30\u2069'), findsOneWidget);
   });
 
   testWidgets('quick offers filter; finished offers move to the end', (

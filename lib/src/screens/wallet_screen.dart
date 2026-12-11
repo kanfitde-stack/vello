@@ -753,8 +753,9 @@ class _MonthLine extends StatelessWidget {
       builder: (context, snap) {
         final (now, before) = snap.data ?? (0, 0);
         if (now == 0 && before == 0) return const SizedBox.shrink();
+        // LTR isolate keeps "$0.15" from flipping to "0.15$" in Arabic.
         String usd(int c) =>
-            '\u0024${Economy.coinsToUsd(c).toStringAsFixed(2)}';
+            '\u2066\u0024${Economy.coinsToUsd(c).toStringAsFixed(2)}\u2069';
         return Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(
