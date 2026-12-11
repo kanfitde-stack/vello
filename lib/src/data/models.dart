@@ -760,6 +760,25 @@ bool boostActive(Map<String, String> config, DateTime now) {
 }
 
 /// Same order and start date as the server's _game_of_day().
+/// Days shown in the profile's activity calendar (5 weeks).
+const activityDays = 35;
+
+/// UTC date key used by the activity calendar, e.g. 2026-12-11.
+String utcDayKey(DateTime t) {
+  final u = t.toUtc();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${u.year}-${two(u.month)}-${two(u.day)}';
+}
+
+/// Shade of a calendar day: 0 = nothing earned, 4 = a big day.
+int activityLevel(int coins) => switch (coins) {
+  <= 0 => 0,
+  < 50 => 1,
+  < 150 => 2,
+  < 400 => 3,
+  _ => 4,
+};
+
 const gameOfDayOrder = [
   'tap_rush',
   'memory',

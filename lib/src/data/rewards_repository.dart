@@ -77,6 +77,10 @@ abstract class RewardsRepository {
   /// Coins earned this calendar month (UTC) and the month before.
   Future<(int, int)> monthCompare();
 
+  /// Coins earned per UTC day over the last [activityDays] days, keyed by
+  /// [utcDayKey]. Cash outs and adjustments excluded; empty days left out.
+  Future<Map<String, int>> dailyCoins();
+
   /// Public card of a player on the board, or null if not found.
   Future<PlayerCard?> playerCard(String handle);
 
@@ -649,6 +653,28 @@ class DemoRewardsRepository implements RewardsRepository {
       }
     }
     return (thisMonth, lastMonth);
+  }
+
+  @override
+  Future<Map<String, int>> dailyCoins() async {
+    final today = _clock().toUtc();
+    final from = DateTime.utc(
+      today.year,
+      today.month,
+      today.day,
+    ).subtract(const Duration(days: activityDays - 1));
+    final out = <String, int>{};
+    for (final e in _ledger) {
+      if (e.amount <= 0 ||
+          e.source == CoinSource.withdrawal ||
+          e.source == CoinSource.adjustment ||
+          e.createdAt.toUtc().isBefore(from)) {
+        continue;
+      }
+      final k = utcDayKey(e.createdAt);
+      out[k] = (out[k] ?? 0) + e.amount;
+    }
+    return out;
   }
 
   @override
@@ -1841,6 +1867,12 @@ class SupabaseRewardsRepository implements RewardsRepository {
     final m = await _db.rpc('player_card', params: {'p_handle': handle});
     if (m == null) return null;
     return PlayerCard.fromJson(Map<String, dynamic>.from(m as Map));
+  }
+
+  @override
+  Future<Map<String, int>> dailyCoins() async {
+    final m = Map<String, dynamic>.from(await _db.rpc('my_daily_coins') as Map);
+    return {for (final e in m.entries) e.key: (e.value as num).toInt()};
   }
 
   @override

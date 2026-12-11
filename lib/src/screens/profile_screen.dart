@@ -191,6 +191,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 const _GameStats(),
+                const _ActivityCalendar(),
                 const SizedBox(height: 16),
                 const Divider(),
                 Padding(
@@ -685,6 +686,116 @@ class _EditProfileState extends State<_EditProfile> {
 }
 
 /// Rounds and best score per game, most played first.
+/// Last 5 weeks as a grid of days, darker pink on days with more coins.
+/// Oldest day top left, today bottom right with a ring.
+class _ActivityCalendar extends StatefulWidget {
+  const _ActivityCalendar();
+
+  @override
+  State<_ActivityCalendar> createState() => _ActivityCalendarState();
+}
+
+class _ActivityCalendarState extends State<_ActivityCalendar> {
+  Future<Map<String, int>>? _future;
+  int? _balance;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final app = AppScope.of(context);
+    // Reload when coins change; the old grid stays up meanwhile so the
+    // page does not jump.
+    if (_future == null || _balance != app.balance) {
+      _balance = app.balance;
+      _future = app.repo.dailyCoins().catchError((_) => <String, int>{});
+    }
+    return FutureBuilder<Map<String, int>>(
+      future: _future,
+      builder: (context, snap) {
+        final data = snap.data;
+        if (data == null) return const SizedBox.shrink();
+        final now = DateTime.now().toUtc();
+        final today = DateTime.utc(now.year, now.month, now.day);
+        final days = [
+          for (var i = activityDays - 1; i >= 0; i--)
+            today.subtract(Duration(days: i)),
+        ];
+        final active = days.where((d) => (data[utcDayKey(d)] ?? 0) > 0);
+        final fmt = DateFormat.MMMd(s.lang);
+        return Padding(
+          key: const Key('activity_cal'),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      s.t('activityTitle'),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    s
+                        .t('activeDays')
+                        .replaceAll('{n}', '${active.length}')
+                        .replaceAll('{total}', '$activityDays'),
+                    key: const Key('active_days'),
+                    style: TextStyle(color: VelloColors.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: 7,
+                shrinkWrap: true,
+                mainAxisSpacing: 5,
+                crossAxisSpacing: 5,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  for (final d in days)
+                    () {
+                      final coins = data[utcDayKey(d)] ?? 0;
+                      final level = activityLevel(coins);
+                      final isToday = d == today;
+                      return Tooltip(
+                        message: '${fmt.format(d)}: ${formatCoins(coins)}',
+                        child: Container(
+                          key: Key('day_${utcDayKey(d)}'),
+                          decoration: BoxDecoration(
+                            color: level == 0
+                                ? VelloColors.cardHigh
+                                : VelloColors.pink.withValues(
+                                    alpha: const <double>[
+                                      0,
+                                      .3,
+                                      .5,
+                                      .75,
+                                      1,
+                                    ][level],
+                                  ),
+                            borderRadius: BorderRadius.circular(6),
+                            border: isToday
+                                ? Border.all(color: VelloColors.text, width: 2)
+                                : null,
+                          ),
+                        ),
+                      );
+                    }(),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _GameStats extends StatelessWidget {
   const _GameStats();
 

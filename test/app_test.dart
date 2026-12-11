@@ -616,6 +616,8 @@ void main() {
       find.byType(ListView).first,
       const Offset(0, -200),
     );
+    await tester.ensureVisible(find.byKey(const Key('promo_redeem')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('promo_input')), 'welcome50');
     await tester.tap(find.byKey(const Key('promo_redeem')));
     await tester.pumpAndSettle();
@@ -1176,6 +1178,8 @@ void main() {
       find.byType(ListView).first,
       const Offset(0, -200),
     );
+    await tester.ensureVisible(find.byKey(const Key('copy_invite')));
+    await tester.pumpAndSettle();
     expect(find.text('Your friends (0)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('copy_invite')));
     await tester.pumpAndSettle();
@@ -2436,6 +2440,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(state.isHidden(first.id), isFalse);
     expect(find.byKey(const Key('show_hidden')), findsNothing);
+  });
+
+  test('activity calendar: levels, day keys and demo daily coins', () async {
+    expect(activityLevel(0), 0);
+    expect(activityLevel(10), 1);
+    expect(activityLevel(100), 2);
+    expect(activityLevel(300), 3);
+    expect(activityLevel(1000), 4);
+    expect(utcDayKey(DateTime.utc(2026, 3, 4, 23)), '2026-03-04');
+    final repo = DemoRewardsRepository()..debugCredit(120);
+    final m = await repo.dailyCoins();
+    expect(m[utcDayKey(DateTime.now())], 120);
+    expect(m.length, 1);
+  });
+
+  testWidgets('profile shows the activity calendar with today filled', (
+    tester,
+  ) async {
+    final state = await pumpApp(tester);
+    (state.repo as DemoRewardsRepository).debugCredit(200);
+    await state.refresh();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    final cal = find.byKey(const Key('activity_cal'));
+    await tester.scrollUntilVisible(
+      cal,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 of $activityDays days'), findsOneWidget);
+    expect(find.byKey(Key('day_${utcDayKey(DateTime.now())}')), findsOneWidget);
   });
 }
 

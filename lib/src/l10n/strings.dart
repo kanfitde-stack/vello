@@ -1068,6 +1068,8 @@ class S {
       'ما يعجبك عرض؟ اضغط عليه مطولاً عشان تخفيه',
       'Not for you? Long press an offer to hide it',
     ],
+    'activityTitle': ['نشاطك آخر 5 أسابيع', 'Your last 5 weeks'],
+    'activeDays': ['{n} من {total} يوم', '{n} of {total} days'],
   };
 
   String t(String key) {
